@@ -1,0 +1,80 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{handout-topic}[2026/12/15 Numbered topics for MathCraft handouts]
+\RequirePackage{keyval}
+\newcounter{topic}
+\renewcommand{\thetopic}{\ifnum\value{topic}<10 0\fi\arabic{topic}}
+\newcommand{\MC@question}{}
+\define@key{MCtopic}{question}{\def\MC@question{#1}}
+\newsavebox{\MC@topicbox}
+\newif\ifMC@intopic
+
+% 只测量题头和核心问题。右侧标题可换行，左侧色块跟随标题高度。
+\newcommand{\MC@topicHeading}[1]{%
+  \setbox\MC@topicbox=\vbox{%
+    % 仅在盒内预排下一个编号。真正计数和引用锚点在确定落页后生成。
+    \advance\c@topic\@ne
+    \hsize=\linewidth\parindent=0pt\parskip=0pt
+    \begin{tcolorbox}[enhanced,unbreakable,width=\linewidth,nobeforeafter,
+        boxsep=0pt,boxrule=.45pt,arc=1.4mm,
+        colback=MethodTab!70!white,colframe=MethodEdge!70,
+        left=31mm,right=4mm,top=7pt,bottom=7pt,
+        coltext=MethodTitle,fontupper=\fontsize{16pt}{20pt}\selectfont\bfseries,
+        underlay={%
+          \begin{tcbclipinterior}
+            \fill[MethodTitle] (interior.south west) rectangle
+              ([xshift=26mm]interior.north west);
+            \node[text=white,font=\normalfont\bfseries\fontsize{12pt}{15pt}\selectfont]
+              at ([xshift=13mm]interior.west) {专题\enspace\thetopic};
+          \end{tcbclipinterior}}]
+      \raggedright\strut#1\strut
+    \end{tcolorbox}\par
+    \ifdefempty{\MC@question}{}{%
+      \vskip 8pt
+      \hangindent=5em\hangafter=1
+      \noindent\makebox[5em][l]{\color{MethodTitle}\bfseries 核心问题}%
+      \MC@question\par}}}
+
+% 简单行内公式进入书签时去除数学分隔符，复杂公式可用 \texorpdfstring。
+\ExplSyntaxOn
+\cs_new_protected:Npn \MC@topicBookmark #1
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \tl_remove_all:Nn \l_tmpa_tl {$}
+    \tl_remove_all:Nn \l_tmpa_tl {\(}
+    \tl_remove_all:Nn \l_tmpa_tl {\)}
+    \exp_args:NV \MC@writeTopicBookmark \l_tmpa_tl
+  }
+\ExplSyntaxOff
+\newcommand{\MC@writeTopicBookmark}[1]{%
+  \pdfbookmark[1]{专题 \thetopic\quad #1}{mathcraft.topic.\arabic{topic}}}
+
+% 用独立的 PDF 锚点区分各专题的“一、”。专题结束后普通小节接原编号。
+\NewDocumentEnvironment{topic}{O{} m}{%
+  \ifMC@intopic
+    \PackageError{handout-topic}{Nested topics are not supported}{End the previous topic first.}%
+  \fi
+  \MC@intopictrue
+  \setkeys{MCtopic}{#1}%
+  \edef\MC@restoreSections{%
+    \noexpand\setcounter{section}{\arabic{section}}%
+    \noexpand\setcounter{subsection}{\arabic{subsection}}%
+    \noexpand\setcounter{subsubsection}{\arabic{subsubsection}}}%
+  \setcounter{section}{0}\setcounter{subsection}{0}\setcounter{subsubsection}{0}%
+  \renewcommand{\theHsection}{topic.\arabic{topic}.\arabic{section}}%
+  \renewcommand{\theHsubsection}{\theHsection.\arabic{subsection}}%
+  \def\toclevel@section{2}\def\toclevel@subsection{3}\def\toclevel@subsubsection{4}%
+  \hypersetup{bookmarksdepth=3}%
+  \par\addvspace{1.1\baselineskip}%
+  \MC@topicHeading{#2}%
+  \Needspace{\dimexpr\ht\MC@topicbox+\dp\MC@topicbox+5\baselineskip\relax}%
+  \refstepcounter{topic}%
+  \def\@currentlabelname{#2}%
+  \MC@topicBookmark{#2}%
+  \typeout{MATHCRAFT-TOPIC: \thetopic}%
+  \nointerlineskip\box\MC@topicbox
+  \nobreak\vskip 5pt\relax
+  \@afterindenttrue\@afterheading
+}{%
+  \par\MC@restoreSections\ignorespacesafterend}
+\endinput

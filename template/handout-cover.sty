@@ -1,0 +1,208 @@
+% !TeX encoding = UTF-8
+% 知序 · MathCraft。书籍模式的简约封面，不增加扉页，不更改正文的版心。
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{handout-cover}[2026/12/16 MathCraft book cover]
+\RequirePackage{tikz}
+
+\definecolor{MCPaper}{HTML}{FAF8F1}
+\definecolor{MCInk}{HTML}{112E49}
+\definecolor{MCSea}{HTML}{007E80}
+\definecolor{MCSurf}{HTML}{2CA8A2}
+\definecolor{MCMist}{HTML}{AACAC8}
+\definecolor{MCAxis}{HTML}{6E8797}
+\definecolor{MCOchre}{HTML}{D58830}
+\definecolor{MCGold}{HTML}{EBA24B}
+
+% 字体只在封面局部使用。未安装方正黑体时沿用正文配置的黑体。
+\IfFontExistsTF{FZHei-B01}
+  {\newCJKfontfamily\MC@coverface[AutoFakeBold=1.6]{FZHei-B01}}
+  {\newcommand{\MC@coverface}{\heiti}}
+\IfFontExistsTF{TeX Gyre Heros}
+  {\newfontfamily\MC@captionface[LetterSpace=18]{TeX Gyre Heros}}
+  {\newcommand{\MC@captionface}{\sffamily}}
+
+% 排封面时按完整书名选图。手动设置的 \MathCraftCoverEnglish 独立于主图。
+\newcommand{\MC@english}{\MC@autoenglish}
+\newcommand{\MC@matchcover}[3]{%
+  \ifdefstring{\@title}{#1}{\def\MC@autoenglish{#2}\let\MC@drawing#3}{}}
+\newcommand{\MC@selectcover}{%
+  \def\MC@autoenglish{}%
+  \let\MC@drawing\MC@covergrid
+  \MC@matchcover{考研数学}{MATHEMATICS}{\MC@covercombined}%
+  \MC@matchcover{高等数学}{CALCULUS}{\MC@covercalculus}%
+  \MC@matchcover{线性代数}{LINEAR ALGEBRA}{\MC@covergrid}%
+  \MC@matchcover{概率论}{PROBABILITY THEORY}{\MC@coverprobability}}
+
+% 先按设计字号排版，只在超出版心时按比例缩小。
+\newsavebox{\MC@coverbox}
+\newcommand{\MC@fit}[2]{%
+  \sbox{\MC@coverbox}{#2}%
+  \ifdim\wd\MC@coverbox>#1\relax
+    \resizebox{#1}{!}{\usebox{\MC@coverbox}}%
+  \else
+    \usebox{\MC@coverbox}%
+  \fi}
+
+% 保留原来用 \quad 分隔两段副标题的写法，数学模式中的间距不变。
+\newcommand{\MC@subtitletext}{%
+  \normalfont\songti\fontsize{18pt}{18pt}\selectfont
+  \let\MC@quad\quad
+  \renewcommand{\quad}{\MC@quad\ifmmode\else
+    {\color{MCOchre}\rule[-1pt]{.8pt}{14pt}}\MC@quad\fi}%
+  \@subtitle}
+
+% 单位正方形与它在线性变换下的像。所有线条均为 TikZ 矢量图形。
+\newcommand{\MC@covergrid}{%
+  \begin{scope}[shift={(22,40)},x=98mm,y=98mm]
+  \draw[MCAxis!72!MCPaper,line width=.55pt] (-.03,0)--(1.68,0) (0,-.03)--(0,1.19);
+  \fill[MCMist,opacity=.13] (0,0) rectangle(1,1);
+  \foreach \i in {0,...,10}{
+    \draw[line width=.33pt,MCAxis!62!MCPaper] (\i/10,0)--(\i/10,1) (0,\i/10)--(1,\i/10);}
+  \draw[line width=.65pt,MCAxis] (0,0) rectangle (1,1);
+  \fill[MCGold!85!MCPaper] (.9,.2) rectangle (1,.3);
+  % 变换矩阵的两个列向量分别为 (1,2/5) 和 (3/5,1)。
+  \begin{scope}[cm={1,.4,.6,1,(0,0)}]
+  \fill[MCSurf!13!MCPaper,opacity=.70] (0,0) rectangle (1,1);
+  \foreach \i in {0,...,10}{
+    \draw[line width=.73pt,MCSea!86!MCInk] (\i/10,0)--(\i/10,1) (0,\i/10)--(1,\i/10);}
+  \fill[MCSea!75!MCInk] (.9,.2) rectangle (1,.3);
+  \draw[line width=1.18pt,MCSea!67!MCInk] (0,0) rectangle (1,1);
+  \end{scope}
+  \draw[MCInk,line width=1.8pt] (1,.4)--(0,0)--(.6,1);
+  \foreach \x/\y in {0/0,1/.4,.6/1,1.6/1.4}{\fill[MCInk](\x,\y) circle[radius=1.44mm];}
+  \draw[MCOchre,densely dashed,line width=.68pt] (1,1)--(1.6,1.4);
+  \fill[MCOchre](1,1) circle[radius=1.5mm];
+  \fill[MCGold,draw=MCPaper,line width=1.4pt](1.6,1.4) circle[radius=2.38mm];
+  \end{scope}}
+
+\newcommand{\MC@covercalculus}{%
+  % 星形线与切线。参数 t 对应的切线段两端在坐标轴上，线段的长度恒为圆的半径。
+  \begin{scope}[shift={(105,109)},rotate=15,x=76mm,y=76mm,line cap=round,line join=round]
+    \draw[draw=MCInk,fill=MCSurf!9!MCPaper,line width=1.07pt] (0,0) circle[radius=76mm];
+    \foreach \k in {0,90,180,270}{
+      \begin{scope}[rotate=\k]
+        \fill[MCSurf!16!MCPaper] (0,0)--(1,0)
+          --plot[domain=0:90,samples=46,smooth,variable=\t] ({cos(\t)^3},{sin(\t)^3})--cycle;
+        \foreach \a in {4.5,9,...,85.5}
+          \draw[MCSea!88!MCInk,line width=.55pt] ({cos(\a)},0)--(0,{sin(\a)});
+        \draw[MCInk,line width=1.46pt]
+          plot[domain=0:90,samples=46,smooth,variable=\t] ({cos(\t)^3},{sin(\t)^3});
+      \end{scope}
+    }
+    \draw[MCInk!80!MCSea,line width=.75pt] (-1,0)--(1,0) (0,-1)--(0,1);
+    % 半径为 1/4 的小圆沿单位圆内侧无滑动滚动，圆周上定点 P 的轨迹为星形线。
+    \coordinate (mcC) at ({.75*cos(54)},{.75*sin(54)});
+    \coordinate (mcP) at ({cos(54)^3},{sin(54)^3});
+    \coordinate (mcQ) at ({cos(54)},{sin(54)});
+    \draw[MCSea!65!MCInk,fill=MCSurf!8!MCPaper,fill opacity=.8,line width=1.14pt] (mcC) circle[radius=19mm];
+    \draw[MCInk,dash pattern=on 2.6pt off 2.6pt,line width=.72pt] (0,0)--(mcQ);
+    \draw[MCOchre,line width=1.1pt] (mcC)--(mcP);
+    \foreach \pos in {(mcQ),(mcP)}
+      \fill[MCGold,draw=MCPaper,line width=1.1pt] \pos circle[radius=2.22mm];
+    \foreach \pos in {(0,0),(mcC)}
+      \fill[MCInk,draw=MCPaper,line width=1.1pt] \pos circle[radius=1.5mm];
+  \end{scope}}
+
+\newcommand{\MC@coverprobability}{%
+  % 几何概型。内圆半径为外圆的一半，切于内圆的弦与外圆内接正三角形的边等长。
+  \begin{scope}[shift={(105,108)},line cap=round,line join=round]
+    \fill[MCSurf!6!MCPaper] (0,0) circle[radius=68mm];
+    \foreach \a in {0,10,...,350}
+      \draw[MCSea!85!MCInk,line width=.55pt] ({\a-60}:68mm)--({\a+60}:68mm);
+    \draw[MCInk,line width=1.14pt] (0,0) circle[radius=68mm];
+    \draw[MCSea!55!MCInk,line width=.89pt,fill=MCSurf!14!MCPaper] (0,0) circle[radius=34mm];
+    \draw[MCOchre,dash pattern=on 2.4pt off 2.2pt,line width=.9pt] (0,0)--(50:34mm);
+    \draw[MCInk,line width=1.95pt,preaction={draw=MCPaper,line width=3.7pt}] (-10:68mm)--(110:68mm);
+    \foreach \a in {-10,110} \fill[MCGold,draw=MCPaper,line width=1.2pt] (\a:68mm) circle[radius=2.3mm];
+    \fill[MCInk] (0,0) circle[radius=1.45mm];
+    \fill[MCGold,draw=MCPaper,line width=1.2pt] (50:34mm) circle[radius=1.85mm];
+  \end{scope}}
+
+\newcommand{\MC@covercombined}{%
+  % 圆内接正三角形与三个弓形。
+  \begin{scope}[shift={(105,109)},x=75mm,y=75mm,rotate=-9,line cap=round,line join=round]
+    \fill[MCSurf!5!MCPaper] (0,0) circle[radius=75mm];
+    % 概率论。每条弦所对的圆心角是 120 度，弦与半径减半的内圆相切。
+    \foreach \a in {0,10,...,350}
+       \draw[MCSea!85!MCInk,line width=.6pt] ({\a-60}:75mm)--({\a+60}:75mm);
+    % 线性代数。用分科封面的同一矩阵变换方格，保留三角形内的部分。
+    \fill[MCSurf!15!MCPaper] (90:75mm)--(210:75mm)--(330:75mm)--cycle;
+    \begin{scope}
+      \clip (90:75mm)--(210:75mm)--(330:75mm)--cycle;
+      \begin{scope}[cm={1,.4,.6,1,(0,0)}]
+        \foreach \j in {-14,...,14}
+          \draw[MCSea!81!MCInk,line width=.58pt] (-2,{.125*\j})--(2,{.125*\j})
+            ({.125*\j},-2)--({.125*\j},2);
+      \end{scope}
+    \end{scope}
+    \draw[MCInk,line width=1.20pt,preaction={draw=MCPaper,line width=3.4pt}] (90:75mm)--(210:75mm)--(330:75mm)--cycle;
+    % 高等数学。内圆中绘制星形线及其切线，与单科封面同样转过 15 度。
+    \begin{scope}[rotate=24,x=37.5mm,y=37.5mm]
+      \draw[MCInk,fill=MCSurf!6!MCPaper,line width=.95pt] (0,0) circle[radius=37.5mm];
+      \foreach \k in {0,90,180,270}{
+        \begin{scope}[rotate=\k]
+          \fill[MCSurf!22!MCPaper] (0,0)--(1,0)
+            --plot[domain=0:90,samples=31,smooth,variable=\t] ({cos(\t)^3},{sin(\t)^3})--cycle;
+          \foreach \a in {7.5,15,...,82.5}
+            \draw[MCSea!88!MCInk,line width=.50pt] ({cos(\a)},0)--(0,{sin(\a)});
+          \draw[MCInk,line width=1pt]
+            plot[domain=0:90,samples=31,smooth,variable=\t] ({cos(\t)^3},{sin(\t)^3});
+        \end{scope}
+      }
+      \draw[MCSea,line width=.55pt] (-1,0)--(1,0) (0,-1)--(0,1);
+    \end{scope}
+    \draw[MCInk,line width=1.15pt] (0,0) circle[radius=75mm];
+    \foreach \a in {90,210,330}
+      \fill[MCGold,draw=MCPaper,line width=1.2pt] (\a:75mm) circle[radius=2.3mm];
+    \fill[MCInk,draw=MCPaper,line width=1.2pt] (0,0) circle[radius=1.85mm];
+  \end{scope}}
+
+\newcommand{\MC@coverart}{%
+  \MC@selectcover
+  \node[anchor=west,text=MCSea] at (21.4,259)
+    {\MC@fit{166mm}{\MC@captionface\fontsize{11pt}{11pt}\selectfont\MC@english}};
+  \node[anchor=west,text=MCInk] at (19.2,236.6)
+    {\MC@fit{169mm}{\MC@coverface\fontsize{72pt}{72pt}\selectfont
+      \xeCJKsetup{CJKglue={\hskip 1mm}}\@title}};
+  \ifdefvoid{\@subtitle}{}{%
+    \node[anchor=west,text=MCInk] at (21.4,215)
+      {\MC@fit{166mm}{\MC@subtitletext}};}
+  \ifdefvoid{\@cover}{\MC@drawing}{%
+    \node at (105,108.6)
+      {\includegraphics[width=166mm,height=137.2mm,keepaspectratio]{\@cover}};}
+  \ifdefvoid{\@logo}{}{%
+    \node[anchor=north east] at (188.6,281)
+      {\includegraphics[width=30mm,height=15mm,keepaspectratio]{\@logo}};}
+  % 仅显式填写的出版信息才出现，模板不再自动插入标语或署名。
+  \node[anchor=west,text=MCInk] at (21.4,27) {%
+    \MC@fit{166mm}{\normalfont\small
+      \ifdefvoid{\@author}{}{\@author\quad}%
+      \ifdefvoid{\@institute}{}{\@institute\quad}%
+      \ifdefvoid{\@date}{}{\@date\quad}%
+      \ifdefvoid{\@version}{}{\@version\quad}%
+      \ifdefvoid{\@bioinfo}{}{\@bioinfo}}};
+  \ifdefvoid{\@extrainfo}{}{%
+    \node[align=center,text=MCInk,text width=166mm] at (105,14) {\@extrainfo};}}
+
+% 从纸张左上角定位，首遍编译即可得到正确位置。非 A4 页面等比缩放。
+\newcommand{\MC@paintcover}{%
+  \begin{tikzpicture}[overlay,inner sep=0pt,outer sep=0pt,x=1mm,y=1mm]
+    \fill[MCPaper] (0,0) rectangle (\paperwidth,-\paperheight);
+    \edef\MC@coverscale{\fpeval{min(\paperwidth/(210mm),\paperheight/(297mm))}}
+    \begin{scope}[shift={(.5\paperwidth,-.5\paperheight)},scale=\MC@coverscale,
+                  shift={(-105,-148.5)},transform shape]
+      \MC@coverart
+    \end{scope}
+  \end{tikzpicture}}
+
+% 在输出页钩子执行前完成绘制，确保 XeTeX 已登记插图用到的透明度资源。
+\newsavebox{\MC@coverpage}
+\renewcommand*{\maketitle}{%
+  \begin{titlepage}
+    \hypersetup{pageanchor=false}%
+    \thispagestyle{empty}%
+    \sbox{\MC@coverpage}{\MC@paintcover}%
+    \AddToHookNext{shipout/background}{\put(0,0){\usebox{\MC@coverpage}}}%
+    \null
+  \end{titlepage}}
+\endinput

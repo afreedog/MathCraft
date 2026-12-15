@@ -1,0 +1,41 @@
+% !TeX root = ../handout.tex
+% !TeX encoding = UTF-8
+% 仅含题目及逐题解析，三个模式复用同一份内容。每题均可单独取用。
+\begin{answerblock}
+\begin{sourcekeep}
+\begin{example}
+  设 $A$ 为 $3\times 4$ 矩阵，$r(A)=3$，$B$ 为 $4\times 2$ 非零矩阵。
+  若 $AB=O$，则 $r(B)$ 等于
+  \begin{choices}
+    \item $0$
+    \item* $1$
+    \item $2$
+    \item 无法确定
+  \end{choices}
+\end{example}
+\end{sourcekeep}
+\begin{solution}[choice]
+  \sourceanalysis{由 $AB=O$ 得 $r(B)\leq 4-3=1$。又因为 $B$ 非零，
+    所以 $r(B)\geq 1$。合并两个界，得到 $r(B)=1$。}
+\end{solution}
+\end{answerblock}
+
+% 短讲义末尾还要容纳两行方法总结，作答区保持在 medium 档的允许范围内。
+\begin{answerblock}[\ifMathCraftHandout 26mm\else 0pt\fi]
+\begin{sourcekeep}
+\begin{example}
+  设 $A$ 为 $3\times 4$ 矩阵，$r(A)=3$，$B,C$ 均为 $4\times 2$ 矩阵。
+  由 $AB=AC$ 能否推出 $B=C$？说明理由。
+\end{example}
+\end{sourcekeep}
+\begin{solution}[medium]
+  不能。由 $r(A)=3$ 知 $Ax=0$ 的解空间维数为 $1$。
+  取其中一个非零解 $\beta$，令
+  \[
+    B=(\beta,0),\qquad C=(0,\beta).
+  \]
+  这两个矩阵的第一列不同，但 $AB=AC=O$。
+  \sourceremark{这里的 $A$ 行满秩，但列不满秩。若把它换成一个列满秩的 $4\times 4$ 矩阵，则由 $A(B-C)=O$ 可知
+    $B-C$ 的每一列都是零向量，故 $B=C$。}
+\end{solution}
+\end{answerblock}

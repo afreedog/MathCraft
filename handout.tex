@@ -1,42 +1,14 @@
 % !TeX program = xelatex
 % !TeX encoding = UTF-8
-% 知序 · MathCraft  |  在 TeXstudio 打开本文件，按 F6 编译。
-% 将 book 换成 handout（讲义）或 practice（习题）。未安装字体时去掉 ,mtpro2。
-\documentclass[handout,mtpro2]{mathcraft}
 
-% F6 更新 handout.pdf。blank 学生空白版，full 解析版。
+\documentclass[handout,mtpro2]{mathcraft}
 \MathCraftOutput{full}
 
-\ifMathCraftBook
-  \title{线性代数}
-  \subtitle{矩阵的零乘积\quad 专题讲义}
-  \cover{cover.jpg}
-  \logo{logo-blue.png}
-\fi
-\ifMathCraftHandout
-  \title{矩阵的秩与线性方程组}
-\fi
-\ifMathCraftPractice
-  \title{矩阵的零乘积专项练习}
-\fi
+\title{矩阵的秩与线性方程组}
 
 \begin{document}
 \maketitle
-% 书籍模式可取消下一行注释，加入双栏目录。
-% \frontmatter\tableofcontents
-\mainmatter
-\ifMathCraftBook
-  \input{content/zero-product}
-\fi
-\ifMathCraftPractice
-  % 换成导出的错题或专项题目文件即可。题目按文件中的顺序排列。
-  \input{content/zero-product-questions}
-\fi
-\ifMathCraftHandout
-  % 仅此示例优先使用本机的完整专题。源码不随仓库发布，其他电脑使用内置短例。
-  \InputIfFileExists{content/local/AB-zero.tex}{}{%
-    \begin{topic}[question={已知 $AB=O$，如何由 $A$ 的秩限制 $B$ 的秩？}]{矩阵的零乘积 $AB=O$}
-      \input{content/zero-product}
-    \end{topic}}
-\fi
+
+\InputIfFileExists{content/local/AB-zero.tex}{}{\input{content/zero-product}}
+
 \end{document}

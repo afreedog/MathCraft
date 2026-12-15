@@ -14,47 +14,175 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | --- | --- |
 | [content/](content/) | 编辑讲义正文。新增专题时，在 [handout.tex](handout.tex) 中按授课顺序写入 `\input{content/文件名}` |
 | [template/](template/) | 调整版式、字号、题记和封面，维护第三方组件及检查脚本 |
-| [output/](output/) | 编译后在此查看两版 PDF。日志、中间文件和检查报告在 `output/build/` |
+| [output/](output/) | 存放双版导出的 PDF 和辅助文件，可选的检查报告在 `output/build/` |
 
-## 第一次编译
+## 用 XeLaTeX 直接编译
 
-1. 保留完整目录和根目录的 `.latexmkrc`。安装包含 XeLaTeX、latexmk 和中文支持的 TeX Live。当前已在 Windows 和 TeX Live 2025 环境测试。
-2. 默认使用 MathTime Pro 2 Lite。若未安装，请将 [handout.tex](handout.tex) 的首个文档类命令改为 `\documentclass{mathcraft}`。如果使用 `[mtpro2]`，请确保宏包、字形、度量和字体映射均已安装。
-3. 用 TeXstudio 打开 [handout.tex](handout.tex)，按 **F6**。首次运行可能提示确认项目编译指令。项目调用 latexmk，在当前编译进程中优先加载随附模块，随后用 XeLaTeX 排出两版。
+1. 保留根目录的 [mathcraft.cls](mathcraft.cls)、[handout.tex](handout.tex) 和三个子目录。安装带有 XeLaTeX 和中文支持的 TeX Live。文档类从 `template/` 加载随附的 ElegantBook、exam-zh 和排版模块。
+2. 默认使用 MathTime Pro 2 Lite。若未安装，从 `\documentclass[book,mtpro2]{mathcraft}` 中去掉 `,mtpro2`。使用该字体时请确认宏包、字形、度量和字体映射均已安装。
+3. 在 TeXstudio 打开 [handout.tex](handout.tex)。主文件优先读取本机专题 `content/local/AB-zero.tex`。没有这份文件时，自动使用仓库随附的短例 `content/zero-product.tex`。
+4. 保存后按 **F6**，查看根目录下的 `handout.pdf`。若编译器提示重跑，或目录、书签与交叉引用尚未更新，再按一次 **F6**。等效命令为 `xelatex handout.tex`。
 
-| 文件 | 用途 |
+### 选择日常预览的版本
+
+在 `\documentclass` 后、`\begin{document}` 前设置 `\MathCraftOutput`。书籍、讲义和习题模式都使用这个开关。
+
+| 全局命令 | `handout.pdf` 中的内容 |
 | --- | --- |
-| `output/handout-blank.pdf` | 学生版。选择题括号留空，解答区保留书写空间 |
-| `output/handout-full.pdf` | 解析版。选择题标红答案，保留分析、推导与评注 |
-| `output/build/handout-check.txt` | 安装检查依赖后生成的两版核对结果 |
+| `\MathCraftOutput{blank}` | 学生空白版，隐藏解答、分析和选择题答案，保留作答区 |
+| `\MathCraftOutput{full}` | 解析版，标红选择题答案，保留解答、分析和评注。省略命令时使用此版本 |
 
-在命令行使用时，从工程根目录运行 `latexmk handout.tex`。直接运行 `xelatex handout.tex` 会绕过模板配置与双版编译。
+切换版本会覆盖同一个预览文件。**F6 不更新 `output/` 中的两份发放文件。** 旧入口中的 `both` 请改成 `blank` 或 `full`。
+
+### 在 TeXstudio 一键导出两版
+
+先保存 `handout.tex` 和正文，再从 **工具 → 用户 → MathCraft 双版导出** 运行。两个入口分别指定版本，共用主文件中的模式、标题和正文。每版运行两遍 XeLaTeX，导出期间无需修改预览开关。如果长文档仍提示更新交叉引用，可再次运行。
+
+| 发放文件 | 用途 |
+| --- | --- |
+| `output/handout-blank.pdf` | 学生空白版 |
+| `output/handout-full.pdf` | 教师解析版 |
+
+双版命令保存在本机 TeXstudio 的用户设置中。换电脑后，若只编译预览，直接按 F6 即可。如需双版导出，打开 **选项 → 设置 TeXstudio → 构建 → 用户命令**，新增 `mathcraftboth:MathCraft 双版导出`，将下面的一整行填入命令栏。请保留 `output/` 目录。
+
+~~~text
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-blank.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-blank.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-full.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-full.tex
+~~~
+
+竖线将各次编译串联起来，供 [TeXstudio 用户命令](https://texstudio-org.github.io/configuration.html#configuring-the-build-system) 使用。只导出一版时，可在项目根目录运行下面对应的命令，必要时重复一次。
+
+~~~sh
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-blank.tex
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-full.tex
+~~~
+
+## 用一个文档类切换三种模式
+
+在 [handout.tex](handout.tex) 的 `\documentclass` 中选择一种模式。模式决定版式，`\MathCraftOutput` 决定版本。标题和正文由 `\title` 与 `\input` 指定，切换模式时保持原样。省略模式时按 `book` 排版。
+
+| 选项 | 适用场景 | 首页和编号 |
+| --- | --- | --- |
+| `book` | 全书、单章 | 简约封面，按章编排例题 1.1、定理 1.1 等。可启用双栏目录 |
+| `handout` | 课堂讲义、专题讲解 | 标题下直接进入正文。用 `\section`、`\subsection` 分层，例题、定理和公式各自从 1 连续编号 |
+| `practice` | 错题复练、专项练习 | 首页直接排题。以 **1.**、**2.** 连续编号，换节、换文件都不重置。解析紧随各题 |
+
+### 书籍与默认封面
+
+~~~latex
+% !TeX program = xelatex
+\documentclass[book,mtpro2]{mathcraft}
+\MathCraftOutput{full}
+\title{线性代数}
+\subtitle{矩阵的零乘积\quad 专题讲义}
+\begin{document}
+\maketitle
+% \frontmatter\tableofcontents
+\mainmatter
+\input{content/zero-product}
+\end{document}
+~~~
+
+书籍模式按 `\title` 中的完整书名自动选择主图和英文题名。四款主图均由 TikZ 绘制，无需额外图片。学生版和解析版共用封面，讲义和习题模式仍从标题及正文开始。
+
+| 书名设置 | 封面主图 | 英文题名 |
+| --- | --- | --- |
+| `\title{考研数学}` | 综合封面，融合星形线、线性变换网格和圆弦 | MATHEMATICS |
+| `\title{高等数学}` | 星形线、切线与内滚圆 | CALCULUS |
+| `\title{线性代数}` | 单位正方形与线性变换后的网格 | LINEAR ALGEBRA |
+| `\title{概率论}` | 随机弦与同心圆 | PROBABILITY THEORY |
+
+排三科合订本时，在上面书籍示例中替换书名和副标题，再按顺序引入各科正文。
+
+~~~latex
+\title{考研数学}
+\subtitle{高等数学\quad 线性代数\quad 概率论}
+~~~
+
+- 书名过长时自动缩小。其他书名沿用网格主图，默认省略英文行。可用 `\MathCraftCoverEnglish{CALCULUS}` 自定英文题名，或用 `\MathCraftCoverEnglish{}` 隐藏。
+- `\subtitle` 可省略。副标题中用 `\quad` 分隔的文字之间会显示一条金色竖线。
+- 要替换自动选择的主图，可在导言区写 `\cover{my-cover.jpg}`。如需右上角的标志，另写 `\logo{my-logo.png}`。自备图片可以放在 `template/figure/`。
+- 封面默认不印标语和共同创作题记。需要题记时，可在扉页或封底的独立段落中写 `\MathCraftImprint`。
+
+### 讲义与专题
+
+~~~latex
+% !TeX program = xelatex
+\documentclass[handout,mtpro2]{mathcraft}
+\MathCraftOutput{full}
+\title{矩阵的秩与线性方程组}
+\begin{document}
+\maketitle
+\input{content/zero-product}
+\end{document}
+~~~
+
+本机的 `AB-zero.tex` 已包含 `topic` 环境，可以直接引入。增加专题只需按授课顺序添加 `\input`。
+
+### 导入错题或专项题目
+
+将导出的题目文件放在 `content/local/` 下，在主文件中设置标题和 `\input`。下面是用习题模式生成学生空白版的完整入口示例。
+
+~~~latex
+% !TeX program = xelatex
+\documentclass[practice,mtpro2]{mathcraft}
+\MathCraftOutput{blank}
+\title{矩阵错题复练}
+\begin{document}
+\maketitle
+\input{content/zero-product-questions} % 换成自己的导出文件，例如 content/local/review
+\end{document}
+~~~
+
+- 导出格式见 [共用题目示例](content/zero-product-questions.tex)。每道题用 `answerblock` 包住题干和 `solution`，题干写在 `example` 中。习题模式也接受 `exercise`、`problem`，三者共用题号。题目按文件顺序直接排版，无需数据库或选题脚本。
+- 只导出正文片段，省去文档类、封面和手写题号。可用 `\section{选择题}` 等标题分组。每题写全条件，便于单独抽取。
+- 学生版留出作答区，解析版在题后显示解答。习题模式两版都跳过 `ChapterMap` 和 `methodsummary`，学生版另隐藏 `\sourceguide` 和 `\sourceremark`。普通正文会照常排出，请将答案和提示放进 `solution`。
+
+### 给讲义添加专题
+
+`handout` 模式下，一个 `topic` 表示一个教学专题。把下面的代码放在 `\maketitle` 之后。可以直接写正文，也可以用 `\input` 引用已经整理好的专题内容。
+
+~~~latex
+\begin{topic}[question={已知 $AB=O$，如何由 $A$ 的秩限制 $B$ 的秩？}]{矩阵的零乘积 $AB=O$}
+  \input{content/zero-product}
+\end{topic}
+
+\begin{topic}{伴随矩阵的秩}
+  \section{核心知识}
+  设 $A$ 是 $n$ 阶方阵，则 $AA^*=A^*A=|A|E$。
+  \section{典型例题}
+  % 在这里插入已有的 answerblock
+\end{topic}
+~~~
+
+- 编号自动显示为“专题 01”“专题 02”。省略 `question` 时，核心问题一行自动收起。标题含复杂公式时，可用 `\texorpdfstring{公式}{书签文字}`。
+- 专题内用 `\section`、`\subsection` 分层。进入新专题时节号从“一、”重新开始，例题、定理和公式各自连续编号。专题之间不强制换页，正文可以自然分页。
+- 只整理一个短专题时，也可以省略 `topic`，直接在讲义标题下写正文。一个文件若已带 `topic`，只需引用一次，不要嵌套。
 
 ## 从示例开始
 
-打开 [矩阵的零乘积](content/zero-product.tex)。第一道题展示选择题和分析框，第二道题展示证明思路和评注。每道题在 `answerblock` 内只写一次，题干放在 `example`，解析放在 `solution`。
+打开 [矩阵的零乘积](content/zero-product.tex) 查看章标题、导图和定理的写法。三个模式共用 [同一份题目](content/zero-product-questions.tex)。第一题展示选择题和分析框，第二题展示反例和评注。
 
 - `\item*` 标记正确选项。模板自动生成题干右侧的括号，选项按可用宽度分栏。
 - `\begin{solution}[medium]` 选择作答区档位。可选 `choice`、`small`、`medium`、`large`、`proof`、`composite`、`none`，也可直接填写 `4cm`。
-- `\sourceanalysis` 只在解析版显示。只想让教师或解题者看到的文字要放在 `solution` 内。`methodsummary` 在两版中都显示。
+- `\sourceanalysis` 只在解析版显示。书籍和讲义模式的 `methodsummary` 在两版中都显示。
 - `ChapterMap` 根据节点文字测量布局。用 `\MapMain`、`\MapBranch`、`\MapItem`、`\MapDetail` 表示层级。
-- 默认示例以 PDF 书签导航。长讲义可取消入口文件中 `\frontmatter\tableofcontents` 的注释，显示双栏目录。
+- 书籍示例默认使用 PDF 书签导航。取消上方书籍示例中 `\frontmatter\tableofcontents` 的注释即可加入双栏目录。
 
-把自己的课堂资料存放到单独的工程，或放在 Git 忽略的 `content/local/` 下。提交前检查 `git status`，避免包含学生信息、私人笔记和教材原文。新克隆的默认示例无需这些资料即可编译。
+把自己的课堂资料存放到单独的工程，或放在 Git 忽略的 `content/local/` 下。发布模板前将主文件切换到上方的公开短例，并检查 `git status`，避免包含学生信息、私人笔记和教材原文。
 
 ## 修改模板
 
 | 文件 | 作用 |
 | --- | --- |
-| [handout.tex](handout.tex) | 主入口。修改课程名称、封面和正文顺序 |
-| [template/mathcraft.cls](template/mathcraft.cls) | 文档类、模板名、标语与共同创作题记 |
+| [handout.tex](handout.tex) | 主入口。选择文档模式、输出版本，修改标题、封面和正文顺序 |
+| [mathcraft.cls](mathcraft.cls) | 文档类、模式和版本选择、模板名、标语与共同创作题记 |
+| [template/handout-cover.sty](template/handout-cover.sty) | 书籍封面的标题、配色、综合与分科 TikZ 主图及自选图片 |
+| [template/handout-modes.sty](template/handout-modes.sty) | 讲义和习题的首页、层级与连续编号 |
+| [template/handout-topic.sty](template/handout-topic.sty) | 讲义专题标题、核心问题、专题内编号与书签 |
 | [template/handout-config.sty](template/handout-config.sty) | 字号、行距、选择题、作答高度、导图和页眉开关 |
-| [template/figure/](template/figure/) | 封面照片与 ElegantLaTeX 标志。正文插图可放在 `content/` 中 |
+| [template/figure/](template/figure/) | 可选的封面图片与标志，保留旧版素材。正文插图可放在 `content/` 中 |
 | [template/handout-blank.tex](template/handout-blank.tex) 和 [template/handout-full.tex](template/handout-full.tex) | 分别设置学生版和解析版，共用根目录的 `handout.tex` |
-| [.latexmkrc](.latexmkrc) | 模块路径、双版编译和检查入口 |
-| [template/handout-check.py](template/handout-check.py) | 自动检查脚本 |
-
-从项目根目录运行 `latexmk template/handout-blank.tex` 或 `latexmk template/handout-full.tex` 可单独编译某一版。需要同时生成两版时，在 TeXstudio 打开根目录的 `handout.tex` 按 F6。
+| [template/handout-check.py](template/handout-check.py) | 按需运行的排版检查脚本 |
 
 Git 保留 `output/.gitignore`，生成的 PDF、SyncTeX 同步文件和编译缓存仅保存在本地。
 
@@ -62,15 +190,14 @@ Git 保留 `output/.gitignore`，生成的 PDF、SyncTeX 同步文件和编译�
 
 本机采用方正书宋 GBK（FZShuSong-Z01）、方正黑体 GBK（FZHei-B01）和方正楷体 GBK（FZKai-Z03）。缺少其中任一款时，模板会发出警告并使用 ctex 默认中文字体。系统需有可用的中文字体，替换后请核对换行、导图及页码。仓库不含字体安装文件。
 
-可选安装 Python 3 和 PyMuPDF，供编译后检查使用。本机测试版本为 Python 3.13 和 PyMuPDF 1.26.5。
+排版和双版导出只需 XeLaTeX。需要检查输出时，可安装 Python 3 和 PyMuPDF。以下两条命令分别检查当前预览和已导出的两版。
 
 ~~~sh
-python -m pip install pymupdf
-latexmk handout.tex
+python -B -X utf8 template/handout-check.py
 python -B -X utf8 template/handout-check.py handout
 ~~~
 
-最后一条命令可单独重新检查已编译的两版。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
+报告分别保存为 `output/build/handout-preview-check.txt` 和 `output/build/handout-check.txt`。检查前请保留对应 PDF 旁的日志和辅助文件。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
 
 ## 组件来源
 

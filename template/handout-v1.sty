@@ -3,14 +3,8 @@
 \RequirePackage{exam-zh-choices}[2026/08/21]
 \RequirePackage{handout-config}
 
-% Standalone editing defaults to the complete edition. The two drivers
-% select the publication edition before loading the common document.
+% 在使用题目时读取版本，允许导言区的 \MathCraftOutput 切换空白版与解析版。
 \newif\ifHandoutBlank
-\ifdefined\HandoutEdition
-  \ifdefstring{\HandoutEdition}{blank}{\HandoutBlanktrue}{%
-    \ifdefstring{\HandoutEdition}{full}{}{%
-      \PackageError{handout-v1}{Unknown handout edition}{Use blank or full.}}}
-\fi
 \RequirePackage{handout-space}
 % 一题一组。选项在 sourcekeep 的盒子内，标记需跨过该盒子的局部分组。
 \newif\ifHO@hasChoice
@@ -53,43 +47,40 @@
   \vskip\HO@gap\nointerlineskip\box\HO@analysisbox
   \par\addvspace{\HandoutAnalysisGap}\endgroup}
 
-\ifHandoutBlank
-  \setchoices{show-answer=false}
-  \RenewDocumentEnvironment{solution}{O{\HandoutSpace} +b}
-    {\HandoutAnswerSpace{#1}}{}
-\else
-  \setchoices{show-answer=true}
-  \NewEnvironmentCopy{EBOriginalSolution}{solution}
-  % 分析或独立公式开头的解答：只将“解”与首块装在一起，余下步骤自然分页。
-  \NewDocumentCommand{\HO@leadAnalysis}{O{} +m}{%
-    \ifHO@hasChoice
-      \ifstrempty{#1}{\HO@choiceAnalysis{#2}}{\sourceanalysis[#1]{#2}}%
+\NewEnvironmentCopy{EBOriginalSolution}{solution}
+% 分析或独立公式开头的解答：只将“解”与首块装在一起，余下步骤自然分页。
+\NewDocumentCommand{\HO@leadAnalysis}{O{} +m}{%
+  \ifHO@hasChoice
+    \ifstrempty{#1}{\HO@choiceAnalysis{#2}}{\sourceanalysis[#1]{#2}}%
+  \else
+  \begin{sourcekeep}
+    \vspace{.42\baselineskip}%
+    \begin{EBOriginalSolution}\sourceanalysis[#1]{#2}\end{EBOriginalSolution}
+  \end{sourcekeep}%
+  \fi\ignorespaces}
+\def\HO@takeAnalysis\sourceanalysis{\HO@leadAnalysis}
+\newcommand{\HO@leadDisplay}[2]{%
+  \begin{sourcekeep}
+    \vspace{.42\baselineskip}%
+    \begin{EBOriginalSolution}#1{#2}\end{EBOriginalSolution}
+  \end{sourcekeep}\ignorespaces}
+\newcommand{\HO@solutionStart}{%
+  \@ifnextchar\sourceanalysis{\HO@takeAnalysis}{%
+    \@ifnextchar\BookEquation{\HO@leadDisplay}{%
+      \@ifnextchar\BookFigure{\HO@leadDisplay}{%
+        \par\Needspace{3.5\baselineskip}\noindent
+        \textbf{\color{main}\solutionname}\ \ignorespaces}}}}
+\RenewDocumentEnvironment{solution}{O{\HandoutSpace} +b}
+  {\ifHandoutBlank
+      \HandoutAnswerSpace{#1}%
     \else
-    \begin{sourcekeep}
-      \vspace{.42\baselineskip}%
-      \begin{EBOriginalSolution}\sourceanalysis[#1]{#2}\end{EBOriginalSolution}
-    \end{sourcekeep}%
-    \fi\ignorespaces}
-  \def\HO@takeAnalysis\sourceanalysis{\HO@leadAnalysis}
-  \newcommand{\HO@leadDisplay}[2]{%
-    \begin{sourcekeep}
-      \vspace{.42\baselineskip}%
-      \begin{EBOriginalSolution}#1{#2}\end{EBOriginalSolution}
-    \end{sourcekeep}\ignorespaces}
-  \newcommand{\HO@solutionStart}{%
-    \@ifnextchar\sourceanalysis{\HO@takeAnalysis}{%
-      \@ifnextchar\BookEquation{\HO@leadDisplay}{%
-        \@ifnextchar\BookFigure{\HO@leadDisplay}{%
-          \par\Needspace{3.5\baselineskip}\noindent
-          \textbf{\color{main}\solutionname}\ \ignorespaces}}}}
-  \RenewDocumentEnvironment{solution}{O{\HandoutSpace} +b}
-    {\par\clubpenalty=10000\relax
+      \par\clubpenalty=10000\relax
       \ifcsname sourcekeep\endcsname
         \HO@solutionStart #2\par
       \else
         \begin{EBOriginalSolution}#2\end{EBOriginalSolution}%
-      \fi}{}
-\fi
+      \fi
+    \fi}{}
 
 \ExplSyntaxOn
 % v0.3.8 resets columns before measuring, then replays local options.
@@ -211,9 +202,7 @@
     \ifHandoutBlank
       \tl_put_right:Nn \l__ebhandout_options_tl { ,show-answer=false }
     \else
-      \ifdefined\HandoutEdition
-        \tl_put_right:Nn \l__ebhandout_options_tl { ,show-answer=true }
-      \fi
+      \tl_put_right:Nn \l__ebhandout_options_tl { ,show-answer=true }
     \fi
     \exp_args:NV \__ebhandout_choices:nn \l__ebhandout_options_tl {#2}
   }{}

@@ -1,4 +1,4 @@
-"""Read-only PDF & TeX log checks. Run at the book root or via .latexmkrc."""
+"""Optional XeLaTeX checks. No arguments checks the preview, 'handout' checks both exports."""
 from pathlib import Path
 import os
 import re
@@ -6,8 +6,7 @@ import sys
 from itertools import combinations
 
 ROOT = Path(__file__).resolve().parent.parent
-PDF = ROOT / "output"
-BUILD = PDF / "build"
+OUTPUT = ROOT / "output"
 try:
     import pymupdf as pdf
 except ImportError:
@@ -26,7 +25,7 @@ def read(path):
 def compact(s):
     return "".join(s.split())
 
-def check_toc(doc, toc, stem, issues):
+def check_toc(doc, toc, base, texlog, issues):
     if not toc:
         issues.append("书签为空。")
         return 1
@@ -38,9 +37,9 @@ def check_toc(doc, toc, stem, issues):
         issues.append("存在越界的书签目标页。")
     # A single-topic handout may omit the printed table of contents.
     # Only use a .toc opened in this run, not one left by a previous build.
-    if not re.search(r"(?m)^OUTPUT .*?" + re.escape(stem) + r"\.toc\s*$", read(BUILD / (stem + ".fls"))):
+    if not re.search(r"(?m)^\\openout\d+\s*=.*?" + re.escape(base.name) + r"\.toc['.]", texlog):
         return first
-    rows = re.findall(r"\}\{(\d+)\}\{([^{}]+)\}%?\s*$", read(BUILD / (stem + ".toc")), re.M)
+    rows = re.findall(r"\}\{(\d+)\}\{([^{}]+)\}%?\s*$", read(base.with_suffix(".toc")), re.M)
     if [int(n) + first - 1 for n, _ in rows] != [p for _, _, p in toc]:
         issues.append("目录项数量或目录页码与 PDF 书签不一致。")
     links = {}
@@ -100,9 +99,16 @@ def check_slots(pg, blank, loc, issues):
             issues.append(loc + "选择题答案缺失或颜色异常。")
     return found
 
-def inspect(name, edition, details, issues):
-    stem = name + "-" + edition
-    texlog = read(BUILD / (stem + ".log"))
+def inspect(base, expected, details, issues):
+    texlog = read(base.with_suffix(".log"))
+    output_line = re.search(r"^MATHCRAFT-OUTPUT: (blank|full)\s*$", texlog, re.M)
+    if not output_line or "Output written on " not in texlog:
+        raise ValueError("没有成功编译的版本记录，请先用 XeLaTeX 重新编译。")
+    edition = output_line[1]
+    if expected and expected != edition:
+        raise ValueError("文件名与编译日志记录的版本不一致。")
+    mode_line = re.search(r"^MATHCRAFT-MODE: (\w+)", texlog, re.M)
+    mode = mode_line[1] if mode_line else "book"
     label = "学生版" if edition == "blank" else "解析版"
     for line in texlog.splitlines():
         if re.search(r"Overfull \\[hv]box|Missing character:|Question too tall|^! |"
@@ -112,17 +118,37 @@ def inspect(name, edition, details, issues):
     if pdf is None:
         issues.append(label + "  已检查日志。未找到 PyMuPDF，未检查 PDF，请安装 pymupdf。")
         return
-    with pdf.open(PDF / (stem + ".pdf")) as doc:
+    with pdf.open(base.with_suffix(".pdf")) as doc:
         toc = doc.get_toc()
-        first = check_toc(doc, toc, stem, issues)
+        first = check_toc(doc, toc, base, texlog, issues) if toc or mode == "book" else 1
         pages = {p for _, t, p in toc if compact(t) == "知识结构网络图"}
         # The outline level of a chapter depends on whether a part precedes it.
         # Hyperref destination names are stable in both layouts.
         outline = doc.get_toc(simple=False)
+        topics = re.findall(r"^MATHCRAFT-TOPIC: (\d+)", texlog, re.M)
+        if topics:
+            entries = [(t, p) for _, t, p, dest in outline
+                       if (dest.get("nameddest") or "").startswith("mathcraft.topic.")]
+            if topics != [f"{i+1:02}" for i in range(len(entries))]:
+                issues.append(label + "  请核对专题编号和书签数量。")
+            for num, (title, page) in zip(topics, entries):
+                tag = "专题" + num
+                if not compact(title).startswith(tag) or tag not in compact(doc[page-1].get_text()):
+                    issues.append(f"{label}  专题 {num} 的书签与纸面题头不一致。")
         parts = {p for _, _, p, dest in outline if (dest.get("nameddest") or "").startswith("part.")}
         chapters = [(p, t) for _, t, p, dest in outline
                     if (dest.get("nameddest") or "").startswith("chapter.")]
-        if not chapters:
+        if mode != "book":
+            # 讲义标题是根书签。短文档也可从第一题开始，没有章或封面。
+            first, chapters = 1, []
+            # 即使没有纸面目录，也可用标题实际落页检查跨页后的书签。
+            section_pages = {key: int(p) for p, key in re.findall(
+                r"\}\{(\d+)\}\{((?:sub)?section\.(?:topic\.)?[\d.]+)\}", read(base.with_suffix(".aux")))}
+            for _, title, page, target in outline:
+                key = target.get("nameddest")
+                if key in section_pages and section_pages[key] != page:
+                    issues.append(f"{label}  书签「{title}」没有跳到标题所在页。")
+        elif not chapters:
             depth = 2 if parts else 1
             chapters = [(p, t) for level, t, p in toc if level == depth]
         chapter_at = dict(chapters)
@@ -138,7 +164,7 @@ def inspect(name, edition, details, issues):
             # Ignore running heads and folios. Coordinates are for the handout's A4 geometry.
             blocks = [b for b in pg.get_text("blocks") if 62 < b[1] < pg.rect.height - 62]
             body = "\n".join(b[4] for b in blocks)
-            if "例题" in body:
+            if mode != "book" or "例题" in body:
                 slots += check_slots(pg, edition == "blank", loc, issues)
                 if re.search(r"(?m)^解\s*(?:因此，?)?(?:应(?:该)?)?选\s*[(（]?\s*[A-D]\s*[)）]?[。．.，,]", body):
                     issues.append(loc + "检查与题干括号重复的答案行。")
@@ -159,36 +185,62 @@ def inspect(name, edition, details, issues):
             if edition == "blank" and re.search(
                     r"(?m)^(?:分析(?:与求解|与解答)?|参考答案|答案|解)(?:\s|[：:])", body):
                 issues.append(loc + "疑似含有单题分析或答案，请核实。")
+            if mode == "practice":
+                # 题号独占版心左端的数字字形，避开解答中的缩进列表。
+                for block in pg.get_text("dict")["blocks"]:
+                    for line in block.get("lines", []):
+                        if not line["spans"]:
+                            continue
+                        sp = line["spans"][0]
+                        if (abs(sp["bbox"][0] - 56.7) < 1 and
+                                re.fullmatch(r"\d+[.．]", sp["text"].strip())):
+                            numbers.append(sp["text"].strip()[:-1])
+                if edition == "blank" and re.search(r"(?m)^(?:评注|解题思路|方法总结)", body):
+                    issues.append(loc + "习题学生版疑似包含提示。")
+                continue
+            if mode == "handout":
+                numbers.extend(re.findall(r"(?m)^例题\s*(\d+)", body))
+                continue
             for num, ex in re.findall(r"例题\s*(\d+)\s*[.．]\s*(\d+)", body):
                 if int(ex) != len(seq) + 1 or (seq and seq[0] != num):
                     issues.append(loc + f"核对例题编号 {num}.{ex}")
                 seq.append(num)
                 numbers.append((chapter, num, ex))
+        if mode != "book":
+            printed = re.findall(r"^MATHCRAFT-QUESTION:\s*(\S+)", texlog, re.M)
+            if numbers != printed or printed != [str(i + 1) for i in range(len(printed))]:
+                issues.append(label + "  请核对连续题号与实际排版数量。")
         slot_ids = re.findall(r"^HANDOUT-SLOT:\s*(\S+)", texlog, re.M)
         if slots != len(slot_ids):
             issues.append(f"{label}  选择题括号识别到 {slots} 处，排版记录为 {len(slot_ids)} 处。")
         expected = sum(map(int, re.findall(r"MAP-MEASURE:\s*nodes=(\d+)", texlog)))
         if node_count != expected:
             issues.append(label + f"  导图识别到 {node_count} 个节点，日志记录 {expected} 个。")
-        details.append(f"{label}  {len(doc)} 页，{len(chapters)} 章，{len(numbers)} 道例题，{slots} 个选择题答题位置，"
+        chapter_count = f"{len(chapters)} 章，" if mode == "book" else ""
+        if topics:
+            chapter_count = f"{len(topics)} 个专题，"
+        kind = "习题" if mode == "practice" else "例题"
+        details.append(f"{label} ({mode})  {len(doc)} 页，{chapter_count}{len(numbers)} 道{kind}，{slots} 个选择题答题位置，"
                        f"{len(toc)} 个书签，{len(pages)} 幅导图，{node_count} 个节点，"
                        f"{summaries} 处方法总结。")
-        return numbers, [(level, title) for level, title, _ in toc], summaries, slot_ids
+        return numbers, [(level, title) for level, title, _ in toc], summaries, slot_ids, mode
 
-def run(name, editions):
+def run(editions):
     results, details, issues = {}, [], []
-    for ed in editions:
+    for ed in editions or [None]:
+        base = OUTPUT / ("handout-" + ed) if ed else ROOT / "handout"
         try:
-            results[ed] = inspect(name, ed, details, issues)
+            results[ed] = inspect(base, ed, details, issues)
         except Exception as exc:
-            issues.append(f"{ed}  检查未完成  {exc}")
+            issues.append(f"{base.name}  检查未完成  {exc}")
     if results.get("blank") and results.get("full"):
         for a, b, label in zip(results["blank"], results["full"],
-                              ["例题编号或顺序", "目录书签", "方法总结数量", "选择题答题位置或题号"]):
+                              ["题号或顺序", "目录书签", "方法总结数量", "选择题答题位置或题号", "文档模式"]):
             if a != b:
                 issues.append("两版的" + label + "不一致。")
-    BUILD.mkdir(exist_ok=True)
-    path = BUILD / (name + "-check.txt")
+    name = "handout" if editions else "handout-preview"
+    path = OUTPUT / "build" / (name + "-check.txt")
+    path.parent.mkdir(parents=True, exist_ok=True)
     status = f"待复核 {len(issues)} 项" if issues else "检查通过"
     text = [f"讲义排版检查   {name}   {status}", "", *details, "", *issues,
             "", "页码为 PDF 文件页。孤立标题、答案和导图检查为自动筛查，需人工判断。"
@@ -198,9 +250,8 @@ def run(name, editions):
     return int(bool(issues))
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] != "handout":
-        sys.exit("Expected handout.")
-    editions = sys.argv[2:] or ["blank", "full"]
-    if set(editions) - {"blank", "full"}:
-        sys.exit("Expected blank or full.")
-    sys.exit(run(sys.argv[1], editions))
+    if len(sys.argv) == 1:
+        sys.exit(run([]))
+    if sys.argv[1] != "handout" or set(sys.argv[2:]) - {"blank", "full"}:
+        sys.exit("Usage: handout-check.py [handout [blank] [full]]")
+    sys.exit(run(sys.argv[2:] or ["blank", "full"]))

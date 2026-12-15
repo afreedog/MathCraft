@@ -1,6 +1,7 @@
 % !TeX root = ../handout.tex
 % !TeX encoding = UTF-8
-% 独立示例。题干、选项和解析各维护一份。
+% 书籍保留章标题和整页导图，短讲义从知识点开始。
+\ifMathCraftBook
 \chapter{矩阵的零乘积}
 
 \begin{ChapterMap}[main-width=22mm,branch-width=27mm,level-gap=5mm,
@@ -33,6 +34,9 @@
 \end{ChapterMap}
 
 \sourceoverview{从方程组看矩阵的秩}
+\else
+\section{从方程组看矩阵的秩}
+\fi
 \begin{theorem}[零乘积的秩不等式]
   设 $A$ 为 $m\times n$ 矩阵，$B$ 为 $n\times s$ 矩阵。若 $AB=O$，则
   \[
@@ -40,43 +44,8 @@
   \]
 \end{theorem}
 
-\begin{answerblock}
-\begin{sourcekeep}
-\begin{example}
-  设 $A$ 为 $3\times 4$ 矩阵，$r(A)=3$，$B$ 为 $4\times 2$ 非零矩阵。
-  若 $AB=O$，则 $r(B)$ 等于
-  \begin{choices}
-    \item $0$
-    \item* $1$
-    \item $2$
-    \item 无法确定
-  \end{choices}
-\end{example}
-\end{sourcekeep}
-\begin{solution}[choice]
-  \sourceanalysis{由 $AB=O$ 得 $r(B)\leq 4-3=1$。又因为 $B$ 非零，
-    所以 $r(B)\geq 1$。合并两个界，得到 $r(B)=1$。}
-\end{solution}
-\end{answerblock}
-
-\begin{answerblock}
-\begin{sourcekeep}
-\begin{example}
-  仍取上题中的 $A$。若 $B,C$ 均为 $4\times 2$ 矩阵且 $AB=AC$，
-  能否断定 $B=C$？请说明理由。
-\end{example}
-\end{sourcekeep}
-\begin{solution}[medium]
-  不能。由 $r(A)=3$ 知 $Ax=0$ 的解空间维数为 $1$。
-  取其中一个非零解 $\beta$，令
-  \[
-    B=(\beta,0),\qquad C=(0,\beta).
-  \]
-  这两个矩阵的第一列不同，但 $AB=AC=O$。
-  \sourceremark{这里的 $A$ 行满秩，但列不满秩。若把它换成一个列满秩的 $4\times 4$ 矩阵，则由 $A(B-C)=O$ 可知
-    $B-C$ 的每一列都是零向量，故 $B=C$。}
-\end{solution}
-\end{answerblock}
+\ifMathCraftHandout\section{典型例题}\fi
+\input{content/zero-product-questions}
 
 \begin{methodsummary}
   遇到矩阵乘积为零，先确定两个矩阵的公共维数，再按列写出对应的齐次方程组。

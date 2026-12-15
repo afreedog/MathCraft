@@ -6,6 +6,7 @@
 \makeatletter
 \newif\ifHO@collect
 \newif\ifHO@spread
+\newif\ifHO@keepHeading
 \HO@spreadtrue
 \newcommand{\HandoutSpreadOn}{\HO@spreadtrue}
 \newcommand{\HandoutSpreadOff}{\HO@spreadfalse}
@@ -69,14 +70,15 @@
     \Needspace{\textheight}\nointerlineskip\unvbox\HO@question
     \nobreak\vspace*{\HO@target}%
   \else
-    \par\penalty\z@
+    % 小节标题后的首题由 TeX 在标题前断页，题干和最小作答区一起计入。
+    \par\ifHO@keepHeading\nobreak\else\penalty\z@\fi
     \ifdim\dimexpr\HO@height+\HO@minimum+\HO@following\relax>\textheight
       \HO@following=0pt
     \fi
     \ifdim\pagegoal<\maxdimen
       \HO@room=\dimexpr\pagegoal-\pagetotal-\pagedepth-\HO@height-\HO@following\relax
       \ifdim\HO@room<\HO@minimum
-        \HO@break
+        \ifHO@keepHeading\else\HO@break\fi
       \else
         \ifdim\HO@room<\HO@target \HO@target=\HO@room\fi
       \fi

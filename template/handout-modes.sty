@@ -1,0 +1,75 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{handout-modes}[2026/12/16 MathCraft short documents]
+
+% 短文档不需要虚设第 0 章。编号及交叉引用均不随小节重置。
+\newcommand{\MC@detach}[1]{\counterwithout{#1}{chapter}}
+\forcsvlist{\MC@detach}{exam,exer,prob,equation,figure,table}
+% ElegantBook 彩框、简洁样式和共用编号分别使用不同的计数器。
+\newcommand{\MC@detachTheorem}[1]{%
+  \ifcsdef{c@tcb@cnt@#1}{\counterwithout{tcb@cnt@#1}{\ELEGANT@thmcnt}}{}%
+  \ifcsdef{c@#1}{\counterwithout{#1}{\ELEGANT@thmcnt}}{}}
+\forcsvlist{\MC@detachTheorem}{ELEGANT@samecnt,definition,theorem,lemma,corollary,proposition,postulate,axiom}
+\renewcommand{\thesection}{\zhnumber{\arabic{section}}、}
+\renewcommand{\thesubsection}{（\zhnumber{\arabic{subsection}}）}
+\renewcommand{\thesubsubsection}{\arabic{subsubsection}.}
+\titleformat{\section}[hang]{\HandoutTopicSize\bfseries\color{MethodTitle}}{\thesection}{0pt}{}
+\titleformat{\subsection}[hang]{\large\bfseries}{\thesubsection}{0pt}{}
+\titlespacing{\section}{0pt}{.75\baselineskip}{.3\baselineskip}
+\titlespacing{\subsection}{0pt}{.8\baselineskip}{.4\baselineskip}
+
+% 兼容书籍入口中的 \maketitle\mainmatter，首页直接接正文。
+\renewcommand{\mainmatter}{\@mainmattertrue}
+\fancypagestyle{mcfirst}{%
+  \fancyhf{}\renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}\HO@foot}
+\renewcommand{\maketitle}{%
+  \thispagestyle{mcfirst}%
+  \HandoutRunningTitle{\@title}%
+  \pdfbookmark[0]{\@title}{mathcraft.title}%
+  \begingroup
+    \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
+    \small\color{MethodTitle}\textbf{\MathCraftName}%
+    \quad{\color{MethodEdge!55}\leaders\hrule height .45ex depth -.36ex\hfill}\par
+    \vspace{10pt}%
+    \centering\HandoutChapterSize\bfseries\@title\par
+    \ifdefvoid{\@subtitle}{}{\smallskip\normalfont\small\@subtitle\par}%
+  \endgroup
+  \par\addvspace{.6\baselineskip}}
+\AtEndEnvironment{example}{\typeout{MATHCRAFT-QUESTION: \theexam}}
+\ifMathCraftHandout\RequirePackage{handout-topic}\fi
+
+% 将 titlesec 的分页机会移到书签之前，标题换页时链接也落在新页。
+\newcommand{\MC@beforeHeading}{%
+  \par\if@nobreak\else
+    \ifHandoutBlank\else\Needspace{6\baselineskip}\fi
+    \addpenalty{\@secpenalty}%
+  \fi}
+\AddToHook{cmd/section/before}{\MC@beforeHeading}
+\AddToHook{cmd/subsection/before}{\MC@beforeHeading}
+\newcommand{\sectionbreak}{\nobreak}
+\newcommand{\subsectionbreak}{\nobreak}
+
+% 标题后若直接接整题，外层没有普通段落来消费 LaTeX 的禁止断页标记。
+\BeforeBeginEnvironment{answerblock}{%
+  \ifHandoutBlank
+    \if@nobreak\HO@keepHeadingtrue\@nobreakfalse\else\HO@keepHeadingfalse\fi
+  \fi}
+
+% 三种环境共用一条题号序列，原有选择题、解答与作答空间机制不变。
+\ifMathCraftPractice
+  \renewenvironment{example}[1][]{%
+    \refstepcounter{exam}\par\noindent
+    {\HandoutExampleSize\bfseries\color{MethodTitle}\theexam.}\enspace
+    \ifblank{#1}{}{\textbf{#1}\enspace}\ignorespaces
+  }{\par\ignorespacesafterend}
+  \renewenvironment{exercise}[1][]{\begin{example}[#1]}{\end{example}}
+  \renewenvironment{problem}[1][]{\begin{example}[#1]}{\end{example}}
+  \RenewDocumentEnvironment{ChapterMap}{O{} +b}{}{}
+  \RenewDocumentEnvironment{methodsummary}{O{} +b}{}{}
+  \AtBeginDocument{%
+    \ifHandoutBlank
+      \renewcommand{\sourceguide}[2][]{}
+      \renewcommand{\sourceremark}[2][]{}
+    \fi}
+\fi
+\endinput
