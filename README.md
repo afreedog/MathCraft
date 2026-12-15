@@ -19,11 +19,30 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 ## 用 XeLaTeX 直接编译
 
 1. 保留根目录的 [mathcraft.cls](mathcraft.cls)、[MathCraft.tex](MathCraft.tex) 和三个子目录。安装带有 XeLaTeX 和中文支持的 TeX Live。文档类从 `template/` 加载随附的 ElegantBook、exam-zh 和排版模块。
-2. 默认使用 MathTime Pro 2 Lite。若未安装，从 `\documentclass[book,mtpro2]{mathcraft}` 中去掉 `,mtpro2`。使用该字体时请确认宏包、字形、度量和字体映射均已安装。
+2. 示例入口使用 `\documentclass[book,font=auto]{mathcraft}`。安装完整的 TeX Live 后即可试排。需要完全复现方正版式时，请看[字体和检查](#字体和检查)。
 3. 在 TeXstudio 打开 [MathCraft.tex](MathCraft.tex)。仓库默认编译 `book` 模式的[《矩阵的零乘积》](content/zero-product.tex)，包括封面、章节导图、定理、两道例题和方法总结。
 4. 保存后按 **F6**，查看根目录下的 `MathCraft.pdf`。若编译器提示重跑，或目录、书签与交叉引用尚未更新，再按一次 **F6**。等效命令为 `xelatex MathCraft.tex`。
 
 本机三科样章单独保存。主文件检测到 `content/calculus-chapter01.tex` 时，改为编译三科合订本，每科 4 道例题，篇内单独编号。换电脑时，如需这份合订本，请一并复制 `content/` 下三份第一章正文及 `content/mindmaps/` 下的三份同名导图。仓库不含这些教材节选。
+
+### 调整字号、行距和留白
+
+在 `\documentclass` 和 `\begin{document}` 之间调用 `\MathCraftSetup`。下面列出默认值，实际只写需要调整的项即可。多次调用时，后写的同名设置生效。
+
+~~~latex
+\MathCraftSetup{
+  body-size=10.5pt, chapter-size=18pt, topic-size=15pt,
+  example-size=11pt, note-size=10pt, line-spread=1.28,
+  answer-space=4cm, choice-columns=0,
+  mindmap=true, method-summary=true,
+  header=true, edition-mark=true
+}
+~~~
+
+- 字号依次控制正文、章标题、题型标题、例题编号和注释。字号写成带单位的长度，行距倍数只写数字。
+- `answer-space` 是未指定档位时的作答高度。题目自带的 `[medium]`、`[proof]` 和 `[7cm]` 等设置优先。`choice-columns=0` 表示自动分栏。
+- `mindmap`、`method-summary`、`header` 和 `edition-mark` 分别控制章节导图、方法总结、页眉和页脚版本标记。可取 `true` 或 `false`。习题模式始终省略导图和方法总结。
+- 例如只想去掉导图并增加普通题的留白，写 `\MathCraftSetup{mindmap=false,answer-space=5cm}`。原有 `\Handout...` 命令仍可使用。
 
 ### 选择日常预览的版本
 
@@ -72,14 +91,13 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 ~~~latex
 % !TeX program = xelatex
-\documentclass[book,mtpro2]{mathcraft}
+\documentclass[book,font=auto]{mathcraft}
 \MathCraftOutput{full}
 \title{线性代数}
 \subtitle{矩阵的零乘积\quad 专题讲义}
 \begin{document}
 \maketitle
-% \frontmatter\tableofcontents
-\mainmatter
+\mainmatter % 需要双栏目录时，将这一行换成 \MathCraftContents
 \input{content/zero-product}
 \end{document}
 ~~~
@@ -93,12 +111,34 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 | `\title{线性代数}` | 单位正方形与线性变换后的网格 | LINEAR ALGEBRA |
 | `\title{概率论}` | 随机弦与同心圆 | PROBABILITY THEORY |
 
-排三科合订本时，在上面书籍示例中替换书名和副标题，再按顺序引入各科正文。
+### 多篇合订本
+
+自编讲义可直接使用下面的入口，按授课顺序替换文件名。这里的三份正文和各章同名导图需自行准备。仓库示例中的 `\IfFileExists` 和 `\SampleContent` 只负责选择样章。
 
 ~~~latex
+\documentclass[book,font=auto]{mathcraft}
+\MathCraftOutput{full}
 \title{考研数学}
 \subtitle{高等数学\quad 线性代数\quad 概率论}
+
+\begin{document}
+\maketitle
+\MathCraftContents
+
+\MathCraftPart{高等数学}
+\input{content/calculus-chapter01}
+
+\MathCraftPart{线性代数}
+\input{content/linear-algebra-chapter01}
+
+\MathCraftPart{概率论}
+\input{content/probability-chapter01}
+\end{document}
 ~~~
+
+`\MathCraftContents` 包含前置页、双栏目录和正文切换。`\MathCraftPart{篇名}` 让下一章从第一章开始，默认的例题、定理和公式随章编号。PDF 链接会区分各篇的同号章节，手写的 `\label` 名称仍需全书唯一。若要跨篇连续编号，继续使用普通的 `\part`。
+
+### 封面细节
 
 - 书名过长时自动缩小。其他书名沿用网格主图，默认省略英文行。可用 `\MathCraftCoverEnglish{CALCULUS}` 自定英文题名，或用 `\MathCraftCoverEnglish{}` 隐藏。
 - `\subtitle` 可省略。副标题中用 `\quad` 分隔的文字之间会显示一条金色竖线。
@@ -109,7 +149,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 ~~~latex
 % !TeX program = xelatex
-\documentclass[handout,mtpro2]{mathcraft}
+\documentclass[handout,font=auto]{mathcraft}
 \MathCraftOutput{full}
 \title{矩阵的秩与线性方程组}
 \begin{document}
@@ -126,7 +166,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 ~~~latex
 % !TeX program = xelatex
-\documentclass[practice,mtpro2]{mathcraft}
+\documentclass[practice,font=auto]{mathcraft}
 \MathCraftOutput{blank}
 \title{矩阵错题复练}
 \begin{document}
@@ -168,7 +208,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 - `\begin{solution}[medium]` 选择作答区档位。可选 `choice`、`small`、`medium`、`large`、`proof`、`composite`、`none`，也可直接填写 `4cm`。
 - `\sourceanalysis` 只在解析版显示。书籍和讲义模式的 `methodsummary` 在两版中都显示。
 - `ChapterMap` 根据节点文字测量布局。用 `\MapMain`、`\MapBranch`、`\MapItem`、`\MapDetail` 表示层级。
-- 书籍示例默认使用 PDF 书签导航。取消上方书籍示例中 `\frontmatter\tableofcontents` 的注释即可加入双栏目录。
+- 单章示例使用 PDF 书签导航。需要纸面目录时，在 `\maketitle` 后用 `\MathCraftContents` 替换 `\mainmatter`。
 
 把自己的课堂资料存放到单独的工程，或放在 Git 忽略的 `content/local/` 下。发布前检查 `git status` 和暂存内容，避免包含学生信息、私人笔记和教材原文。
 
@@ -197,7 +237,17 @@ Git 保留 `output/.gitignore`，生成的 PDF、SyncTeX 同步文件和编译�
 
 ## 字体和检查
 
-本机采用方正书宋 GBK（FZShuSong-Z01）、方正黑体 GBK（FZHei-B01）和方正楷体 GBK（FZKai-Z03）。缺少其中任一款时，模板会发出警告并使用 ctex 默认中文字体。系统需有可用的中文字体，替换后请核对换行、导图及页码。仓库不含字体安装文件。
+字体方案写在文档类选项中，例如 `\documentclass[handout,font=auto]{mathcraft}`。三种文档模式均可使用下列方案。
+
+| 选项 | 中文 | 数学 |
+| --- | --- | --- |
+| `font=auto` | 优先方正三款，缺少时改用 Fandol | 优先 MathTime Pro 2 Lite，检测不到时改用 NewTX |
+| `font=classic` | 要求方正三款 | 要求 MathTime Pro 2 Lite，缺少时提示错误 |
+| `font=portable` | 封面和正文均使用 Fandol | 使用 NewTX |
+
+- 方正三款指方正书宋 GBK、方正黑体 GBK、方正楷体 GBK。自动方案分别选择中文和数学字体。缺少 NewTX 时，备用数学字体为 Computer Modern。字体变化可能影响折行及分页。
+- 可在编译日志中搜索 `MATHCRAFT-FONT:` 查看实际选择。自动检测会试读 MTPro2 的宏包、核心字形及度量，字体映射仍须在本机正确安装。若出现映射错误，可先改用 `font=portable`。
+- 旧稿如 `\documentclass[book,mtpro2]{mathcraft}` 仍按原设置加载。不要把 `font=...` 和旧的 `mtpro2`、`cm`、`newtx` 或 `math=...` 选项混用。仓库不含字体文件。
 
 排版和双版导出只需 XeLaTeX。需要检查输出时，可安装 Python 3 和 PyMuPDF。以下两条命令分别检查当前预览和已导出的两版。
 

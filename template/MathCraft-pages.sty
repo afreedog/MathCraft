@@ -29,6 +29,8 @@
 \newcommand{\HO@foot}{%
   \fancyfoot[C]{\color{structurecolor}\small\thepage}%
   \fancyfoot[R]{\HO@edition}}
+\let\MC@headrule\headrule
+\renewcommand{\headrule}{\ifHandoutHeader\MC@headrule\fi}
 \fancyhead{}
 \fancyhead[L]{\HO@headtext{\HO@partname}}
 \fancyhead[R]{\HO@headtext{\HO@chaptername}}

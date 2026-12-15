@@ -142,10 +142,13 @@
 \RequirePackage{MathCraft-methodsummary}
 \RequirePackage{MathCraft-fonts}
 \RequirePackage{MathCraft-pages}
-\ifHandoutMindmap\else
-  \RenewDocumentEnvironment{ChapterMap}{ O{} +b }{}{}
-\fi
-\ifHandoutMethod\else
-  \RenewDocumentEnvironment{methodsummary}{ O{} +b }{}{}
-\fi
+\usetikzlibrary{patterns,positioning}
+% 等导言区的配置全部生效，避免提前移除环境。
+\AtEndPreamble{%
+  \ifHandoutMindmap\else
+    \RenewDocumentEnvironment{ChapterMap}{ O{} +b }{}{}
+  \fi
+  \ifHandoutMethod\else
+    \RenewDocumentEnvironment{methodsummary}{ O{} +b }{}{}
+  \fi}
 \endinput

@@ -1,44 +1,29 @@
 % !TeX program = xelatex
 % !TeX encoding = UTF-8
-\documentclass[book,mtpro2]{mathcraft}
+\documentclass[book,font=auto]{mathcraft}
 \MathCraftOutput{full}
+% \MathCraftSetup{body-size=10.5pt, line-spread=1.28, answer-space=4cm}
 
-% 三科样章仅在本地使用。全新下载的项目直接编译随附的短例。
-\newif\ifLocalChapters
-\IfFileExists{content/calculus-chapter01.tex}{\LocalChapterstrue}{}
-\ifLocalChapters
-  \usetikzlibrary{calc,patterns,positioning}
-
+% 两份示例共用入口。自编讲义时可直接保留书名和需要的章节。
+\IfFileExists{content/calculus-chapter01.tex}{
   \title{考研数学}
   \subtitle{高等数学\quad 线性代数\quad 概率论}
-
-  % 各篇从第一章开始，目录、书签和交叉引用使用全书唯一的目标。
-  \renewcommand{\theHchapter}{\arabic{part}.\arabic{chapter}}
-\else
+  \newcommand{\SampleContent}{
+    \MathCraftContents
+    \MathCraftPart{高等数学}
+    \input{content/calculus-chapter01}
+    \MathCraftPart{线性代数}
+    \input{content/linear-algebra-chapter01}
+    \MathCraftPart{概率论}
+    \input{content/probability-chapter01}
+  }
+}{
   \title{线性代数}
   \subtitle{矩阵的零乘积\quad 专题讲义}
-\fi
+  \newcommand{\SampleContent}{\mainmatter\input{content/zero-product}}
+}
 
 \begin{document}
 \maketitle
-\ifLocalChapters
-  \frontmatter
-  \tableofcontents
-  \mainmatter
-
-  \part{高等数学}
-  \setcounter{chapter}{0}
-  \input{content/calculus-chapter01}
-
-  \part{线性代数}
-  \setcounter{chapter}{0}
-  \input{content/linear-algebra-chapter01}
-
-  \part{概率论}
-  \setcounter{chapter}{0}
-  \input{content/probability-chapter01}
-\else
-  \mainmatter
-  \input{content/zero-product}
-\fi
+\SampleContent
 \end{document}

@@ -14,9 +14,12 @@
 \definecolor{MCGold}{HTML}{EBA24B}
 
 % 字体只在封面局部使用。未安装方正黑体时沿用正文配置的黑体。
-\IfFontExistsTF{FZHei-B01}
-  {\newCJKfontfamily\MC@coverface[AutoFakeBold=1.6]{FZHei-B01}}
-  {\newcommand{\MC@coverface}{\heiti}}
+\ifdefstring{\MC@cjk}{Fandol}{%
+  \newcommand{\MC@coverface}{\heiti\bfseries}%
+}{%
+  \IfFontExistsTF{FZHei-B01}
+    {\newCJKfontfamily\MC@coverface[AutoFakeBold=1.6]{FZHei-B01}}
+    {\newcommand{\MC@coverface}{\heiti}}}
 \IfFontExistsTF{TeX Gyre Heros}
   {\newfontfamily\MC@captionface[LetterSpace=18]{TeX Gyre Heros}}
   {\newcommand{\MC@captionface}{\sffamily}}

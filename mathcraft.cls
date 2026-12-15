@@ -27,9 +27,73 @@
 \DeclareOption{book}{\MC@selectmode{book}}
 \DeclareOption{handout}{\MC@selectmode{handout}}
 \DeclareOption{practice}{\MC@selectmode{practice}}
-\DeclareOption*{\PassOptionsToClass{\CurrentOption}{elegantbook}}
+% 字体必须在 ElegantBook 载入数学宏包前选定。旧稿仍可直接使用 mtpro2、cm、newtx。
+\newcommand*\MC@profile[1]{%
+  \ifdefined\MathCraftFontProfile
+    \ClassError{mathcraft}{Choose a single font profile}{Use font=auto, font=classic or font=portable.}%
+  \else
+    \def\MathCraftFontProfile{#1}%
+  \fi}
+\DeclareOption{font=auto}{\MC@profile{auto}}
+\DeclareOption{font=classic}{\MC@profile{classic}}
+\DeclareOption{font=portable}{\MC@profile{portable}}
+\DeclareOption*{%
+  \expandafter\MC@forward\CurrentOption=\@nil}
+\def\MC@forward#1=#2\@nil{%
+  \ifstrequal{#1}{font}{%
+    \ClassError{mathcraft}{Unknown option \CurrentOption}{Use font=auto, font=classic or font=portable.}%
+  }{%
+    \ifinlist{#1}{\MC@mathkeys}{\def\MC@explicitmath{1}}{}%
+    \PassOptionsToClass{\CurrentOption}{elegantbook}}}
+\def\MC@mathkeys{}
+\forcsvlist{\listadd\MC@mathkeys}{math,mtpro2,cm,newtx}
 \ProcessOptions\relax
 \providecommand{\MathCraftMode}{book}
+\providecommand{\MathCraftFontProfile}{legacy}
+\ifdefstring{\MathCraftFontProfile}{legacy}{}{%
+  \ifdefined\MC@explicitmath
+    \ClassError{mathcraft}{Do not mix font profiles with math options}%
+      {Keep either font=... or the original math option.}%
+  \fi}
+
+% XeTeX 的字体查找路径与普通 TeX 文件不同，不能只检测 mtpro2.sty。
+% 分别试读 Lite 核心字体的 Type 1 字形和 TFM 度量，不调用外部命令。
+\newif\ifMC@mtready
+\newcommand*\MC@probeMT[1]{%
+  \ifMC@mtready
+    \font\MC@probe="[#1.pfb]" at 10pt\relax
+    \ifx\MC@probe\nullfont \MC@mtreadyfalse
+    \else
+      \font\MC@probe=#1 at 10pt\relax
+      \ifx\MC@probe\nullfont \MC@mtreadyfalse\fi
+    \fi
+  \fi}
+\newcommand*\MC@mathfallback{%
+  \IfFileExists{newtxmath.sty}{\PassOptionsToClass{newtx}{elegantbook}}{%
+    \PassOptionsToClass{cm}{elegantbook}%
+    \ClassInfo{mathcraft}{newtxmath unavailable. Using Computer Modern}}}
+\ifdefstring{\MathCraftFontProfile}{legacy}{}{%
+  \ifdefstring{\MathCraftFontProfile}{portable}{%
+    \PassOptionsToPackage{fontset=fandol}{ctex}%
+    \MC@mathfallback
+  }{%
+    \IfFileExists{mtpro2.sty}{%
+      \MC@mtreadytrue
+      \edef\MC@restorefontflag{\suppressfontnotfounderror=\the\suppressfontnotfounderror\relax}%
+      \suppressfontnotfounderror=1\relax
+      \forcsvlist{\MC@probeMT}{mt2mit,mt2mis,mt2mif,mt2syt,mt2sys,mt2syf,mt2exa,mt2exe,mt2exf,mt2exg,mt2xl,mt2xxxl}%
+      \MC@restorefontflag
+    }{}%
+    \ifMC@mtready
+      \PassOptionsToClass{mtpro2}{elegantbook}%
+    \else
+      \ifdefstring{\MathCraftFontProfile}{classic}{%
+        \ClassError{mathcraft}{MathTime Pro 2 Lite is unavailable}%
+          {Install MTPro2 Lite or use font=auto.}%
+      }{\ClassInfo{mathcraft}{MTPro2 Lite unavailable. Using portable math}}%
+      \MC@mathfallback
+    \fi
+  }}
 \typeout{MATHCRAFT-MODE: \MathCraftMode}
 \LoadClass[lang=cn,10pt,scheme=chinese]{elegantbook}
 \newif\ifMathCraftBook
@@ -78,6 +142,12 @@
   \endgroup}
 \ifMathCraftBook
   \RequirePackage{MathCraft-cover}
+  \NewDocumentCommand{\MathCraftContents}{}{\frontmatter\tableofcontents\mainmatter}
+  % 每篇从第一章开始，例题、定理与公式仍跟随章计数器。超链接另含篇号。
+  \NewDocumentCommand{\MathCraftPart}{m}{%
+    \part{#1}%
+    \setcounter{chapter}{0}%
+    \renewcommand{\theHchapter}{\arabic{part}.\arabic{chapter}}}
 \else
   \RequirePackage{MathCraft-modes}
 \fi

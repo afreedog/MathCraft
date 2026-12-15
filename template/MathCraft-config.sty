@@ -33,4 +33,63 @@
   \HandoutSpaceLevel{composite}{10cm}{10cm}{12cm}%
   \HandoutSpaceLevel{none}{0pt}{0pt}{0pt}%
   \HandoutSpreadOn}
+
+% 公共配置直接写入原有参数。保留旧命令与逐题作答区设置。
+\ExplSyntaxOn
+\msg_new:nnn {mathcraft} {bad-value}
+  {Invalid~value~'#2'~for~'#1'.~Check~the~MathCraft~setup~options.}
+\cs_new_protected:Npn \__mc_size:Nnn #1#2#3
+  {
+    \dim_compare:nNnTF {#3} > {0pt}
+      { \cs_set:Npx #1 { \dim_to_decimal:n {#3} } }
+      { \msg_error:nnnn {mathcraft}{bad-value}{#2}{#3} }
+  }
+\keys_define:nn {mathcraft/setup}
+  {
+    body-size .code:n =
+      { \__mc_size:Nnn \HandoutBodyPt {body-size}{#1} \MC@applysize },
+    chapter-size .code:n = { \__mc_size:Nnn \HandoutChapterPt {chapter-size}{#1} },
+    topic-size .code:n = { \__mc_size:Nnn \HandoutTopicPt {topic-size}{#1} },
+    example-size .code:n = { \__mc_size:Nnn \HandoutExamplePt {example-size}{#1} },
+    note-size .code:n = { \__mc_size:Nnn \HandoutNotePt {note-size}{#1} },
+    line-spread .code:n =
+      {
+        \fp_compare:nNnTF {#1} > {0}
+          {
+            \cs_set:Npx \HandoutLineSpread { \fp_eval:n {#1} }
+            \linespread{\HandoutLineSpread}\selectfont
+          }
+          { \msg_error:nnnn {mathcraft}{bad-value}{line-spread}{#1} }
+      },
+    answer-space .code:n =
+      {
+        \dim_compare:nNnTF {#1} < {0pt}
+          { \msg_error:nnnn {mathcraft}{bad-value}{answer-space}{#1} }
+          { \setlength{\HandoutSpace}{#1} }
+      },
+    choice-columns .code:n =
+      {
+        \int_compare:nNnTF {#1} < {0}
+          { \msg_error:nnnn {mathcraft}{bad-value}{choice-columns}{#1} }
+          {
+            \cs_set:Npx \HandoutChoiceColumns { \int_eval:n {#1} }
+            \setchoices{columns=\HandoutChoiceColumns}
+          }
+      },
+    mindmap .choice:,
+    mindmap / true .code:n = \HandoutMindmaptrue,
+    mindmap / false .code:n = \HandoutMindmapfalse,
+    method-summary .choice:,
+    method-summary / true .code:n = \HandoutMethodtrue,
+    method-summary / false .code:n = \HandoutMethodfalse,
+    header .choice:,
+    header / true .code:n = \HandoutHeadertrue,
+    header / false .code:n = \HandoutHeaderfalse,
+    edition-mark .choice:,
+    edition-mark / true .code:n = \HandoutEditionMarktrue,
+    edition-mark / false .code:n = \HandoutEditionMarkfalse
+  }
+\NewDocumentCommand \MathCraftSetup {m} { \keys_set:nn {mathcraft/setup} {#1} }
+\@onlypreamble\MathCraftSetup
+\ExplSyntaxOff
 \endinput
