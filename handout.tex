@@ -1,18 +1,46 @@
 % !TeX TXS-program:compile = latexmk
 % !TeX encoding = UTF-8
-% 知序 · MathCraft  |  在 TeXstudio 打开本文件，按 F6 生成两版。
-% 此电脑使用 MathTime Pro 2 Lite。未安装时去掉 [mtpro2] 即可。
-\documentclass[mtpro2]{mathcraft}
-\title{线性代数}
-\subtitle{矩阵的零乘积\quad 专题讲义}
-\cover{cover.jpg}
-\logo{logo-blue.png}
-\date{}
+% 知序 · MathCraft  |  在 TeXstudio 打开本文件，按 F6 编译。
+% 将 book 换成 handout（讲义）或 practice（习题）。未安装字体时去掉 ,mtpro2。
+\documentclass[book,mtpro2]{mathcraft}
+
+% 输出版本：blank 学生空白版 / full 解析版 / both 两版。只改下一行。
+\MathCraftOutput{full}
+
+\ifMathCraftBook
+  \title{线性代数}
+  \subtitle{矩阵的零乘积\quad 专题讲义}
+  \cover{cover.jpg}
+  \logo{logo-blue.png}
+\else
+  \MathCraftSetup{subject={线性代数}}
+  \ifMathCraftPractice
+    \title{矩阵的零乘积专项练习}
+    \MathCraftSetup{student={\MathCraftLine},date={\MathCraftLine[7em]},duration=15}
+  \else
+    \title{矩阵的秩与线性方程组}
+    % 如需课程信息，取消下一行的注释。
+    % \MathCraftSetup{session={第 6 讲},stage={强化提高},duration=45}
+  \fi
+\fi
 
 \begin{document}
 \maketitle
-% 短专题只保留 PDF 书签。长讲义可取消下一行注释，加入双栏目录。
+% 书籍模式可取消下一行注释，加入双栏目录。
 % \frontmatter\tableofcontents
 \mainmatter
-\input{content/zero-product}
+\ifMathCraftBook
+  \input{content/zero-product}
+\fi
+\ifMathCraftPractice
+  % 换成导出的错题或专项题目文件即可。题目按文件中的顺序排列。
+  \input{content/zero-product-questions}
+\fi
+\ifMathCraftHandout
+  % 仅此示例优先使用本机的完整专题。源码不随仓库发布，其他电脑使用内置短例。
+  \InputIfFileExists{content/local/AB-zero.tex}{}{%
+    \begin{topic}[question={已知 $AB=O$，如何由 $A$ 的秩限制 $B$ 的秩？}]{矩阵的零乘积 $AB=O$}
+      \input{content/zero-product}
+    \end{topic}}
+\fi
 \end{document}
