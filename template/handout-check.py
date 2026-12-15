@@ -6,7 +6,8 @@ import sys
 from itertools import combinations
 
 ROOT = Path(__file__).resolve().parent.parent
-BUILD, PDF = ROOT / "handout-build", ROOT / "handout-pdf"
+PDF = ROOT / "output"
+BUILD = PDF / "build"
 try:
     import pymupdf as pdf
 except ImportError:
@@ -193,7 +194,7 @@ def run(name, editions):
             "", "页码为 PDF 文件页。孤立标题、答案和导图检查为自动筛查，需人工判断。"
             "本检查不校验数学正误。"]
     path.write_text("\n".join(text) + "\n", encoding="utf-8-sig")
-    print(f"Handout check: {len(issues)} item(s) to review. See handout-build/{path.name}")
+    print(f"Handout check: {len(issues)} item(s) to review. See output/build/{path.name}")
     return int(bool(issues))
 
 if __name__ == "__main__":

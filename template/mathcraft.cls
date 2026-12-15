@@ -1,6 +1,6 @@
 % !TeX encoding = UTF-8
 % 知序 · MathCraft  |  2026 年 12 月 15 日命名
-% 基于 ElegantBook 定制。第三方源码和许可保存在 vendor/。
+% 基于 ElegantBook 定制。第三方源码和许可随附在 template/elegantbook 和 template/exam-zh 中。
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
 \ProvidesClass{mathcraft}[2026/12/15 MathCraft mathematics handouts]
 \RequirePackage{iftex}
@@ -13,6 +13,7 @@
 \ProcessOptions\relax
 \LoadClass[lang=cn,10pt,scheme=chinese]{elegantbook}
 \RequirePackage{handout-layout}
+\graphicspath{{./template/figure/}{./content/}{./content/figure/}}
 
 % 封面默认保留共同创作题记。可在入口文件中用 \extrainfo{} 隐藏。
 \newcommand{\MathCraftName}{知序 · MathCraft}

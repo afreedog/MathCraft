@@ -1,6 +1,4 @@
 # Generated documents, logs and editor state
-/handout-build/
-/handout-pdf/
 *.aux
 *.bcf
 *.fdb_latexmk
@@ -27,6 +25,7 @@ desktop.ini
 
 # Keep real teaching materials, PDFs and installed fonts outside the template
 /local/
+/content/local/
 *.pdf
 *.otf
 *.ttc

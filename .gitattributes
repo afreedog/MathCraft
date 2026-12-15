@@ -7,4 +7,5 @@
 *.pdf binary
 
 # Preserve the exact third-party source and license bytes.
-vendor/** -text -whitespace
+template/elegantbook/** -text -whitespace
+template/exam-zh/** -text -whitespace

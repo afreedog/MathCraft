@@ -1,0 +1,3 @@
+# Keep the destination available in fresh clones, without publishing generated files.
+*
+!.gitignore
