@@ -2,7 +2,7 @@
 % ChapterMap  |  中文数学讲义的知识结构网络图
 % 节点顺序确定父子关系。先装箱量取实际行高，再按树的轮廓排布。
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
-\ProvidesPackage{handout-mindmap}[2026/12/15 v1.0 Measured chapter maps]
+\ProvidesPackage{MathCraft-mindmap}[2026/12/15 v1.0 Measured chapter maps]
 \RequirePackage{tikz}
 \usetikzlibrary{calc,backgrounds}
 \definecolor{MapInk}{HTML}{1C354D}
@@ -129,7 +129,7 @@
 \cs_new_protected:Npn \hmap_len:nnn #1#2#3 {\hmap_put:nnn{#1}{#2}{\dim_eval:n{#3}}}
 \cs_new_protected:Npn \hmap_add:nnn #1#2#3 {
   \int_compare:nNnT {#1} > {\l_hmap_depth_int+1}
-    {\PackageError{handout-mindmap}{Missing~parent~at~level~#1}{Start~with~MapMain~and~do~not~skip~levels.}}
+    {\PackageError{MathCraft-mindmap}{Missing~parent~at~level~#1}{Start~with~MapMain~and~do~not~skip~levels.}}
   \int_set:Nn \l_hmap_depth_int {#1}
   \int_incr:N \l_hmap_count_int
   \int_set:Nn \l_hmap_parent_int {\hmap_val:nn{stack}{\int_eval:n{#1-1}}}
@@ -260,7 +260,7 @@
   \dim_set:Nn\l_hmap_hi_dim{\dim_max:nn{\l_hmap_maxgap_dim}{\l_hmap_lo_dim}}
   \hmap_build:
   \dim_compare:nNnTF{\hmap_val:nn{0}{total}}>{\l_hmap_limit_dim}
-    {\PackageError{handout-mindmap}
+    {\PackageError{MathCraft-mindmap}
        {Map~too~tall~by~\dim_eval:n{\hmap_val:nn{0}{total}-\l_hmap_limit_dim}}
        {Check~long~labels~or~change~the~column~widths.~Font~size~is~preserved.}}
     {
@@ -316,7 +316,7 @@
     gap=\dim_use:N\l_hmap_gap_dim,~limit=\dim_eval:n{\l_hmap_limit_dim+.7pt},~
     height=\dim_eval:n{\box_ht:N\l_hmap_sheet_box+\box_dp:N\l_hmap_sheet_box}}
   \dim_compare:nNnT{\box_wd:N\l_hmap_sheet_box}>{\linewidth}
-    {\PackageError{handout-mindmap}{Map~wider~than~line}{Adjust~the~column~widths.}}
+    {\PackageError{MathCraft-mindmap}{Map~wider~than~line}{Adjust~the~column~widths.}}
   \nointerlineskip\noindent\makebox[\linewidth][c]{\box_use:N\l_hmap_sheet_box}\par
 }
 \NewDocumentEnvironment{ChapterMap}{ O{} +b }{
@@ -330,7 +330,7 @@
   \parindent=0pt\parskip=0pt
   #2\par
   \int_compare:nNnT{\l_hmap_count_int}={0}
-    {\PackageError{handout-mindmap}{Empty~map}{Add~a~MapMain~node.}}
+    {\PackageError{MathCraft-mindmap}{Empty~map}{Add~a~MapMain~node.}}
   \HMHeading{\l_hmap_heading_tl}
   \dim_set:Nn\l_hmap_limit_dim{\dim_min:nn{\textheight}{\pagegoal-\pagetotal}-6mm-.7pt}
   \int_step_inline:nn{\l_hmap_count_int}{\hmap_measure:n{##1}}

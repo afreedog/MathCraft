@@ -1,6 +1,6 @@
 % !TeX encoding = UTF-8
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
-\ProvidesPackage{handout-modes}[2026/12/16 MathCraft short documents]
+\ProvidesPackage{MathCraft-modes}[2026/12/16 MathCraft short documents]
 
 % 短文档不需要虚设第 0 章。编号及交叉引用均不随小节重置。
 \newcommand{\MC@detach}[1]{\counterwithout{#1}{chapter}}
@@ -36,7 +36,7 @@
   \endgroup
   \par\addvspace{.6\baselineskip}}
 \AtEndEnvironment{example}{\typeout{MATHCRAFT-QUESTION: \theexam}}
-\ifMathCraftHandout\RequirePackage{handout-topic}\fi
+\ifMathCraftHandout\RequirePackage{MathCraft-topic}\fi
 
 % 将 titlesec 的分页机会移到书签之前，标题换页时链接也落在新页。
 \newcommand{\MC@beforeHeading}{%

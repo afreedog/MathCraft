@@ -1,7 +1,7 @@
 % !TeX encoding = UTF-8
 % 学生版作答区。answerblock 包含一题及其 solution，解析版按原顺序流排。
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
-\ProvidesPackage{handout-space}[2026/12/15 Adaptive answer areas]
+\ProvidesPackage{MathCraft-space}[2026/12/15 Adaptive answer areas]
 \RequirePackage{needspace}
 \makeatletter
 \newif\ifHO@collect
@@ -23,7 +23,7 @@
     \global\HO@minimum=\dimexpr#2\relax
     \global\HO@target=\dimexpr#3\relax
     \global\HO@maximum=\dimexpr#4\relax}}
-\RequirePackage{handout-config}
+\RequirePackage{MathCraft-config}
 \HandoutSpaceDefaults
 \newcommand{\HO@read}[1]{%
   \ifcsname HO@level@\detokenize{#1}\endcsname
@@ -66,7 +66,7 @@
 \newcommand{\HO@place}{%
   \HO@height=\dimexpr\ht\HO@question+\dp\HO@question\relax
   \ifdim\dimexpr\HO@height+\HO@minimum\relax>\textheight
-    \PackageWarning{handout-space}{Question too tall on input line \the\inputlineno; review this block}%
+    \PackageWarning{MathCraft-space}{Question too tall on input line \the\inputlineno; review this block}%
     \Needspace{\textheight}\nointerlineskip\unvbox\HO@question
     \nobreak\vspace*{\HO@target}%
   \else

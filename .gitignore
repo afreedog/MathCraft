@@ -26,6 +26,12 @@ desktop.ini
 # Keep real teaching materials, PDFs and installed fonts outside the template
 /local/
 /content/local/
+/content/calculus-chapter01.tex
+/content/linear-algebra-chapter01.tex
+/content/mindmaps/calculus-chapter01.tex
+/content/mindmaps/linear-algebra-chapter01.tex
+/content/mindmaps/probability-chapter01.tex
+/content/probability-chapter01.tex
 *.pdf
 *.otf
 *.ttc

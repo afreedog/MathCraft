@@ -1,0 +1,44 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+\documentclass[book,mtpro2]{mathcraft}
+\MathCraftOutput{full}
+
+% 三科样章仅在本地使用。全新下载的项目直接编译随附的短例。
+\newif\ifLocalChapters
+\IfFileExists{content/calculus-chapter01.tex}{\LocalChapterstrue}{}
+\ifLocalChapters
+  \usetikzlibrary{calc,patterns,positioning}
+
+  \title{考研数学}
+  \subtitle{高等数学\quad 线性代数\quad 概率论}
+
+  % 各篇从第一章开始，目录、书签和交叉引用使用全书唯一的目标。
+  \renewcommand{\theHchapter}{\arabic{part}.\arabic{chapter}}
+\else
+  \title{线性代数}
+  \subtitle{矩阵的零乘积\quad 专题讲义}
+\fi
+
+\begin{document}
+\maketitle
+\ifLocalChapters
+  \frontmatter
+  \tableofcontents
+  \mainmatter
+
+  \part{高等数学}
+  \setcounter{chapter}{0}
+  \input{content/calculus-chapter01}
+
+  \part{线性代数}
+  \setcounter{chapter}{0}
+  \input{content/linear-algebra-chapter01}
+
+  \part{概率论}
+  \setcounter{chapter}{0}
+  \input{content/probability-chapter01}
+\else
+  \mainmatter
+  \input{content/zero-product}
+\fi
+\end{document}

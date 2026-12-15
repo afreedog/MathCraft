@@ -12,22 +12,24 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 | 目录 | 用途 |
 | --- | --- |
-| [content/](content/) | 编辑讲义正文。新增专题时，在 [handout.tex](handout.tex) 中按授课顺序写入 `\input{content/文件名}` |
+| [content/](content/) | 编辑讲义正文。新增专题时，在 [MathCraft.tex](MathCraft.tex) 中按授课顺序写入 `\input{content/文件名}` |
 | [template/](template/) | 调整版式、字号、题记和封面，维护第三方组件及检查脚本 |
 | [output/](output/) | 存放双版导出的 PDF 和辅助文件，可选的检查报告在 `output/build/` |
 
 ## 用 XeLaTeX 直接编译
 
-1. 保留根目录的 [mathcraft.cls](mathcraft.cls)、[handout.tex](handout.tex) 和三个子目录。安装带有 XeLaTeX 和中文支持的 TeX Live。文档类从 `template/` 加载随附的 ElegantBook、exam-zh 和排版模块。
+1. 保留根目录的 [mathcraft.cls](mathcraft.cls)、[MathCraft.tex](MathCraft.tex) 和三个子目录。安装带有 XeLaTeX 和中文支持的 TeX Live。文档类从 `template/` 加载随附的 ElegantBook、exam-zh 和排版模块。
 2. 默认使用 MathTime Pro 2 Lite。若未安装，从 `\documentclass[book,mtpro2]{mathcraft}` 中去掉 `,mtpro2`。使用该字体时请确认宏包、字形、度量和字体映射均已安装。
-3. 在 TeXstudio 打开 [handout.tex](handout.tex)。主文件优先读取本机专题 `content/local/AB-zero.tex`。没有这份文件时，自动使用仓库随附的短例 `content/zero-product.tex`。
-4. 保存后按 **F6**，查看根目录下的 `handout.pdf`。若编译器提示重跑，或目录、书签与交叉引用尚未更新，再按一次 **F6**。等效命令为 `xelatex handout.tex`。
+3. 在 TeXstudio 打开 [MathCraft.tex](MathCraft.tex)。仓库默认编译 `book` 模式的[《矩阵的零乘积》](content/zero-product.tex)，包括封面、章节导图、定理、两道例题和方法总结。
+4. 保存后按 **F6**，查看根目录下的 `MathCraft.pdf`。若编译器提示重跑，或目录、书签与交叉引用尚未更新，再按一次 **F6**。等效命令为 `xelatex MathCraft.tex`。
+
+本机三科样章单独保存。主文件检测到 `content/calculus-chapter01.tex` 时，改为编译三科合订本，每科 4 道例题，篇内单独编号。换电脑时，如需这份合订本，请一并复制 `content/` 下三份第一章正文及 `content/mindmaps/` 下的三份同名导图。仓库不含这些教材节选。
 
 ### 选择日常预览的版本
 
 在 `\documentclass` 后、`\begin{document}` 前设置 `\MathCraftOutput`。书籍、讲义和习题模式都使用这个开关。
 
-| 全局命令 | `handout.pdf` 中的内容 |
+| 全局命令 | `MathCraft.pdf` 中的内容 |
 | --- | --- |
 | `\MathCraftOutput{blank}` | 学生空白版，隐藏解答、分析和选择题答案，保留作答区 |
 | `\MathCraftOutput{full}` | 解析版，标红选择题答案，保留解答、分析和评注。省略命令时使用此版本 |
@@ -36,29 +38,29 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 ### 在 TeXstudio 一键导出两版
 
-先保存 `handout.tex` 和正文，再从 **工具 → 用户 → MathCraft 双版导出** 运行。两个入口分别指定版本，共用主文件中的模式、标题和正文。每版运行两遍 XeLaTeX，导出期间无需修改预览开关。如果长文档仍提示更新交叉引用，可再次运行。
+先保存 `MathCraft.tex` 和正文，再从 **工具 → 用户 → MathCraft 双版导出** 运行。两个入口分别指定版本，共用主文件中的模式、标题和正文。每版运行两遍 XeLaTeX，导出期间无需修改预览开关。如果长文档仍提示更新交叉引用，可再次运行。
 
 | 发放文件 | 用途 |
 | --- | --- |
-| `output/handout-blank.pdf` | 学生空白版 |
-| `output/handout-full.pdf` | 教师解析版 |
+| `output/MathCraft-blank.pdf` | 学生空白版 |
+| `output/MathCraft-full.pdf` | 教师解析版 |
 
 双版命令保存在本机 TeXstudio 的用户设置中。换电脑后，若只编译预览，直接按 F6 即可。如需双版导出，打开 **选项 → 设置 TeXstudio → 构建 → 用户命令**，新增 `mathcraftboth:MathCraft 双版导出`，将下面的一整行填入命令栏。请保留 `output/` 目录。
 
 ~~~text
-xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-blank.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-blank.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-full.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-full.tex
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-blank.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-blank.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-full.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-full.tex
 ~~~
 
 竖线将各次编译串联起来，供 [TeXstudio 用户命令](https://texstudio-org.github.io/configuration.html#configuring-the-build-system) 使用。只导出一版时，可在项目根目录运行下面对应的命令，必要时重复一次。
 
 ~~~sh
-xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-blank.tex
-xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/handout-full.tex
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-blank.tex
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-full.tex
 ~~~
 
 ## 用一个文档类切换三种模式
 
-在 [handout.tex](handout.tex) 的 `\documentclass` 中选择一种模式。模式决定版式，`\MathCraftOutput` 决定版本。标题和正文由 `\title` 与 `\input` 指定，切换模式时保持原样。省略模式时按 `book` 排版。
+在 [MathCraft.tex](MathCraft.tex) 的 `\documentclass` 中选择一种模式。模式决定版式，`\MathCraftOutput` 决定版本。标题和正文由 `\title` 与 `\input` 指定，切换模式时保持原样。省略模式时按 `book` 排版。
 
 | 选项 | 适用场景 | 首页和编号 |
 | --- | --- | --- |
@@ -116,7 +118,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 \end{document}
 ~~~
 
-本机的 `AB-zero.tex` 已包含 `topic` 环境，可以直接引入。增加专题只需按授课顺序添加 `\input`。
+增加专题只需按授课顺序添加 `\input`。
 
 ### 导入错题或专项题目
 
@@ -168,21 +170,28 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 - `ChapterMap` 根据节点文字测量布局。用 `\MapMain`、`\MapBranch`、`\MapItem`、`\MapDetail` 表示层级。
 - 书籍示例默认使用 PDF 书签导航。取消上方书籍示例中 `\frontmatter\tableofcontents` 的注释即可加入双栏目录。
 
-把自己的课堂资料存放到单独的工程，或放在 Git 忽略的 `content/local/` 下。发布模板前将主文件切换到上方的公开短例，并检查 `git status`，避免包含学生信息、私人笔记和教材原文。
+把自己的课堂资料存放到单独的工程，或放在 Git 忽略的 `content/local/` 下。发布前检查 `git status` 和暂存内容，避免包含学生信息、私人笔记和教材原文。
 
 ## 修改模板
 
 | 文件 | 作用 |
 | --- | --- |
-| [handout.tex](handout.tex) | 主入口。选择文档模式、输出版本，修改标题、封面和正文顺序 |
+| [MathCraft.tex](MathCraft.tex) | 主入口。选择文档模式、输出版本，修改标题、封面和正文顺序 |
 | [mathcraft.cls](mathcraft.cls) | 文档类、模式和版本选择、模板名、标语与共同创作题记 |
-| [template/handout-cover.sty](template/handout-cover.sty) | 书籍封面的标题、配色、综合与分科 TikZ 主图及自选图片 |
-| [template/handout-modes.sty](template/handout-modes.sty) | 讲义和习题的首页、层级与连续编号 |
-| [template/handout-topic.sty](template/handout-topic.sty) | 讲义专题标题、核心问题、专题内编号与书签 |
-| [template/handout-config.sty](template/handout-config.sty) | 字号、行距、选择题、作答高度、导图和页眉开关 |
+| [template/MathCraft-layout.sty](template/MathCraft-layout.sty) | 统一加载排版模块，设置公式、目录及标题样式 |
+| [template/MathCraft-editions.sty](template/MathCraft-editions.sty) | 学生版与解析版的答案、解析及选择题显示规则 |
+| [template/MathCraft-space.sty](template/MathCraft-space.sty) | 题目分页与作答区高度 |
+| [template/MathCraft-fonts.sty](template/MathCraft-fonts.sty) | 字体设置 |
+| [template/MathCraft-pages.sty](template/MathCraft-pages.sty) | 页眉、页码及版本标记 |
+| [template/MathCraft-mindmap.sty](template/MathCraft-mindmap.sty) | 章节思维导图 |
+| [template/MathCraft-methodsummary.sty](template/MathCraft-methodsummary.sty) | 方法总结框 |
+| [template/MathCraft-cover.sty](template/MathCraft-cover.sty) | 书籍封面的标题、配色、综合与分科 TikZ 主图及自选图片 |
+| [template/MathCraft-modes.sty](template/MathCraft-modes.sty) | 讲义和习题的首页、层级与连续编号 |
+| [template/MathCraft-topic.sty](template/MathCraft-topic.sty) | 讲义专题标题、核心问题、专题内编号与书签 |
+| [template/MathCraft-config.sty](template/MathCraft-config.sty) | 字号、行距、选择题、作答高度、导图和页眉开关 |
 | [template/figure/](template/figure/) | 可选的封面图片与标志，保留旧版素材。正文插图可放在 `content/` 中 |
-| [template/handout-blank.tex](template/handout-blank.tex) 和 [template/handout-full.tex](template/handout-full.tex) | 分别设置学生版和解析版，共用根目录的 `handout.tex` |
-| [template/handout-check.py](template/handout-check.py) | 按需运行的排版检查脚本 |
+| [template/MathCraft-blank.tex](template/MathCraft-blank.tex) 和 [template/MathCraft-full.tex](template/MathCraft-full.tex) | 分别设置学生版和解析版，共用根目录的 `MathCraft.tex` |
+| [template/MathCraft-check.py](template/MathCraft-check.py) | 按需运行的排版检查脚本 |
 
 Git 保留 `output/.gitignore`，生成的 PDF、SyncTeX 同步文件和编译缓存仅保存在本地。
 
@@ -193,11 +202,11 @@ Git 保留 `output/.gitignore`，生成的 PDF、SyncTeX 同步文件和编译�
 排版和双版导出只需 XeLaTeX。需要检查输出时，可安装 Python 3 和 PyMuPDF。以下两条命令分别检查当前预览和已导出的两版。
 
 ~~~sh
-python -B -X utf8 template/handout-check.py
-python -B -X utf8 template/handout-check.py handout
+python -B -X utf8 template/MathCraft-check.py
+python -B -X utf8 template/MathCraft-check.py MathCraft
 ~~~
 
-报告分别保存为 `output/build/handout-preview-check.txt` 和 `output/build/handout-check.txt`。检查前请保留对应 PDF 旁的日志和辅助文件。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
+报告分别保存为 `output/build/MathCraft-preview-check.txt` 和 `output/build/MathCraft-check.txt`。检查前请保留对应 PDF 旁的日志和辅助文件。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
 
 ## 组件来源
 

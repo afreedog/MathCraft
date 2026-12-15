@@ -13,8 +13,8 @@
   \declare@file@substitution{exam-zh-#1.sty}{template/exam-zh/exam-zh-#1.sty}}
 \forcsvlist{\MC@examfile}{choices,circlednumber,counter}
 \newcommand*\MC@module[1]{%
-  \declare@file@substitution{handout-#1.sty}{template/handout-#1.sty}}
-\forcsvlist{\MC@module}{config,cover,fonts,layout,methodsummary,mindmap,modes,pages,space,topic,v1}
+  \declare@file@substitution{MathCraft-#1.sty}{template/MathCraft-#1.sty}}
+\forcsvlist{\MC@module}{config,cover,fonts,layout,methodsummary,mindmap,modes,pages,space,topic,editions}
 
 % 只截取 MathCraft 自己的模式选项。旧文档省略模式时仍使用原书籍版式。
 \newcommand*\MC@selectmode[1]{%
@@ -38,7 +38,7 @@
 \ifdefstring{\MathCraftMode}{book}{\MathCraftBooktrue}{}
 \ifdefstring{\MathCraftMode}{handout}{\MathCraftHandouttrue}{}
 \ifdefstring{\MathCraftMode}{practice}{\MathCraftPracticetrue}{}
-\RequirePackage{handout-layout}
+\RequirePackage{MathCraft-layout}
 \graphicspath{{./template/figure/}{./content/}{./content/figure/}}
 
 % 只有书籍模式显示英文题名。切换模式时可保留这项设置。
@@ -77,8 +77,8 @@
   {\color{black!68}\fontsize{10.5pt}{15pt}\selectfont\MathCraftCredit\par}%
   \endgroup}
 \ifMathCraftBook
-  \RequirePackage{handout-cover}
+  \RequirePackage{MathCraft-cover}
 \else
-  \RequirePackage{handout-modes}
+  \RequirePackage{MathCraft-modes}
 \fi
 \endinput

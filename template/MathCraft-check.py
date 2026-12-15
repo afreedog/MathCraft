@@ -1,4 +1,4 @@
-"""Optional XeLaTeX checks. No arguments checks the preview, 'handout' checks both exports."""
+"""Optional XeLaTeX checks. No arguments checks the preview, 'MathCraft' checks both exports."""
 from pathlib import Path
 import os
 import re
@@ -7,6 +7,7 @@ from itertools import combinations
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "output"
+JOB_NAME = "MathCraft"
 try:
     import pymupdf as pdf
 except ImportError:
@@ -112,7 +113,7 @@ def inspect(base, expected, details, issues):
     label = "学生版" if edition == "blank" else "解析版"
     for line in texlog.splitlines():
         if re.search(r"Overfull \\[hv]box|Missing character:|Question too tall|^! |"
-                     r"^LaTeX Font Warning:|^Package (?:handout-\S+|fancyhdr|hyperref) Warning:"
+                     r"^LaTeX Font Warning:|^Package (?:MathCraft-\S+|fancyhdr|hyperref) Warning:"
                      r"|^LaTeX Warning:.*(?:undefined|multiply defined)", line):
             issues.append(label + "  " + line.strip()[:140])
     if pdf is None:
@@ -228,7 +229,7 @@ def inspect(base, expected, details, issues):
 def run(editions):
     results, details, issues = {}, [], []
     for ed in editions or [None]:
-        base = OUTPUT / ("handout-" + ed) if ed else ROOT / "handout"
+        base = OUTPUT / f"{JOB_NAME}-{ed}" if ed else ROOT / JOB_NAME
         try:
             results[ed] = inspect(base, ed, details, issues)
         except Exception as exc:
@@ -238,7 +239,7 @@ def run(editions):
                               ["题号或顺序", "目录书签", "方法总结数量", "选择题答题位置或题号", "文档模式"]):
             if a != b:
                 issues.append("两版的" + label + "不一致。")
-    name = "handout" if editions else "handout-preview"
+    name = JOB_NAME if editions else f"{JOB_NAME}-preview"
     path = OUTPUT / "build" / (name + "-check.txt")
     path.parent.mkdir(parents=True, exist_ok=True)
     status = f"待复核 {len(issues)} 项" if issues else "检查通过"
@@ -252,6 +253,6 @@ def run(editions):
 if __name__ == "__main__":
     if len(sys.argv) == 1:
         sys.exit(run([]))
-    if sys.argv[1] != "handout" or set(sys.argv[2:]) - {"blank", "full"}:
-        sys.exit("Usage: handout-check.py [handout [blank] [full]]")
+    if sys.argv[1] not in (JOB_NAME, "handout") or set(sys.argv[2:]) - {"blank", "full"}:
+        sys.exit("Usage: MathCraft-check.py [MathCraft [blank] [full]]")
     sys.exit(run(sys.argv[2:] or ["blank", "full"]))

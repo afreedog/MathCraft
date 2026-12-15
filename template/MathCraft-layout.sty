@@ -1,7 +1,7 @@
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
-\ProvidesPackage{handout-layout}[2026/12/04 Shared mathematics handout layout]
+\ProvidesPackage{MathCraft-layout}[2026/12/04 Shared mathematics handout layout]
 % Load the edition and choice support before the common layout.
-\RequirePackage{handout-v1}
+\RequirePackage{MathCraft-editions}
 \RequirePackage{enumitem}
 \RequirePackage{needspace}
 \RequirePackage{tabularx}
@@ -44,12 +44,12 @@
 \makeatletter
 \renewcommand{\ELEGANT@toc}{twocol}
 \patchcmd{\tableofcontents}{\begin{multicols}{2}}{\begin{multicols*}{2}}{}{%
-  \PackageError{handout-layout}{Unable to start sequential contents columns}{}}
+  \PackageError{MathCraft-layout}{Unable to start sequential contents columns}{}}
 \patchcmd{\tableofcontents}{\end{multicols}}{\end{multicols*}}{}{%
-  \PackageError{handout-layout}{Unable to end sequential contents columns}{}}
+  \PackageError{MathCraft-layout}{Unable to end sequential contents columns}{}}
 % Keep each contents division with its first following entry.
 \apptocmd{\l@section}{\nopagebreak[4]}{}{%
-  \PackageError{handout-layout}{Unable to keep contents headings with entries}{}}
+  \PackageError{MathCraft-layout}{Unable to keep contents headings with entries}{}}
 \makeatother
 \setlength{\cftsecindent}{1em}
 \setlength{\cftsubsecindent}{2em}
@@ -138,10 +138,10 @@
   \fi}
 \newcommand{\sourceguide}[2][]{\begin{sourcecommentbox}[#1]\textbf{解题思路}\quad #2\end{sourcecommentbox}}
 \newcommand{\sourcechapter}[1]{\par\Needspace{18\baselineskip}\section*{\phantomsection\addcontentsline{toc}{section}{#1}#1}}
-\RequirePackage{handout-mindmap}
-\RequirePackage{handout-methodsummary}
-\RequirePackage{handout-fonts}
-\RequirePackage{handout-pages}
+\RequirePackage{MathCraft-mindmap}
+\RequirePackage{MathCraft-methodsummary}
+\RequirePackage{MathCraft-fonts}
+\RequirePackage{MathCraft-pages}
 \ifHandoutMindmap\else
   \RenewDocumentEnvironment{ChapterMap}{ O{} +b }{}{}
 \fi

@@ -1,6 +1,6 @@
 % !TeX encoding = UTF-8
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
-\ProvidesPackage{handout-topic}[2026/12/15 Numbered topics for MathCraft handouts]
+\ProvidesPackage{MathCraft-topic}[2026/12/15 Numbered topics for MathCraft handouts]
 \RequirePackage{keyval}
 \newcounter{topic}
 \renewcommand{\thetopic}{\ifnum\value{topic}<10 0\fi\arabic{topic}}
@@ -52,7 +52,7 @@
 % 用独立的 PDF 锚点区分各专题的“一、”。专题结束后普通小节接原编号。
 \NewDocumentEnvironment{topic}{O{} m}{%
   \ifMC@intopic
-    \PackageError{handout-topic}{Nested topics are not supported}{End the previous topic first.}%
+    \PackageError{MathCraft-topic}{Nested topics are not supported}{End the previous topic first.}%
   \fi
   \MC@intopictrue
   \setkeys{MCtopic}{#1}%

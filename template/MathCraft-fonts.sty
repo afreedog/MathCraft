@@ -1,7 +1,7 @@
 % !TeX encoding = UTF-8
-% B 版字体设置。由 handout-layout 统一加载，沿用 ElegantBook 的西文和数学字体。
+% B 版字体设置。由 MathCraft-layout 统一加载，沿用 ElegantBook 的西文和数学字体。
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
-\ProvidesPackage{handout-fonts}[2026/12/15 Shared handout typography]
+\ProvidesPackage{MathCraft-fonts}[2026/12/15 Shared handout typography]
 % 使用独立的中文字体族，避免改写 ctex 的系统字体配置。
 \newcommand{\HandoutSetChineseFonts}[4]{%
   \setCJKfamilyfont{handoutsong}[#1BoldFont={#3},ItalicFont={#4},BoldItalicFont={#3}]{#2}%
@@ -13,7 +13,7 @@
   \renewcommand{\heiti}{\CJKfamily{handouthei}}%
   \renewcommand{\kaishu}{\CJKfamily{handoutkai}}}
 \newcommand{\HandoutMissingFonts}{%
-  \PackageWarningNoLine{handout-fonts}{FangZheng Song, Hei or Kai unavailable.
+  \PackageWarningNoLine{MathCraft-fonts}{FangZheng Song, Hei or Kai unavailable.
     Using ctex fonts. Check pagination before printing}}
 \newcommand{\HandoutFontLookup}{%
   \IfFontExistsTF{FZShuSong-Z01}{%
@@ -48,7 +48,7 @@
 % 仅在例题编号处切换字号，保留原来的计数器及分页钩子。
 \expandafter\patchcmd\csname\string\example\endcsname
   {\color{main}{\examplename}}{\HandoutExampleSize\color{main}{\examplename}}{}{%
-   \PackageError{handout-fonts}{Cannot style the example number}{Check the example environment in elegantbook.cls.}}
+   \PackageError{MathCraft-fonts}{Cannot style the example number}{Check the example environment in elegantbook.cls.}}
 \tcbset{common/.append style={fontupper=\normalfont\normalsize}}
 \AtBeginEnvironment{solution}{\let\citshape\rmfamily}
 \endinput
