@@ -1,0 +1,54 @@
+% !TeX encoding = UTF-8
+% B 版字体设置。由 handout-layout 统一加载，沿用 ElegantBook 的西文和数学字体。
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{handout-fonts}[2026/12/15 Shared handout typography]
+% 使用独立的中文字体族，避免改写 ctex 的系统字体配置。
+\newcommand{\HandoutSetChineseFonts}[4]{%
+  \setCJKfamilyfont{handoutsong}[#1BoldFont={#3},ItalicFont={#4},BoldItalicFont={#3}]{#2}%
+  \setCJKfamilyfont{handouthei}[#1BoldFont={#3}]{#3}%
+  \setCJKfamilyfont{handoutkai}[#1BoldFont={#3}]{#4}%
+  \renewcommand{\CJKrmdefault}{handoutsong}%
+  \renewcommand{\CJKfamilydefault}{\CJKrmdefault}%
+  \renewcommand{\songti}{\CJKfamily{handoutsong}}%
+  \renewcommand{\heiti}{\CJKfamily{handouthei}}%
+  \renewcommand{\kaishu}{\CJKfamily{handoutkai}}}
+\newcommand{\HandoutMissingFonts}{%
+  \PackageWarningNoLine{handout-fonts}{FangZheng Song, Hei or Kai unavailable.
+    Using ctex fonts. Check pagination before printing}}
+\newcommand{\HandoutFontLookup}{%
+  \IfFontExistsTF{FZShuSong-Z01}{%
+    \IfFontExistsTF{FZHei-B01}{%
+      \IfFontExistsTF{FZKai-Z03}{%
+        \HandoutSetChineseFonts{}{FZShuSong-Z01}{FZHei-B01}{FZKai-Z03}%
+      }{\HandoutMissingFonts}%
+    }{\HandoutMissingFonts}%
+  }{\HandoutMissingFonts}}
+% 先使用试排确认的 GBK 字库，其他安装位置按字体名查找。
+\IfFileExists{C:/Windows/Fonts/FZShuSong-Z01 Regular.ttf}{%
+  \IfFileExists{C:/Windows/Fonts/FZHei-B01 Regular.ttf}{%
+    \IfFileExists{C:/Windows/Fonts/FZKai-Z03 Regular.ttf}{%
+      \HandoutSetChineseFonts{Path={C:/Windows/Fonts/},}%
+        {FZShuSong-Z01 Regular.ttf}{FZHei-B01 Regular.ttf}{FZKai-Z03 Regular.ttf}%
+    }{\HandoutFontLookup}%
+  }{\HandoutFontLookup}%
+}{\HandoutFontLookup}
+% 正文、题干及解答 10.5 pt；数学公式与上下标同步。行距系数沿用公共版式。
+\let\HandoutBaseNormalSize\normalsize
+\renewcommand{\normalsize}{\HandoutBaseNormalSize\fontsize{\HandoutBodyPt pt}{\fpeval{1.2*\HandoutBodyPt}pt}\selectfont}
+\expanded{\noexpand\DeclareMathSizes{\HandoutBodyPt}{\HandoutBodyPt}%
+  {\fpeval{0.7*\HandoutBodyPt}}{\fpeval{0.55*\HandoutBodyPt}}}
+\normalsize
+\newcommand{\HandoutChapterSize}{\fontsize{\HandoutChapterPt pt}{\fpeval{11/9*\HandoutChapterPt}pt}\selectfont}
+\newcommand{\HandoutTopicSize}{\fontsize{\HandoutTopicPt pt}{\fpeval{1.2*\HandoutTopicPt}pt}\selectfont}
+\newcommand{\HandoutExampleSize}{\fontsize{\HandoutExamplePt pt}{\fpeval{1.2*\HandoutExamplePt}pt}\selectfont}
+\newcommand{\HandoutNoteFont}{\fontsize{\HandoutNotePt pt}{\fpeval{1.2*\HandoutNotePt}pt}\selectfont\kaishu}
+\titleformat{\chapter}[\style]{\bfseries}{
+  \filcenter\HandoutChapterSize\enspace\bfseries{\color{structurecolor} \IfAppendix{\appendixname\;\thechapter\;}{\xchaptertitle\;}}}{1pt}{
+  \HandoutChapterSize\bfseries\color{structurecolor}\filcenter}[]
+% 仅在例题编号处切换字号，保留原来的计数器及分页钩子。
+\expandafter\patchcmd\csname\string\example\endcsname
+  {\color{main}{\examplename}}{\HandoutExampleSize\color{main}{\examplename}}{}{%
+   \PackageError{handout-fonts}{Cannot style the example number}{Check the example environment in elegantbook.cls.}}
+\tcbset{common/.append style={fontupper=\normalfont\normalsize}}
+\AtBeginEnvironment{solution}{\let\citshape\rmfamily}
+\endinput

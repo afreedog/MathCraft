@@ -1,0 +1,341 @@
+% !TeX encoding = UTF-8
+% ChapterMap  |  中文数学讲义的知识结构网络图
+% 节点顺序确定父子关系。先装箱量取实际行高，再按树的轮廓排布。
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{handout-mindmap}[2026/12/15 v1.0 Measured chapter maps]
+\RequirePackage{tikz}
+\usetikzlibrary{calc,backgrounds}
+\definecolor{MapInk}{HTML}{1C354D}
+\definecolor{MapAccent}{HTML}{134A7D}
+\definecolor{MapRoot}{HTML}{D9EDFF}
+\definecolor{MapRootRule}{HTML}{6FA7D6}
+\definecolor{MapBranch}{HTML}{F0F7FD}
+\definecolor{MapBranchRule}{HTML}{9CBFDB}
+\definecolor{MapPaperRule}{HTML}{B6C9DA}
+\definecolor{MapLink}{HTML}{7095B8}
+\tikzset{
+  hm/base/.style={anchor=west,inner sep=0pt,outer sep=0pt,line width=.48pt,rounded corners=1.1mm},
+  hm/main/.style={hm/base,fill=MapRoot,draw=MapRootRule,line width=.7pt},
+  hm/sub/.style={hm/base,fill=MapBranch,draw=MapBranchRule},
+  hm/end/.style={hm/base,fill=white,draw=MapPaperRule},
+  hm/wire/.style={draw=MapLink,line width=.58pt,line cap=round,line join=round},
+  hm/spine/.style={draw=MapRootRule,line width=.78pt,line cap=round,line join=round}
+}
+\newcommand{\MapMark}[1]{{\sffamily\bfseries\color{MapAccent}#1}}
+\newcommand{\HMSize}[1]{%
+  \linespread{1}\fontsize{#1bp}{\fpeval{#1*1.25}bp}\selectfont
+  \lineskiplimit=1.5pt\lineskip=2.3pt}
+% 导图页标题。字号和底色独立于节点样式。
+\newcommand{\MapHeadingSize}{14}
+\definecolor{MapHeadingFill}{HTML}{DAEDFF}
+\definecolor{MapHeadingText}{HTML}{104879}
+\definecolor{MapHeadingBar}{HTML}{2879BE}
+\definecolor{MapHeadingLine}{HTML}{94BDE1}
+\newcommand{\HMHeading}[1]{%
+  \par\vspace{-1.8mm}\nointerlineskip
+  \noindent\phantomsection\addcontentsline{toc}{section}{#1}%
+  \begin{tikzpicture}[baseline=0pt,inner sep=0pt,outer sep=0pt]
+    \node[anchor=west,rounded corners=1.1mm,fill=MapHeadingFill,
+          inner xsep=4.4mm,inner ysep=2.1mm,text=MapHeadingText,
+          font={\HMSize{\MapHeadingSize}\sffamily\bfseries
+                 \ifdefined\xeCJKsetup\xeCJKsetup{CJKglue={\hskip .07em}}\fi}]
+          (hmtitle) at (0,0) {#1};
+    \begin{scope}
+      \clip[rounded corners=1.1mm] (hmtitle.south west) rectangle (hmtitle.north east);
+      \fill[MapHeadingBar] (hmtitle.south west) rectangle ([xshift=1.15mm]hmtitle.north west);
+    \end{scope}
+    \draw[MapHeadingLine,line width=.65pt] ([xshift=3.2mm]hmtitle.east) -- (\linewidth-.5pt,0);
+  \end{tikzpicture}\par
+  \vspace{4mm}}
+\newcommand{\HMNode}[7]{%
+  \node[hm/#2,minimum width=#5,minimum height=#6] (hm-#1) at (#3,-#4) {#7};}
+\newcommand{\HMEdge}[3]{%
+  \ifnum#1=0\relax
+    \draw[hm/spine] (hm-axis |- hm-#2.west)--(hm-#2.west);
+    \fill[MapRootRule] (hm-axis |- hm-#2.west) circle[radius=.78mm];
+  \else
+    \ifnum#3=1\relax
+      \draw[hm/wire] (hm-#1.east)--(hm-#2.west);
+    \else
+      \draw[hm/wire] (hm-f-#1) |- (hm-#2.west);
+    \fi
+  \fi}
+\newcommand{\HMTrunk}[3]{%
+  \ifnum#1=0\relax
+    \coordinate (hm-axis) at (0,0);
+    \draw[hm/spine] (hm-axis |- hm-#2.west)--(hm-axis |- hm-#3.west);
+  \else
+    \coordinate (hm-f-#1) at ($(hm-#1.east)!.5!(hm-#2.west |- hm-#1.east)$);
+    \draw[hm/wire] (hm-#1.east)--(hm-f-#1);
+    \fill[MapLink] (hm-f-#1) circle[radius=.52mm];
+  \fi}
+
+\ExplSyntaxOn
+% 可以用 \ChapterMapSetup{...} 统一调整，也可在单幅图的可选参数中覆盖。
+\keys_define:nn {handmap} {
+  min-height   .dim_set:N = \l_hmap_minheight_dim,
+  main-width   .dim_set:N = \l_hmap_main_dim,
+  branch-width .dim_set:N = \l_hmap_branch_dim,
+  topic-width  .dim_set:N = \l_hmap_topic_dim,
+  level-gap    .dim_set:N = \l_hmap_dx_dim,
+  row-gap      .dim_set:N = \l_hmap_gap_dim,
+  max-row-gap  .dim_set:N = \l_hmap_maxgap_dim,
+  group-gap    .dim_set:N = \l_hmap_group_dim,
+  padding      .dim_set:N = \l_hmap_padding_dim,
+  heading      .tl_set:N  = \l_hmap_heading_tl,
+  main-size    .tl_set:N  = \l_hmap_mainsize_tl,
+  text-size    .tl_set:N  = \l_hmap_textsize_tl,
+  detail-size  .tl_set:N  = \l_hmap_detailsize_tl
+}
+\NewDocumentCommand \ChapterMapSetup { m } { \keys_set:nn {handmap}{#1} }
+\ChapterMapSetup{main-width=28.5mm,branch-width=30mm,topic-width=23.5mm,
+  level-gap=6.2mm,row-gap=3.15mm,max-row-gap=4.5mm,group-gap=5.5mm,
+  min-height=9mm,padding=2mm,heading=知识结构网络图,main-size=11.3,text-size=10,detail-size=9.5}
+\keys_define:nn {handmap/node} {
+  title      .tl_set:N  = \l_hmap_title_tl,
+  tag        .tl_set:N  = \l_hmap_tag_tl,
+  formula    .tl_set:N  = \l_hmap_formula_tl,
+  size       .tl_set:N  = \l_hmap_size_tl,
+  min-height .dim_set:N = \l_hmap_min_dim,
+  padding    .dim_set:N = \l_hmap_pad_dim
+}
+\int_new:N \l_hmap_count_int
+\int_new:N \l_hmap_depth_int
+\int_new:N \l_hmap_level_int
+\int_new:N \l_hmap_parent_int
+\int_new:N \l_hmap_n_int
+\clist_new:N \l_hmap_kids_clist
+\box_new:N \l_hmap_sheet_box
+\box_new:N \l_hmap_tag_box
+\box_new:N \l_hmap_prose_box
+\dim_new:N \l_hmap_shift_dim
+\dim_new:N \l_hmap_tagwidth_dim
+\dim_new:N \l_hmap_x_dim
+\dim_new:N \l_hmap_w_dim
+\dim_new:N \l_hmap_h_dim
+\dim_new:N \l_hmap_y_dim
+\dim_new:N \l_hmap_limit_dim
+\dim_new:N \l_hmap_top_dim
+\dim_new:N \l_hmap_near_dim
+\dim_new:N \l_hmap_far_dim
+\dim_new:N \l_hmap_all_dim
+\dim_new:N \l_hmap_step_dim
+\dim_new:N \l_hmap_lo_dim
+\dim_new:N \l_hmap_hi_dim
+\tl_new:N \l_hmap_style_tl
+% 数据和盒子只在当前导图中生效。下一章复用同一组盒子寄存器。
+\cs_new:Npn \hmap_val:nn #1#2 {\use:c {hm/#1/#2}}
+\cs_new_protected:Npn \hmap_put:nnn #1#2#3 {\cs_set:cpx {hm/#1/#2}{#3}}
+\cs_new_protected:Npn \hmap_len:nnn #1#2#3 {\hmap_put:nnn{#1}{#2}{\dim_eval:n{#3}}}
+\cs_new_protected:Npn \hmap_add:nnn #1#2#3 {
+  \int_compare:nNnT {#1} > {\l_hmap_depth_int+1}
+    {\PackageError{handout-mindmap}{Missing~parent~at~level~#1}{Start~with~MapMain~and~do~not~skip~levels.}}
+  \int_set:Nn \l_hmap_depth_int {#1}
+  \int_incr:N \l_hmap_count_int
+  \int_set:Nn \l_hmap_parent_int {\hmap_val:nn{stack}{\int_eval:n{#1-1}}}
+  \hmap_put:nnn{stack}{#1}{\int_use:N\l_hmap_count_int}
+  \hmap_put:nnn{\int_use:N\l_hmap_count_int}{level}{#1}
+  \hmap_put:nnn{\int_use:N\l_hmap_count_int}{parent}{\int_use:N\l_hmap_parent_int}
+  \hmap_put:nnn{\int_use:N\l_hmap_count_int}{kids}{}
+  \hmap_put:nnn{\int_use:N\l_hmap_count_int}{keys}{\exp_not:n{#2}}
+  \hmap_put:nnn{\int_use:N\l_hmap_count_int}{body}{\exp_not:n{#3}}
+  \clist_set:Nx \l_hmap_kids_clist {\hmap_val:nn{\int_use:N\l_hmap_parent_int}{kids}}
+  \clist_put_right:Nx\l_hmap_kids_clist{\int_use:N\l_hmap_count_int}
+  \hmap_put:nnn{\int_use:N\l_hmap_parent_int}{kids}{\clist_use:Nn\l_hmap_kids_clist{,}}
+}
+\NewDocumentCommand\MapMain   { O{} m } {\hmap_add:nnn{1}{#1}{#2}}
+\NewDocumentCommand\MapBranch { O{} m } {\hmap_add:nnn{2}{#1}{#2}}
+\NewDocumentCommand\MapItem   { O{} m } {\hmap_add:nnn{3}{#1}{#2}}
+\NewDocumentCommand\MapDetail { O{} m } {\hmap_add:nnn{4}{#1}{#2}}
+\cs_new_protected:Npn \hmap_kids:n #1 {
+  \clist_set:Nx\l_hmap_kids_clist {\hmap_val:nn{#1}{kids}}
+  \int_set:Nn\l_hmap_n_int {\clist_count:N\l_hmap_kids_clist}
+}
+\cs_new_protected:Npn \hmap_text:n #1 {
+  \dim_set:Nn\hsize {\l_hmap_w_dim-2\l_hmap_pad_dim}
+  \dim_set_eq:NN\linewidth\hsize
+  \normalfont\color{MapInk}\HMSize{\l_hmap_size_tl}
+  \dim_set:Nn\parindent{0pt}\skip_set:Nn\parskip{0pt}
+  \centering
+  \str_case:Vn \l_hmap_style_tl {
+    {main}{\color{MapAccent}\sffamily\bfseries}
+    {sub}{\color{MapAccent}\bfseries}
+  }
+  \tl_if_empty:NF\l_hmap_title_tl{\MapMark{\l_hmap_title_tl}\par\kern.8mm}
+  \tl_if_empty:NTF\l_hmap_tag_tl
+    {\noindent\hmap_val:nn{#1}{body}\par}
+    {
+      \hbox_set:Nn\l_hmap_tag_box{\MapMark{\l_hmap_tag_tl}}
+      \dim_set:Nn\l_hmap_tagwidth_dim{\box_wd:N\l_hmap_tag_box+5.5mm}
+      \vbox_set:Nn\l_hmap_prose_box{
+        \dim_set:Nn\hsize{\linewidth-\l_hmap_tagwidth_dim-.45pt}
+        \dim_set_eq:NN\linewidth\hsize
+        \raggedright\noindent\hmap_val:nn{#1}{body}\par}
+      \noindent\hbox_to_wd:nn{\hsize}{
+        \kern .7mm
+        \raisebox{\dim_eval:n{(\box_ht:N\l_hmap_prose_box-\box_dp:N\l_hmap_prose_box
+          -\box_ht:N\l_hmap_tag_box+\box_dp:N\l_hmap_tag_box)/2}}{\box_use:N\l_hmap_tag_box}
+        \kern 2.4mm {\color{MapBranchRule}\vrule width .45pt} \kern 2.4mm
+        \box_use:N\l_hmap_prose_box\hss}\par
+    }
+  \tl_if_empty:NF\l_hmap_formula_tl
+    {\kern1.5mm \noindent $\displaystyle\l_hmap_formula_tl$\par}
+}
+\cs_new_protected:Npn \hmap_measure:n #1 {
+  \hmap_kids:n{#1}
+  \int_set:Nn\l_hmap_level_int{\hmap_val:nn{#1}{level}}
+  \dim_set_eq:NN\l_hmap_pad_dim\l_hmap_padding_dim
+  \dim_set_eq:NN\l_hmap_min_dim\l_hmap_minheight_dim
+  \tl_clear:N\l_hmap_title_tl \tl_clear:N\l_hmap_tag_tl \tl_clear:N\l_hmap_formula_tl
+  \tl_set_eq:NN\l_hmap_size_tl\l_hmap_textsize_tl
+  \tl_set:Nn\l_hmap_style_tl{end}
+  \dim_set:Nn\l_hmap_x_dim{5.4mm}
+  \int_case:nn{\l_hmap_level_int}{
+    {1}{\dim_set_eq:NN\l_hmap_w_dim\l_hmap_main_dim
+        \tl_set:Nn\l_hmap_style_tl{main}\dim_set:Nn\l_hmap_min_dim{14mm}
+        \tl_set_eq:NN\l_hmap_size_tl\l_hmap_mainsize_tl}
+    {2}{\dim_add:Nn\l_hmap_x_dim{\l_hmap_main_dim+\l_hmap_dx_dim}
+        \dim_set_eq:NN\l_hmap_w_dim\l_hmap_branch_dim
+        \tl_set:Nn\l_hmap_style_tl{sub}
+        \int_compare:nNnT{\l_hmap_n_int}>{1}{\dim_set:Nn\l_hmap_min_dim{14mm}}}
+    {3}{\dim_add:Nn\l_hmap_x_dim{\l_hmap_main_dim+\l_hmap_branch_dim+2\l_hmap_dx_dim}
+        \int_compare:nNnTF{\l_hmap_n_int}>{0}
+           {\dim_set_eq:NN\l_hmap_w_dim\l_hmap_topic_dim
+            \tl_set:Nn\l_hmap_style_tl{sub}\dim_set:Nn\l_hmap_min_dim{14mm}}
+           {\dim_set:Nn\l_hmap_w_dim{\linewidth-1.3mm-\l_hmap_x_dim}}}
+    {4}{\dim_add:Nn\l_hmap_x_dim{\l_hmap_main_dim+\l_hmap_branch_dim+\l_hmap_topic_dim+3\l_hmap_dx_dim}
+        \dim_set:Nn\l_hmap_w_dim{\linewidth-1.3mm-\l_hmap_x_dim}
+        \tl_set_eq:NN\l_hmap_size_tl\l_hmap_detailsize_tl}
+  }
+  \exp_args:Nnv \keys_set:nn {handmap/node} {hm/#1/keys}
+  \box_if_exist:cF{l_hmap_#1_box}{\box_new:c{l_hmap_#1_box}}
+  \vbox_set:cn{l_hmap_#1_box}{\hmap_text:n{#1}}
+  \hmap_len:nnn{#1}{x}{\l_hmap_x_dim}
+  \hmap_len:nnn{#1}{w}{\l_hmap_w_dim}
+  \hmap_len:nnn{#1}{h}{\dim_max:nn{\l_hmap_min_dim}
+    {\box_ht:c{l_hmap_#1_box}+\box_dp:c{l_hmap_#1_box}+2\l_hmap_pad_dim}}
+  \hmap_put:nnn{#1}{style}{\l_hmap_style_tl}
+}
+
+% 子树从叶到根合并。只有第二层的短条目可以借用右侧子树上方的空位。
+% near 记录本列末端，far 记录其右各列末端，all 是整个子树的高度。
+\cs_new_protected:Npn \hmap_stack:n #1 {
+  \hmap_kids:n{#1}
+  \hmap_put:nnn{#1}{n}{\int_use:N\l_hmap_n_int}
+  \dim_zero:N \l_hmap_all_dim
+  \dim_zero:N \l_hmap_near_dim
+  \dim_zero:N \l_hmap_far_dim
+  \dim_set_eq:NN \l_hmap_step_dim \l_hmap_gap_dim
+  \int_compare:nNnT{#1}={0}{\dim_set_eq:NN\l_hmap_step_dim\l_hmap_group_dim}
+  \clist_map_inline:Nn\l_hmap_kids_clist{
+    \dim_zero:N\l_hmap_top_dim
+    \dim_compare:nNnT{\l_hmap_all_dim}>{0pt}{
+      \dim_set:Nn\l_hmap_top_dim{\l_hmap_all_dim+\l_hmap_step_dim}
+      \int_compare:nNnT{\hmap_val:nn{##1}{level}}={2}{
+        \dim_set:Nn\l_hmap_top_dim{\dim_max:nn{0pt}
+          {\l_hmap_near_dim+\l_hmap_step_dim-\hmap_val:nn{##1}{pad}}}
+        \dim_compare:nNnT{\l_hmap_far_dim}>{0pt}{
+          \dim_set:Nn\l_hmap_top_dim{\dim_max:nn{\l_hmap_top_dim}{\l_hmap_far_dim+\l_hmap_step_dim}}
+        }
+      }
+    }
+    \hmap_len:nnn{##1}{offset}{\l_hmap_top_dim}
+    \dim_set:Nn\l_hmap_near_dim{\l_hmap_top_dim+\hmap_val:nn{##1}{pad}+\hmap_val:nn{##1}{h}}
+    \int_compare:nNnT{\hmap_val:nn{##1}{n}}>{0}{
+      \dim_set:Nn\l_hmap_far_dim{\l_hmap_top_dim+\hmap_val:nn{##1}{total}}
+    }
+    \dim_set:Nn\l_hmap_all_dim{\dim_max:nn{\l_hmap_all_dim}{\l_hmap_top_dim+\hmap_val:nn{##1}{total}}}
+  }
+  \dim_set:Nn\l_hmap_h_dim{\hmap_val:nn{#1}{h}}
+  \hmap_len:nnn{#1}{total}{\dim_max:nn{\l_hmap_h_dim}{\l_hmap_all_dim}}
+  \hmap_len:nnn{#1}{pad}{\dim_max:nn{0pt}{(\l_hmap_all_dim-\l_hmap_h_dim)/2}}
+  \hmap_len:nnn{#1}{inset}{\dim_max:nn{0pt}{(\l_hmap_h_dim-\l_hmap_all_dim)/2}}
+}
+\cs_new_protected:Npn \hmap_build: {
+  \int_step_inline:nnnn{\l_hmap_count_int}{-1}{0}{\hmap_stack:n{##1}}
+}
+% 在允许的行距范围内尽量展开，不对整张图做缩小处理。
+\cs_new_protected:Npn \hmap_fit: {
+  \dim_set_eq:NN\l_hmap_lo_dim\l_hmap_gap_dim
+  \dim_set:Nn\l_hmap_hi_dim{\dim_max:nn{\l_hmap_maxgap_dim}{\l_hmap_lo_dim}}
+  \hmap_build:
+  \dim_compare:nNnTF{\hmap_val:nn{0}{total}}>{\l_hmap_limit_dim}
+    {\PackageError{handout-mindmap}
+       {Map~too~tall~by~\dim_eval:n{\hmap_val:nn{0}{total}-\l_hmap_limit_dim}}
+       {Check~long~labels~or~change~the~column~widths.~Font~size~is~preserved.}}
+    {
+      \prg_replicate:nn{7}{
+        \dim_set:Nn\l_hmap_gap_dim{(\l_hmap_lo_dim+\l_hmap_hi_dim)/2}
+        \hmap_build:
+        \dim_compare:nNnTF{\hmap_val:nn{0}{total}}>{\l_hmap_limit_dim}
+         {\dim_set_eq:NN\l_hmap_hi_dim\l_hmap_gap_dim}
+         {\dim_set_eq:NN\l_hmap_lo_dim\l_hmap_gap_dim}
+      }
+      \dim_set_eq:NN\l_hmap_gap_dim\l_hmap_lo_dim
+      \hmap_build:
+    }
+}
+\cs_new_protected:Npn \hmap_drawnode:n #1 {
+  \int_set:Nn\l_hmap_parent_int{\hmap_val:nn{#1}{parent}}
+  \hmap_len:nnn{#1}{top}{\hmap_val:nn{\int_use:N\l_hmap_parent_int}{top}
+     +\hmap_val:nn{\int_use:N\l_hmap_parent_int}{inset}+\hmap_val:nn{#1}{offset}}
+  \dim_set:Nn\l_hmap_y_dim{\hmap_val:nn{#1}{top}+\hmap_val:nn{#1}{total}/2}
+  % 本列空余足够时，让跨越大半主分支的节点与主节点共用同一水平轴。
+  \int_compare:nNnT{\hmap_val:nn{#1}{level}}={2}{
+    \dim_set:Nn\l_hmap_shift_dim{\hmap_val:nn{\int_use:N\l_hmap_parent_int}{center}-\l_hmap_y_dim}
+    \dim_compare:nNnT{\dim_abs:n{\l_hmap_shift_dim}+3mm}<{\hmap_val:nn{#1}{pad}}{
+      \dim_compare:nNnT{\hmap_val:nn{#1}{total}}>{\hmap_val:nn{\int_use:N\l_hmap_parent_int}{total}/2}{
+        \dim_compare:nNnT{\l_hmap_shift_dim}>{0pt}{
+          \dim_add:Nn\l_hmap_y_dim{\l_hmap_shift_dim}
+        }
+      }
+    }
+  }
+  \hmap_len:nnn{#1}{center}{\l_hmap_y_dim}
+  \HMNode{#1}{\hmap_val:nn{#1}{style}}{\hmap_val:nn{#1}{x}}{\dim_use:N\l_hmap_y_dim}
+    {\hmap_val:nn{#1}{w}}{\hmap_val:nn{#1}{h}}{\box_use:c{l_hmap_#1_box}}
+}
+\cs_new_protected:Npn \hmap_edges:n #1 {
+  \hmap_kids:n{#1}
+  \int_compare:nNnT{\l_hmap_n_int}>{0}{
+    \bool_lazy_or:nnT{\int_compare_p:n{#1=0}}{\int_compare_p:n{\l_hmap_n_int>1}}
+      {\HMTrunk{#1}{\clist_item:Nn\l_hmap_kids_clist{1}}{\clist_item:Nn\l_hmap_kids_clist{-1}}}
+    \clist_map_inline:Nn\l_hmap_kids_clist{\HMEdge{#1}{##1}{\int_use:N\l_hmap_n_int}}
+  }
+}
+\cs_new_protected:Npn \hmap_paint: {
+  \hbox_set:Nn\l_hmap_sheet_box{
+    \begin{tikzpicture}
+    \int_step_inline:nn{\l_hmap_count_int}{\hmap_drawnode:n{##1}}
+    \begin{scope}[on~background~layer]
+       \int_step_inline:nnn{0}{\l_hmap_count_int}{\hmap_edges:n{##1}}
+    \end{scope}
+    \end{tikzpicture}
+  }
+  \typeout{MAP-MEASURE:~nodes=\int_use:N\l_hmap_count_int,~
+    gap=\dim_use:N\l_hmap_gap_dim,~limit=\dim_eval:n{\l_hmap_limit_dim+.7pt},~
+    height=\dim_eval:n{\box_ht:N\l_hmap_sheet_box+\box_dp:N\l_hmap_sheet_box}}
+  \dim_compare:nNnT{\box_wd:N\l_hmap_sheet_box}>{\linewidth}
+    {\PackageError{handout-mindmap}{Map~wider~than~line}{Adjust~the~column~widths.}}
+  \nointerlineskip\noindent\makebox[\linewidth][c]{\box_use:N\l_hmap_sheet_box}\par
+}
+\NewDocumentEnvironment{ChapterMap}{ O{} +b }{
+  \par\group_begin:
+  \keys_set:nn{handmap}{#1}
+  \int_zero:N\l_hmap_count_int \int_zero:N\l_hmap_depth_int
+  \hmap_put:nnn{stack}{0}{0}
+  \hmap_put:nnn{0}{kids}{}
+  \hmap_put:nnn{0}{h}{0pt}
+  \hmap_put:nnn{0}{top}{0pt}
+  \parindent=0pt\parskip=0pt
+  #2\par
+  \int_compare:nNnT{\l_hmap_count_int}={0}
+    {\PackageError{handout-mindmap}{Empty~map}{Add~a~MapMain~node.}}
+  \HMHeading{\l_hmap_heading_tl}
+  \dim_set:Nn\l_hmap_limit_dim{\dim_min:nn{\textheight}{\pagegoal-\pagetotal}-6mm-.7pt}
+  \int_step_inline:nn{\l_hmap_count_int}{\hmap_measure:n{##1}}
+  \hmap_fit:\hmap_paint:
+  \group_end:\clearpage
+}{}
+\ExplSyntaxOff
+\endinput

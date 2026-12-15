@@ -1,0 +1,36 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{handout-config}[2026/12/15 Shared handout settings]
+% 全书、单章共用。保存后在对应入口按 F6。字号、行距系数均为纯数字。
+\newcommand{\HandoutBodyPt}{10.5}
+\newcommand{\HandoutChapterPt}{18}
+\newcommand{\HandoutTopicPt}{15}
+\newcommand{\HandoutExamplePt}{11}
+\newcommand{\HandoutNotePt}{10}
+\newcommand{\HandoutLineSpread}{1.28}
+% 功能开关。把 true 改为 false 即可关闭对应功能。
+\newif\ifHandoutHeader       \HandoutHeadertrue
+\newif\ifHandoutEditionMark  \HandoutEditionMarktrue
+\newif\ifHandoutMindmap      \HandoutMindmaptrue
+\newif\ifHandoutMethod       \HandoutMethodtrue
+% 0 自动分栏。单题可用 [columns=2] 等覆盖。
+\newcommand{\HandoutChoiceColumns}{0}
+\newcommand{\HandoutChoiceWidth}{2.4em}
+% 选择题分析框的正常上距、页尾可接受的最小上距。
+\newcommand{\HandoutAnalysisGap}{12pt}
+\newcommand{\HandoutAnalysisMinGap}{5pt}
+\newcommand{\HandoutMethodAfter}{9pt}
+\newcommand{\HandoutPartRowGap}{1.2\baselineskip}
+% 作答区。按顺序填写档名、最低高度、建议高度、最大高度。
+\newlength{\HandoutSpace}
+\setlength{\HandoutSpace}{4cm}
+\newcommand{\HandoutSpaceDefaults}{%
+  \HandoutSpaceLevel{choice}{3cm}{3cm}{4cm}%
+  \HandoutSpaceLevel{small}{4cm}{4cm}{5cm}%
+  \HandoutSpaceLevel{medium}{5cm}{6cm}{8cm}%
+  \HandoutSpaceLevel{large}{7cm}{8cm}{10cm}%
+  \HandoutSpaceLevel{proof}{8cm}{8cm}{10cm}%
+  \HandoutSpaceLevel{composite}{10cm}{10cm}{12cm}%
+  \HandoutSpaceLevel{none}{0pt}{0pt}{0pt}%
+  \HandoutSpreadOn}
+\endinput

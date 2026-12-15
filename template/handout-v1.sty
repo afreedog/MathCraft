@@ -1,0 +1,221 @@
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{handout-v1}[2026/12/02 v1.0 ElegantBook handout editions]
+\RequirePackage{exam-zh-choices}[2026/08/21]
+\RequirePackage{handout-config}
+
+% Standalone editing defaults to the complete edition. The two drivers
+% select the publication edition before loading the common document.
+\newif\ifHandoutBlank
+\ifdefined\HandoutEdition
+  \ifdefstring{\HandoutEdition}{blank}{\HandoutBlanktrue}{%
+    \ifdefstring{\HandoutEdition}{full}{}{%
+      \PackageError{handout-v1}{Unknown handout edition}{Use blank or full.}}}
+\fi
+\RequirePackage{handout-space}
+% 一题一组。选项在 sourcekeep 的盒子内，标记需跨过该盒子的局部分组。
+\newif\ifHO@hasChoice
+\newdimen\HO@choiceHeight
+\BeforeBeginEnvironment{answerblock}{\global\HO@hasChoicefalse\global\HO@choiceHeight=0pt}
+\newcommand{\HandoutRememberChoice}[1]{%
+  \ifHandoutBlank\else
+    \ifHO@hasChoice
+      \global\HO@choiceHeight=\dimexpr\ht#1+\dp#1\relax
+      \penalty0\relax
+    \fi
+  \fi}
+\AfterEndEnvironment{answerblock}{\global\HO@hasChoicefalse}
+\newsavebox{\HO@analysisbox}
+\newdimen\HO@gap
+\newdimen\HO@available
+% 分析只执行一次。优先保留正常框距，页尾只收紧上方空白，放不下则整体移到下页。
+\newcommand{\HO@choiceAnalysis}[1]{%
+  \par\begingroup
+  \setbox\HO@analysisbox=\vbox{%
+    \hsize=\linewidth
+    \sourceanalysis[before skip=0pt,after skip=0pt]{#1}\par}%
+  \HO@gap=\HandoutAnalysisGap\relax
+  \ifdim\pagegoal<\maxdimen
+    \HO@available=\dimexpr\pagegoal-\pagetotal-\pagedepth
+      -\ht\HO@analysisbox-\dp\HO@analysisbox-1pt\relax
+    \ifdim\HO@available<\HO@gap
+      \ifdim\HO@available<\HandoutAnalysisMinGap\relax
+        % 题干与分析合计能放在一页时，保留两者之间的连接，让 TeX 在题前换页。
+        \ifdim\HO@choiceHeight>0pt
+          \ifdim\dimexpr\HO@choiceHeight+\HO@gap+\ht\HO@analysisbox+\dp\HO@analysisbox+2pt\relax<\textheight
+            \nobreak
+          \else \penalty-10000\relax \fi
+        \else \penalty-10000\relax \fi
+      \else
+        \HO@gap=\HO@available
+      \fi
+    \fi
+  \fi
+  \vskip\HO@gap\nointerlineskip\box\HO@analysisbox
+  \par\addvspace{\HandoutAnalysisGap}\endgroup}
+
+\ifHandoutBlank
+  \setchoices{show-answer=false}
+  \RenewDocumentEnvironment{solution}{O{\HandoutSpace} +b}
+    {\HandoutAnswerSpace{#1}}{}
+\else
+  \setchoices{show-answer=true}
+  \NewEnvironmentCopy{EBOriginalSolution}{solution}
+  % 分析或独立公式开头的解答：只将“解”与首块装在一起，余下步骤自然分页。
+  \NewDocumentCommand{\HO@leadAnalysis}{O{} +m}{%
+    \ifHO@hasChoice
+      \ifstrempty{#1}{\HO@choiceAnalysis{#2}}{\sourceanalysis[#1]{#2}}%
+    \else
+    \begin{sourcekeep}
+      \vspace{.42\baselineskip}%
+      \begin{EBOriginalSolution}\sourceanalysis[#1]{#2}\end{EBOriginalSolution}
+    \end{sourcekeep}%
+    \fi\ignorespaces}
+  \def\HO@takeAnalysis\sourceanalysis{\HO@leadAnalysis}
+  \newcommand{\HO@leadDisplay}[2]{%
+    \begin{sourcekeep}
+      \vspace{.42\baselineskip}%
+      \begin{EBOriginalSolution}#1{#2}\end{EBOriginalSolution}
+    \end{sourcekeep}\ignorespaces}
+  \newcommand{\HO@solutionStart}{%
+    \@ifnextchar\sourceanalysis{\HO@takeAnalysis}{%
+      \@ifnextchar\BookEquation{\HO@leadDisplay}{%
+        \@ifnextchar\BookFigure{\HO@leadDisplay}{%
+          \par\Needspace{3.5\baselineskip}\noindent
+          \textbf{\color{main}\solutionname}\ \ignorespaces}}}}
+  \RenewDocumentEnvironment{solution}{O{\HandoutSpace} +b}
+    {\par\clubpenalty=10000\relax
+      \ifcsname sourcekeep\endcsname
+        \HO@solutionStart #2\par
+      \else
+        \begin{EBOriginalSolution}#2\end{EBOriginalSolution}%
+      \fi}{}
+\fi
+
+\ExplSyntaxOn
+% v0.3.8 resets columns before measuring, then replays local options.
+% Preserve a global column count; omit zero from the replay for automatic
+% measurement. All typesetting and star handling stay in native choices.
+\int_new:N \l__ebhandout_columns_int
+\int_new:N \l__ebhandout_max_columns_int
+\tl_new:N \l__ebhandout_options_tl
+\bool_new:N \l__ebhandout_paren_bool
+\keys_define:nn { ebhandout/forward }
+  {
+    columns .int_set:N = \l__ebhandout_columns_int,
+    max-columns .int_set:N = \l__ebhandout_max_columns_int,
+    handout-answer .choice:,
+    handout-answer / paren .code:n = \bool_set_true:N \l__ebhandout_paren_bool,
+    handout-answer / option .code:n = \bool_set_false:N \l__ebhandout_paren_bool
+  }
+\NewCommandCopy \EBOriginalSetChoices \setchoices
+\RenewDocumentCommand \setchoices { m }
+  {
+    \keys_set_known:nnN { ebhandout/forward } {#1} \l__ebhandout_options_tl
+    \exp_args:NV \EBOriginalSetChoices \l__ebhandout_options_tl
+  }
+\NewEnvironmentCopy{EBOriginalChoices}{choices}
+% Start with as many columns as options. For four options the v0.3.8
+% algorithm already tests 4, 2, 1. For odd counts also test the balanced
+% two-row layout (e.g. 3+2), using its measured width including the label.
+\cs_new_eq:NN \__ebhandout_native_columns: \__examzh_choices_calc_columns:
+\cs_new_protected:Npn \__ebhandout_auto_columns:
+  {
+    \int_set:Nn \l__examzh_choices_max_columns_int
+      { \int_max:nn {1} {\seq_count:N \l__examzh_choices_seq} }
+    \__ebhandout_native_columns:
+    \int_if_odd:nT {\l__examzh_choices_max_columns_int}
+      {
+        \int_set:Nn \l_tmpa_int
+          { \int_div_truncate:nn {\l__examzh_choices_max_columns_int + 1}{2} }
+        \int_compare:nNnT {\l__examzh_choices_columns_int} < {\l_tmpa_int}
+          {
+            \dim_compare:nNnF {\l__examzh_choices_item_width_dim} >
+              { (\l__examzh_choices_total_width_dim + \l__examzh_choices_column_sep_dim)
+                  / \l_tmpa_int - \l__examzh_choices_column_sep_dim }
+              { \int_set_eq:NN \l__examzh_choices_columns_int \l_tmpa_int }
+          }
+      }
+  }
+\seq_new:N \l__ebhandout_items_seq
+\seq_new:N \l__ebhandout_labels_seq
+\box_new:N \l__ebhandout_answer_box
+% Only inspect top-level item markers. Never typeset option bodies to
+% calculate the stem answer. Use the bundled module's own label formatter
+% so that index, custom counters and case agree with the actual options.
+% 所有题干共用同一宽度。答案颜色限于括号内部，选项沿用正常字体。
+\cs_new_protected:Npn \__ebhandout_print_slot:
+  {
+    \global\HO@hasChoicetrue
+    \typeout{HANDOUT-SLOT:~\arabic{part}.\theexam}
+    \leavevmode\unskip\nobreak\hskip .55em plus 1fill\relax\nobreak
+    \hbox:n
+      { \normalfont\color{black} (
+        \makebox[\dim_max:nn {\HandoutChoiceWidth}{\box_wd:N \l__ebhandout_answer_box}]
+          { \box_use:N \l__ebhandout_answer_box } ) }
+  }
+% 两问共用一组选项时，在每个问题末尾分别标答案。
+\NewDocumentCommand \HandoutChoiceAnswer { m }
+  {
+    \group_begin:
+      \hbox_set:Nn \l__ebhandout_answer_box
+        { \ifHandoutBlank \else \normalfont\bfseries\color{red}#1\fi }
+      \__ebhandout_print_slot:
+    \group_end:
+  }
+\cs_new_protected:Npn \__ebhandout_stem_answer:nn #1#2
+  {
+    \group_begin:
+    \EBOriginalSetChoices{#1}
+    \hbox_set:Nn \l__ebhandout_answer_box
+      {
+        \bool_if:NT \l__examzh_choices_show_answer_bool
+          {
+            \seq_set_split:Nnn \l__ebhandout_items_seq {\item} {#2}
+            \seq_pop_left:NN \l__ebhandout_items_seq \l_tmpa_tl
+            \seq_clear:N \l__ebhandout_labels_seq
+            \seq_map_indexed_inline:Nn \l__ebhandout_items_seq
+              {
+                \tl_if_head_eq_meaning:nNT {##2} *
+                  { \seq_put_right:Nn \l__ebhandout_labels_seq
+                      { \__examzh_choices_the_label:n {##1} } }
+              }
+            % A. and (a) are list decorations, not part of the answer.
+            \regex_replace_once:nnN { \A \( (.*) \) \Z } { \1 } \l__examzh_choices_label_tl
+            \regex_replace_once:nnN { \. \Z } {} \l__examzh_choices_label_tl
+            \exp_args:NV \color \l__examzh_choices_answer_color_tl
+            \normalfont\bfseries \seq_use:Nn \l__ebhandout_labels_seq {,\,}
+          }
+      }
+    \__ebhandout_print_slot:
+    \group_end:
+  }
+\cs_new_protected:Npn \__ebhandout_choices:nn #1#2
+  {
+    \bool_if:NTF \l__ebhandout_paren_bool
+      {
+        \__ebhandout_stem_answer:nn {#1}{#2}
+        \begin{EBOriginalChoices}[#1,show-answer=false] #2 \end{EBOriginalChoices}
+      }
+      { \begin{EBOriginalChoices}[#1] #2 \end{EBOriginalChoices} }
+  }
+\RenewDocumentEnvironment{choices}{ O{} +b }
+  {
+    \keys_set_known:nnN { ebhandout/forward } {#1} \l__ebhandout_options_tl
+    \int_compare:nNnTF {\l__ebhandout_max_columns_int} > {0}
+      { \tl_put_right:Nx \l__ebhandout_options_tl
+          { ,max-columns=\int_use:N \l__ebhandout_max_columns_int } }
+      { \cs_set_eq:NN \__examzh_choices_calc_columns: \__ebhandout_auto_columns: }
+    \int_compare:nNnT {\l__ebhandout_columns_int} > {0}
+      { \tl_put_right:Nx \l__ebhandout_options_tl
+          { ,columns=\int_use:N \l__ebhandout_columns_int } }
+    \ifHandoutBlank
+      \tl_put_right:Nn \l__ebhandout_options_tl { ,show-answer=false }
+    \else
+      \ifdefined\HandoutEdition
+        \tl_put_right:Nn \l__ebhandout_options_tl { ,show-answer=true }
+      \fi
+    \fi
+    \exp_args:NV \__ebhandout_choices:nn \l__ebhandout_options_tl {#2}
+  }{}
+\ExplSyntaxOff
+\endinput

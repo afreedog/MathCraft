@@ -1,0 +1,26 @@
+% !TeX encoding = UTF-8
+% 由 handout-layout 加载。两版共用，框内不含例题及其解答。
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{handout-methodsummary}[2026/12/15 Shared method summaries]
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\definecolor{MethodEdge}{HTML}{6489A7}
+\definecolor{MethodPaper}{HTML}{F6FAFE}
+\definecolor{MethodTitle}{HTML}{174E7C}
+\definecolor{MethodTab}{HTML}{DCEEFF}
+% 短框随同小节标题放在 sourcekeep 中；较长总结可改用 [breakable]。
+\newtcolorbox{methodsummary}[1][]{%
+  enhanced,unbreakable,frame hidden,boxrule=0pt,boxsep=0pt,arc=2mm,
+  colback=MethodPaper,coltext=black,
+  borderline={0.6pt}{0pt}{MethodEdge,dash pattern=on 3.2pt off 2.1pt,line cap=round},
+  left=4mm,right=4mm,top=5.8mm,bottom=3.5mm,
+  before skip=10pt,after skip=\HandoutMethodAfter,fontupper=\normalfont,
+  title={方法总结},fonttitle=\sffamily\bfseries\fontsize{10.5bp}{13bp}\selectfont,
+  coltitle=MethodTitle,attach boxed title to top left={xshift=4mm,yshift=-\tcboxedtitleheight/2},
+  boxed title style={enhanced,frame hidden,colback=MethodTab,boxrule=0pt,boxsep=0pt,
+    arc=1mm,left=2.65mm,right=2.65mm,top=1.15mm,bottom=1.15mm},
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}%
+    \setlength{\abovedisplayskip}{8pt}\setlength{\belowdisplayskip}{8pt}%
+    \setlength{\abovedisplayshortskip}{10pt}\setlength{\belowdisplayshortskip}{9pt}},
+  #1}
+\endinput

@@ -1,0 +1,151 @@
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{handout-layout}[2026/12/04 Shared mathematics handout layout]
+% Load the edition and choice support before the common layout.
+\RequirePackage{handout-v1}
+\RequirePackage{enumitem}
+\RequirePackage{needspace}
+\RequirePackage{tabularx}
+
+% Each current definition/theorem fits on one page.
+\tcbset{common/.append style={unbreakable}}
+% Leave a line between complete worked examples in both editions.
+\BeforeBeginEnvironment{example}{\par\addvspace{\baselineskip}\Needspace{4\baselineskip}\begin{samepage}}
+\AfterEndEnvironment{example}{\end{samepage}}
+\allowdisplaybreaks[1]
+\newcounter{sourceformula}
+\BeforeBeginEnvironment{equation}{\stepcounter{sourceformula}}
+\renewcommand{\theHequation}{source.\arabic{sourceformula}}
+% Keep the approach below lim in both inline and display math.
+\let\OriginalLim\lim
+\renewcommand{\lim}{\OriginalLim\limits}
+
+% Shared choice presentation; per-document overrides may follow this package.
+\setchoices{columns=\HandoutChoiceColumns,handout-answer=paren,answer-color=red}
+
+\linespread{\HandoutLineSpread}
+\BeforeBeginEnvironment{proof}{\par\Needspace{3.5\baselineskip}}
+\AtBeginEnvironment{proof}{\clubpenalty=10000\relax}
+\setlength{\parskip}{0.3\baselineskip}
+\setlist[enumerate]{itemsep=0.5\baselineskip,topsep=0.55\baselineskip,parsep=0.15\baselineskip}
+\AtBeginDocument{
+  % Keep clearance around tall inline fractions.
+  \setlength{\normallineskiplimit}{3pt}
+  \setlength{\normallineskip}{3pt}
+  \setlength{\lineskiplimit}{\normallineskiplimit}
+  \setlength{\lineskip}{\normallineskip}
+  \setlength{\abovedisplayskip}{11pt plus 2pt minus 2pt}
+  \setlength{\belowdisplayskip}{11pt plus 2pt minus 2pt}
+  \setlength{\abovedisplayshortskip}{7pt plus 2pt}
+  \setlength{\belowdisplayshortskip}{9pt plus 2pt minus 2pt}
+}
+% Match the book's part/chapter/section/subsection outline.
+\renewcommand{\thepart}{第\zhnumber{\arabic{part}}篇}
+% Fill the left contents column before continuing in the right column.
+\makeatletter
+\renewcommand{\ELEGANT@toc}{twocol}
+\patchcmd{\tableofcontents}{\begin{multicols}{2}}{\begin{multicols*}{2}}{}{%
+  \PackageError{handout-layout}{Unable to start sequential contents columns}{}}
+\patchcmd{\tableofcontents}{\end{multicols}}{\end{multicols*}}{}{%
+  \PackageError{handout-layout}{Unable to end sequential contents columns}{}}
+% Keep each contents division with its first following entry.
+\apptocmd{\l@section}{\nopagebreak[4]}{}{%
+  \PackageError{handout-layout}{Unable to keep contents headings with entries}{}}
+\makeatother
+\setlength{\cftsecindent}{1em}
+\setlength{\cftsubsecindent}{2em}
+\setcounter{tocdepth}{2}
+\hypersetup{bookmarksdepth=2}
+\pdfstringdefDisableCommands{\def\quad{ }}
+% Overview headings are siblings of the two main content divisions.
+\newcommand{\sourceoverview}[1]{%
+  \sourcehead{\phantomsection\addcontentsline{toc}{section}{#1}#1}}
+\newcommand{\sourcehead}[1]{\par\Needspace{5\baselineskip}\bigskip\noindent\textbf{#1}\par\medskip}
+\newcommand{\sourcelevelone}[2][]{%
+  \par\Needspace{13\baselineskip}\addvspace{1.3\baselineskip}%
+  \begin{tcolorbox}[width=0.94\linewidth,center,colback=cyan!12,
+    colframe=cyan!55!blue,boxrule=0.5pt,arc=1pt,
+    top=9pt,bottom=9pt,left=10pt,right=10pt,
+    before skip=0pt,after skip=14pt,halign=center,
+    fontupper=\HandoutTopicSize\bfseries]%
+  \phantomsection
+  \ifstrempty{#1}
+    {\addcontentsline{toc}{subsection}{#2}}
+    {\addcontentsline{toc}{subsection}{\texorpdfstring{#2}{#1}}}%
+  #2\end{tcolorbox}}
+% Measure the printed heading and allow room for the first three text lines.
+\newsavebox{\sourceheadingbox}
+\makeatletter
+\newcommand{\sourceplainheading}[4]{%
+  \par\begingroup
+  \setbox\sourceheadingbox=\vbox{%
+    \hsize=\linewidth
+    \noindent{#1#4}\par}%
+  \Needspace{\dimexpr\ht\sourceheadingbox+\dp\sourceheadingbox
+    +#2+#3+3\baselineskip\relax}%
+  \addvspace{#2}\nointerlineskip\box\sourceheadingbox
+  \endgroup
+  \nobreak\vskip#3\relax
+  \@afterindenttrue\@afterheading}
+\makeatother
+\newcommand{\sourceleveltwo}[1]{%
+  \sourceplainheading{\large\bfseries}{\baselineskip}{\medskipamount}{#1}}
+\newcommand{\sourcelevelthree}[1]{%
+  \sourceplainheading{\bfseries}{0.7\baselineskip}{\smallskipamount}{#1}}
+% Typeset a heading and its short introduction or first box exactly once.
+\newsavebox{\sourcekeepbox}
+\NewDocumentEnvironment{sourcekeep}{O{0pt} +b}{%
+  \par\begingroup
+  \setbox\sourcekeepbox=\vbox{%
+    \hsize=\linewidth
+    \RenewDocumentCommand{\Needspace}{s m}{}%
+    #2\par}%
+  \ifdim\dimexpr\ht\sourcekeepbox+\dp\sourcekeepbox\relax>\textheight
+    \Needspace{5\baselineskip}%
+    \nointerlineskip\unvbox\sourcekeepbox
+  \else
+    \Needspace{\dimexpr\ht\sourcekeepbox+\dp\sourcekeepbox+#1\relax}%
+    \HandoutRememberChoice{\sourcekeepbox}%
+    \nointerlineskip\box\sourcekeepbox
+  \fi
+  \endgroup
+}{}
+% Equal-width, left-aligned mathematical subproblems, read row by row.
+\newlength{\sourcepartrowsep}
+\newenvironment{sourceparts}{%
+  \par\addvspace{0.6\baselineskip}\noindent
+  \begingroup
+  \setlength{\sourcepartrowsep}{\HandoutPartRowGap}%
+  \setlength{\tabcolsep}{0pt}%
+  \tabularx{\linewidth}{@{}X@{\hspace{2em}}X@{}}%
+}{%
+  \endtabularx
+  \endgroup
+  \par\addvspace{0.4\baselineskip}}
+\newcommand{\sourcepartrow}[4]{%
+  \mbox{\makebox[3em][l]{（#1）}\(\displaystyle #2\)}&
+  \mbox{\makebox[3em][l]{（#3）}\(\displaystyle #4\)}\\\noalign{\vskip\sourcepartrowsep}}
+\newtcolorbox{sourcecommentbox}[1][]{
+  enhanced,unbreakable,colback=cyan!4,colframe=cyan!55!blue,
+  boxrule=0.45pt,arc=1pt,left=9pt,right=9pt,top=7pt,bottom=7pt,
+  before skip=12pt,after skip=12pt,fontupper=\normalfont,#1}
+\BeforeBeginEnvironment{sourcecommentbox}{\par}
+\newcommand{\sourcenote}[2][]{\begin{sourcecommentbox}[#1]\textbf{注}\quad{\HandoutNoteFont #2\par}\end{sourcecommentbox}}
+\newcommand{\sourceremark}[2][]{\begin{sourcecommentbox}[#1]\textbf{评注}\quad{\HandoutNoteFont #2\par}\end{sourcecommentbox}}
+% Analysis follows the solution edition even when placed before solution.
+\newcommand{\sourceanalysis}[2][]{%
+  \ifHandoutBlank\else
+    \begin{sourcecommentbox}[#1]\textbf{分析}\quad #2\end{sourcecommentbox}%
+  \fi}
+\newcommand{\sourceguide}[2][]{\begin{sourcecommentbox}[#1]\textbf{解题思路}\quad #2\end{sourcecommentbox}}
+\newcommand{\sourcechapter}[1]{\par\Needspace{18\baselineskip}\section*{\phantomsection\addcontentsline{toc}{section}{#1}#1}}
+\RequirePackage{handout-mindmap}
+\RequirePackage{handout-methodsummary}
+\RequirePackage{handout-fonts}
+\RequirePackage{handout-pages}
+\ifHandoutMindmap\else
+  \RenewDocumentEnvironment{ChapterMap}{ O{} +b }{}{}
+\fi
+\ifHandoutMethod\else
+  \RenewDocumentEnvironment{methodsummary}{ O{} +b }{}{}
+\fi
+\endinput

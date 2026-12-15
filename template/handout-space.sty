@@ -1,0 +1,114 @@
+% !TeX encoding = UTF-8
+% 学生版作答区。answerblock 包含一题及其 solution，解析版按原顺序流排。
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{handout-space}[2026/12/15 Adaptive answer areas]
+\RequirePackage{needspace}
+\makeatletter
+\newif\ifHO@collect
+\newif\ifHO@spread
+\HO@spreadtrue
+\newcommand{\HandoutSpreadOn}{\HO@spreadtrue}
+\newcommand{\HandoutSpreadOff}{\HO@spreadfalse}
+\newdimen\HO@target
+\newdimen\HO@minimum
+\newdimen\HO@maximum
+\newdimen\HO@height
+\newdimen\HO@room
+\newdimen\HO@extra
+\newsavebox{\HO@question}
+% 参数依次为档名、最小值、建议值、上限。低于最小值时连题换页。
+\newcommand{\HandoutSpaceLevel}[4]{%
+  \expandafter\def\csname HO@level@#1\endcsname{%
+    \global\HO@minimum=\dimexpr#2\relax
+    \global\HO@target=\dimexpr#3\relax
+    \global\HO@maximum=\dimexpr#4\relax}}
+\RequirePackage{handout-config}
+\HandoutSpaceDefaults
+\newcommand{\HO@read}[1]{%
+  \ifcsname HO@level@\detokenize{#1}\endcsname
+    \csname HO@level@\detokenize{#1}\endcsname
+  \else
+    \global\HO@target=\dimexpr#1\relax
+    \ifdim\HO@target<0pt \global\HO@target=0pt\fi
+    \global\HO@minimum=\HO@target
+    \global\HO@maximum=\HO@target
+    \ifdim\HO@target>4cm
+      \global\advance\HO@minimum by -1cm
+      \ifdim\HO@minimum<4cm \global\HO@minimum=4cm\fi
+      \global\advance\HO@maximum by 2cm
+    \else
+      \ifdim\HO@target>0pt \global\advance\HO@maximum by 1cm\fi
+    \fi
+  \fi}
+\newcommand{\HandoutAnswerSpace}[1]{%
+  \ifHandoutBlank
+    \HO@read{#1}%
+    \ifHO@collect\else
+      % 独立 solution 的兼容写法。新题请用 answerblock 一并测量。
+      \ifdim\HO@target>0pt\par\nobreak\vspace*{\HO@target}\fi
+    \fi
+  \fi}
+% 仅在下一题确实排不下时，利用页内普通伸缩胶分配余量。
+% 超出上限的部分留在页底。自然换页、章末和解析版保持原有输出流程。
+\AddToHook{shipout/after}{\global\HO@extra=0pt\relax}
+\newcommand{\HO@break}{%
+  \begingroup
+    \ifHO@spread\ifdim\HO@extra>0pt
+      \ifdim\pagefilstretch=0pt
+        \let\@textbottom\relax
+        \dimen@=\dimexpr\pagegoal-\pagetotal-\HO@extra\relax
+        \ifdim\dimen@>0pt \nobreak\vskip\dimen@\fi
+      \fi
+    \fi\fi
+    \penalty-\@M
+  \endgroup}
+\newcommand{\HO@place}{%
+  \HO@height=\dimexpr\ht\HO@question+\dp\HO@question\relax
+  \ifdim\dimexpr\HO@height+\HO@minimum\relax>\textheight
+    \PackageWarning{handout-space}{Question too tall on input line \the\inputlineno; review this block}%
+    \Needspace{\textheight}\nointerlineskip\unvbox\HO@question
+    \nobreak\vspace*{\HO@target}%
+  \else
+    \par\penalty\z@
+    \ifdim\dimexpr\HO@height+\HO@minimum+\HO@following\relax>\textheight
+      \HO@following=0pt
+    \fi
+    \ifdim\pagegoal<\maxdimen
+      \HO@room=\dimexpr\pagegoal-\pagetotal-\pagedepth-\HO@height-\HO@following\relax
+      \ifdim\HO@room<\HO@minimum
+        \HO@break
+      \else
+        \ifdim\HO@room<\HO@target \HO@target=\HO@room\fi
+      \fi
+    \fi
+    \ifdim\HO@following>0pt
+      \ifdim\dimexpr\HO@target+\HO@height+\HO@following\relax>\textheight
+        \HO@target=\dimexpr\textheight-\HO@height-\HO@following\relax
+      \fi
+    \fi
+    \nointerlineskip\box\HO@question
+    \ifdim\HO@target>0pt
+      \dimen@=\dimexpr\HO@maximum-\HO@target\relax
+      \ifHO@spread\else\dimen@=0pt\fi
+      \global\advance\HO@extra by \dimen@
+      \nobreak\vskip\HO@target plus \dimen@\relax
+      \hrule height0pt width0pt\relax
+    \fi
+    \penalty\z@
+  \fi}
+% 只排一次，保留题号、PDF 锚点及目录写入。正文中的局部 Needspace 由整题测量替代。
+\newdimen\HO@following
+% 可选参数仅预留紧随本题的短内容，作答区仍按档位计量。
+\newenvironment{answerblock}[1][0pt]{%
+  \ifHandoutBlank
+    \par\HO@following=\dimexpr#1\relax\HO@collecttrue\HO@read{none}%
+    \setbox\HO@question=\vbox\bgroup
+    \hsize=\linewidth
+    \RenewDocumentCommand{\Needspace}{s m}{}%
+  \fi
+}{%
+  \ifHandoutBlank
+    \par\egroup\HO@collectfalse\HO@place
+  \fi}
+\makeatother
+\endinput

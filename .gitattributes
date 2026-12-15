@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cls text eol=lf
+*.sty text eol=lf
+*.tex text eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+
+# Preserve the exact third-party source and license bytes.
+vendor/** -text -whitespace
