@@ -1,0 +1,245 @@
+% !TeX encoding = UTF-8
+% 手册样式。仅在 MathCraft-manual.tex 载入，不影响讲义。
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{template/MathCraft-manual}[2026/12/16 MathCraft user guide]
+\RequirePackage{booktabs}
+\tcbuselibrary{listings}
+\usetikzlibrary{calc}
+\definecolor{GuideMuted}{HTML}{4E697B}
+\definecolor{GuideLine}{HTML}{B7CED0}
+\definecolor{GuideCode}{HTML}{F1F6F8}
+\definecolor{GuideBlue}{HTML}{24538B}
+\definecolor{GuideAuburn}{HTML}{9E4B26}
+\definecolor{GuideTip}{HTML}{ECF7F3}
+\definecolor{GuideWarm}{HTML}{FFF6E8}
+\IfFontExistsTF{Inconsolatazi4-Regular.otf}
+  {\newfontfamily\MCmono{Inconsolatazi4-Regular.otf}[Scale=1.07,Ligatures=NoCommon]}
+  {\newcommand{\MCmono}{\ttfamily}}
+\newcommand{\MCsans}{\sffamily\heiti}
+\newcommand{\MCstrong}{\sffamily\MC@coverface}
+\newcommand{\MCsize}[2]{\fontsize{#1pt}{#2pt}\selectfont}
+\newcommand{\MCtag}[1]{{\MC@captionface\MCsize{9.5}{12}\color{MCSea}#1}}
+\newcommand{\MCcode}[1]{\leavevmode{\MCmono\color{GuideBlue}\detokenize{#1}}}
+\newcommand{\MCfile}[1]{\leavevmode{\MCmono\color{GuideBlue}#1}}
+\newcommand{\MCbrand}{{\MCstrong 知序\enspace\textcolor{MCOchre}{\textperiodcentered}\enspace
+  \normalfont\bfseries MathCraft}}
+\newcommand{\MCfolio}{\ifnum\value{page}<10 0\fi\arabic{page}}
+\hypersetup{hidelinks,bookmarksnumbered=false,pdfdisplaydoctitle=true}
+
+% 三重旋转对称的参数曲线。每条曲线由一次谐波与反向二次谐波叠加而成。
+% 在三个对称方向分别绘制 120 度，保持 3 个交汇处精确衔接。
+\newcommand{\MCweave}[1]{%
+  \begin{scope}[shift={(105,112)},scale=#1,line cap=round,line join=round]
+    \foreach \angle in {0,120,240}{
+      \begin{scope}[rotate=\angle]
+        \foreach \i in {0,...,32}{
+          \pgfmathsetmacro{\a}{11.5+0.90*\i}
+          \pgfmathsetmacro{\b}{51.5-0.18*\i}
+          \pgfmathsetmacro{\spin}{0.66*\i-10.56}
+          \ifnum\i<20
+            \pgfmathtruncatemacro{\pct}{34+3*\i}
+            \colorlet{TraceInk}{MCSea!\pct!MCPaper}
+          \else
+            \pgfmathtruncatemacro{\pct}{6*(\i-20)}
+            \colorlet{TraceInk}{MCInk!\pct!MCSea}
+          \fi
+          \begin{scope}[rotate=\spin]
+            \draw[TraceInk,line width=.44pt]
+              plot[domain=0:120,samples=33,smooth,variable=\t]
+                ({-\a*sin(\t)+\b*sin(2*\t)},{\a*cos(\t)+\b*cos(2*\t)});
+          \end{scope}
+        }
+      \end{scope}
+    }
+    \foreach \angle in {0,120,240}{
+      \begin{scope}[rotate=\angle]
+        \draw[MCSea!55!MCPaper,line width=.42pt]
+          plot[domain=0:32,samples=18,variable=\u,smooth]
+            ({90+0.66*\u-10.56}:{(63+0.72*\u)*1mm});
+        \foreach \i in {0,8,16,24,32}{
+          \fill[MCInk] ({90+0.66*\i-10.56}:{(63+0.72*\i)*1mm}) circle[radius=.78mm];
+        }
+        \draw[MCGold,line width=.72pt,dash pattern=on 1.2pt off 2.1pt]
+          (90:74.52mm)--(-30:74.52mm);
+        \fill[MCGold,draw=MCPaper,line width=1pt] (90:74.52mm) circle[radius=2.12mm];
+      \end{scope}
+    }
+    \fill[MCInk,draw=MCPaper,line width=.95pt] (0,0) circle[radius=1.55mm];
+  \end{scope}}
+
+% 保留 MathCraft 的原生 A4 封面定位，只替换手册自己的题名与主图。
+\let\GuideOriginalCover\MC@coverart
+\renewcommand{\MC@coverart}{%
+  \node[anchor=west,text=MCSea] at (22,263)
+    {\MC@captionface\MCsize{11}{12}USER GUIDE};
+  \node[anchor=west,text=MCInk] at (20,241.5)
+    {\MC@fit{169mm}{\MCsize{54}{58}\MC@coverface 知序\hspace{4.2mm}%
+      \textcolor{MCOchre}{\textperiodcentered}%
+      \hspace{4.2mm}\normalfont\bfseries\MCsize{55}{58}MathCraft}};
+  \node[anchor=west,text=MCInk] at (22,220)
+    {\songti\MCsize{20}{24}\xeCJKsetup{CJKglue={\hskip .9mm}}\@subtitle};
+  \MCweave{.984}}
+
+\newcommand{\ManualImprint}{%
+  \clearpage\setcounter{page}{2}\thispagestyle{empty}
+  \pdfbookmark[0]{扉页}{manual.imprint}%
+  \vspace*{43mm}
+  \begin{center}
+    \begin{tikzpicture}[x=1mm,y=1mm,line join=round]
+      \foreach \a in {90,210,330}{
+        \draw[color=MCSea!78,line width=.65pt,rotate=\a]
+          (0,0) .. controls (24,14) and (24,-14) .. (0,0);
+        \draw[color=MCSea!40,line width=.45pt,rotate=\a]
+          (0,0) .. controls (17,15) and (17,-15) .. (0,0);
+        \fill[MCGold] (\a:18mm) circle (.95mm);
+      }
+      \fill[MCInk] (0,0) circle (.9mm);
+    \end{tikzpicture}\par
+    \vspace{5mm}
+    {\color{MCInk}\MCsize{25}{32}\MCbrand\par}
+    \vspace{7mm}
+    {\kaishu\color{MCSea}\MCsize{18}{26}\MathCraftMotto\par}
+    \vspace{16mm}
+    {\color{GuideLine}\rule{20mm}{.55pt}}\par
+    \vspace{12mm}
+    {\MCsize{12}{18}\color{GuideMuted}\MathCraftCredit\par}
+  \end{center}
+  \vfill
+  \begin{center}{\small\color{GuideMuted}数学讲义模板使用手册\quad
+    \textcolor{MCOchre}{\textperiodcentered}\quad 2026 年 12 月}\end{center}
+  \clearpage}
+
+% 内页。手册单独设置版心、页眉与导航。
+\geometry{a4paper,left=22mm,right=22mm,top=30mm,bottom=24mm,
+  headheight=6mm,headsep=6mm,footskip=12mm}
+\fancypagestyle{mcguide}{%
+  \fancyhf{}
+  \fancyhead[L]{\color{MCInk}\MCsize{10.5}{13}\MCbrand}
+  \fancyhead[R]{\MCsans\color{GuideMuted}\MCsize{9.5}{12}数学讲义模板使用手册}
+  \renewcommand{\headrule}{\color{GuideLine}\hrule height .45pt width\headwidth}
+  \renewcommand{\footrulewidth}{0pt}
+  \fancyfoot[L]{\MCsans\color{GuideMuted}\MCsize{9}{11}%
+    \ifnum\value{page}=3 \hyperlink{guide.index}{命令索引}\else\hyperlink{guide.contents}{返回目录}\ifnum\value{page}<28 \quad\textcolor{GuideLine}{/}\quad\hyperlink{guide.index}{命令索引}\fi\fi}
+  \fancyfoot[R]{\textcolor{MCGold}{\rule[.35ex]{8mm}{1pt}}\enspace
+    {\sffamily\bfseries\color{MCInk}\MCsize{11}{13}\MCfolio}}}
+\newcommand{\ManualStart}{%
+  \setlength{\headwidth}{\textwidth}\pagestyle{mcguide}\setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
+  \raggedbottom\hyphenpenalty=10000\emergencystretch=2em\color{MCInk}}
+\newcommand{\GuideTitle}[3]{%
+  \clearpage\hypertarget{guide.#1}{}\pdfbookmark[0]{#3}{guide.#1}\label{mcg:#1}%
+  \typeout{GUIDE: #1 / \arabic{page}}%
+  \noindent\MCtag{#2}\par\nobreak\vspace{2mm}%
+  {\MCstrong\color{MCInk}\MCsize{23}{28}#3\par}\nobreak\vspace{4mm}}
+\newcommand{\GuideSection}[1]{%
+  \par\addvspace{5mm}\noindent
+  {\MCstrong\MCsize{13}{16}\color{MCInk}\textcolor{MCSea}{\rule[-.08em]{2.4pt}{.92em}}%
+  \hspace{2.4mm}#1\par}\nobreak\vspace{2mm}}
+\lstdefinestyle{mcguide}{
+  language=[LaTeX]TeX,columns=fullflexible,keepspaces=true,
+  numbers=none,frame=none,xleftmargin=0pt,xrightmargin=0pt,
+  aboveskip=0pt,belowskip=0pt,showstringspaces=false,
+  breaklines=false,tabsize=2,
+  basicstyle=\MCmono\songti\MCsize{10.5}{12.5}\color{MCInk},
+  texcsstyle=*\color{GuideBlue},keywordstyle=\color{GuideBlue},
+  commentstyle=\color{GuideMuted},stringstyle=\color{GuideAuburn},
+  moretexcs={MathCraftOutput,MathCraftSetup,sourceanalysis,lim,sin,cos,frac,
+             dfrac,le,to,mainmatter,chapter,title,maketitle,subtitle,input,section,
+    MathCraftPart,MathCraftContents,MathCraftCoverEnglish,ChapterMapSetup,
+    MapMain,MapBranch,MapItem,MapDetail,sourcenote,sourceremark,sourceguide,
+    sourcelevelone,sourceleveltwo,sourcelevelthree,sourcechapter,sourceoverview,
+    sourcepartrow,HandoutChoiceAnswer,HandoutSpaceLevel,draw,node,fill},
+  emph={definition,theorem,example,answerblock,sourcekeep,choices,solution,
+        full,blank,medium,choice,mathcraft,book,handout,practice,topic,
+        methodsummary,sourceparts,ChapterMap,tikzpicture,exercise,problem},emphstyle=\color{MCSea}}
+% 复用最近一段源码，保证手册里的示例和演示结果一致。
+\newcommand{\MCcodeskip}{0pt}
+\newtcblisting{CodeExample}{
+  enhanced,listing only,listing file=\jobname.mc.tmp,
+  listing engine=listings,listing options={style=mcguide,lineskip=\MCcodeskip},
+  colback=GuideCode,frame hidden,boxrule=0pt,arc=1mm,boxsep=0pt,
+  left=4mm,right=3mm,top=3mm,bottom=3mm,
+  borderline west={1.4pt}{0pt}{MCSea},before skip=0pt,after skip=0pt}
+\newcommand{\GuideRender}{\input{\jobname.mc.tmp}\par}
+\tcbset{mcguidebox/.style={enhanced,boxrule=.5pt,arc=1mm,boxsep=0pt,
+  left=4mm,right=4mm,top=3mm,bottom=3mm,before skip=0pt,after skip=0pt,
+  colframe=GuideLine,colback=white,coltext=black}}
+\newtcolorbox{Preview}[1][]{mcguidebox,#1}
+\newtcolorbox{Tip}{mcguidebox,colback=GuideTip,frame hidden,
+  coltext=MCInk,before upper={\textcolor{MCSea}{\MCstrong 提示}\quad}}
+\newtcolorbox{Warning}{mcguidebox,colback=GuideWarm,frame hidden,
+  coltext=MCInk,before upper={\textcolor{GuideAuburn}{\MCstrong 注意}\quad}}
+\newenvironment{CommandTable}{%
+  \par\noindent\renewcommand{\arraystretch}{1.25}\MCsize{11}{14}%
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llccc@{}}\toprule
+  \MCsans 档位 &\MCsans 适用题目 &\MCsans 最小 &\MCsans\textcolor{MCSea}{目标} &\MCsans 最大\\\midrule
+}{\bottomrule\end{tabular*}\par}
+\newcommand{\GuideSpace}[5]{\MCfile{#1} & #2 & #3 & \textcolor{MCSea}{\bfseries #4} & #5\\}
+% 只在局部切换预览，恢复例题计数后再排另一版。
+\providecommand{\theHexam}{\arabic{exam}}
+\newcommand{\GuideEdition}[2]{%
+  \begin{minipage}[t]{.485\linewidth}
+    \begin{Preview}[height=77mm,left=3mm,right=3mm]
+      \noindent{\MCstrong\MCsize{12}{15}\color{MCInk}#2}\hfill
+      {\MCmono\color{MCSea}\string\MathCraftOutput\textbraceleft#1\textbraceright}\par
+      \vspace{2mm}{\color{GuideLine}\hrule height .45pt}\vspace{3mm}
+      \setcounter{exam}{0}\renewcommand{\theHexam}{guide.#1.\arabic{exam}}%
+      \ifstrequal{#1}{blank}{\HandoutBlanktrue}{\HandoutBlankfalse}%
+      \GuideRender
+    \end{Preview}%
+  \end{minipage}}
+
+
+% 所有目录、索引和页内指引使用同一组超链接目标，页码随内容更新。
+\newcommand{\GNum}[1]{\pageref*{mcg:#1}}
+\newcommand{\GPage}[1]{\hyperlink{guide.#1}{\textcolor{MCSea}{第\,\GNum{#1}\,页}}}
+\newcommand{\GLink}[2]{\leavevmode\hyperlink{guide.#1}{\textcolor{MCSea}{#2}}}
+\newcommand{\GGroup}[2]{\par\addvspace{5mm}\noindent
+  {\MCstrong\MCsize{13}{16}\color{MCInk}\textcolor{MCSea}{\sffamily\bfseries #1}%
+  \enspace #2\par}\vspace{1mm}}
+\newcommand{\GEntry}[2]{\noindent\hyperlink{guide.#1}{%
+  \makebox[\linewidth][l]{\rule[-2.3mm]{0pt}{10.1mm}%
+  \MCsize{11.5}{14}\color{MCInk}#2\hfill
+  {\sffamily\color{MCSea}\GNum{#1}}}}\par\nointerlineskip
+  {\color{GuideLine}\hrule height .35pt}}
+\newcommand{\GCmd}[1]{\leavevmode{\MCmono\color{GuideBlue}\string#1}}
+\newcommand{\GCompact}{\renewcommand{\MCcodeskip}{-2pt}}
+\newcommand{\GGap}{\par\vspace{3mm}}
+\newcommand{\GNote}[1]{\par\vspace{4mm}\begin{Tip}#1\end{Tip}}
+\newcommand{\GWarn}[1]{\par\vspace{4mm}\begin{Warning}#1\end{Warning}}
+\newcommand{\GSample}{\begin{Preview}\GuideRender\end{Preview}}
+\newcommand{\GKey}[1]{\textcolor{MCSea}{\MCstrong #1}}
+\newcommand{\GSub}[1]{\par\addvspace{3mm}{\MCstrong\color{MCInk}#1\par}\nobreak}
+\newcommand{\GCaption}[1]{\par\vspace{1.8mm}{\color{GuideMuted}\MCsize{9.5}{12}#1\par}}
+\newcommand{\GTabReset}{\lineskiplimit=0pt\lineskip=1pt\parskip=0pt}
+\newcommand{\GRow}[2]{\MCfile{#1} & #2\\}
+\newcommand{\GIndex}[3]{\GLink{#1}{#2} & #3 & \GLink{#1}{\GNum{#1}}\\}
+\newcolumntype{G}{>{\raggedright\arraybackslash\leavevmode}X}
+\newcolumntype{K}[1]{>{\raggedright\arraybackslash\leavevmode}p{#1}}
+\newenvironment{GTable}[2][1.22]{%
+  \par\begingroup\MCsize{10.5}{13}\lineskiplimit=0pt\lineskip=1pt\setlength{\tabcolsep}{2mm}%
+  \renewcommand{\arraystretch}{#1}\noindent
+  \normallineskiplimit=0pt\GTabReset\tabularx{\linewidth}{@{}#2@{}}\toprule
+}{\bottomrule\endtabularx\par\endgroup}
+\newcommand{\GT}[1]{\leavevmode{\MCsans\color{MCInk}#1}}
+% 用实际的书籍封面生成缩略图，不依赖外部图片、缓存 PDF 或脚本。
+\newcommand{\GCover}[2]{%
+  \begingroup\def\@title{#1}\def\@subtitle{#2}%
+  \resizebox{.237\linewidth}{!}{%
+    \begin{tikzpicture}[x=1mm,y=1mm,inner sep=0pt,outer sep=0pt]
+      \fill[MCPaper] (0,0) rectangle (210,297);
+      \clip (0,0) rectangle (210,297);
+      \GuideOriginalCover
+    \end{tikzpicture}}\endgroup}
+% 在书籍模式的手册中单独演示讲义题头。不引入短文档的编号与页眉设置。
+\RequirePackage{MathCraft-topic}
+\newcommand{\GTopicDemo}{%
+  \begingroup
+  \def\MC@question{已知 $AB=O$，如何用 $A$ 的秩限制 $B$ 的秩？}%
+  \MC@topicHeading{矩阵的零乘积}\box\MC@topicbox
+  \endgroup}
+% 只在预览框内略去导图末尾的换页，节点仍使用 ChapterMap 原有测量与绘制。
+\newcommand{\GMapDemo}{%
+  \begin{Preview}[left=2mm,right=2mm,top=5mm,bottom=4mm]
+    \let\clearpage\par\let\addcontentsline\@gobblethree\GuideRender
+  \end{Preview}}
+\endinput

@@ -1,0 +1,807 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% 知序 · MathCraft 数学讲义模板使用手册
+% 将本文件作为主文件，用 XeLaTeX 编译两次。示例源码在编译时写入同名 .mc.tmp。
+\documentclass[book,font=auto]{mathcraft}
+\MathCraftOutput{full}
+\usepackage{template/MathCraft-manual}
+\title{知序 · MathCraft}
+\subtitle{数学讲义模板使用手册}
+
+\begin{document}
+\hypersetup{pdftitle={知序 · MathCraft 数学讲义模板使用手册}}
+\maketitle
+
+\ManualImprint
+\ManualStart
+
+\GuideTitle{contents}{CONTENTS}{目录}
+首次使用可从\GPage{start}开始。已有题目要发给学生，可直接看\GLink{practice}{错题复练}和\GLink{export}{双版导出}。点击下列标题跳转，页脚可返回目录或查询命令。\par\vspace{5mm}
+\noindent\begin{minipage}[t]{.465\linewidth}
+  \GGroup{01}{第一次使用}
+  \GEntry{start}{编译第一份讲义}
+  \GEntry{modes}{选择模式与版本}
+  \GEntry{files}{整理主文件与正文}
+  \GGroup{02}{按授课场景排版}
+  \GEntry{book}{书籍与章节层级}
+  \GEntry{cover}{选择与定制封面}
+  \GEntry{parts}{多篇合订与双栏目录}
+  \GEntry{topic}{一对一专题讲义}
+  \GEntry{practice}{错题复练与专项训练}
+  \GGroup{03}{组织知识点}
+  \GEntry{theory}{定义与定理}
+  \GEntry{notes}{方法总结与评注}
+  \GEntry{map}{绘制知识结构网络图}
+  \GEntry{mapkeys}{调整导图布局}
+\end{minipage}\hfill
+\begin{minipage}[t]{.465\linewidth}
+  \GGroup{04}{编写题目}
+  \GEntry{question}{题干、解答与证明}
+  \GEntry{editions}{同一道题，两种版本}
+  \GEntry{choices}{选择题与答题括号}
+  \GEntry{subparts}{并排小题与长公式}
+  \GEntry{space}{作答区与留白}
+  \GEntry{pages}{分页与整题移动}
+  \GEntry{figures}{数学图形与交叉引用}
+  \GGroup{05}{设置版式}
+  \GEntry{setup}{全局参数速查}
+  \GEntry{fonts}{字体与换机}
+  \GGroup{06}{导出与检查}
+  \GEntry{export}{在 TeXstudio 导出两版}
+  \GEntry{check}{发放前检查}
+  \GEntry{errors}{常见问题}
+  \GEntry{index}{命令索引}
+\end{minipage}\par
+\vspace{6mm}
+\begin{Tip}
+浅蓝底展示可复用的源码，白底框展示排版效果。绿色提示给出常用做法，橙色提示标出容易导致编译失败、答案外露或发错版本的操作。
+\end{Tip}
+
+\GuideTitle{start}{QUICK START}{编译第一份讲义}
+先编译仓库样章，再换成自己的题目。日常排版用 TeXstudio 和 XeLaTeX 即可。\par
+\GuideSection{准备项目}
+安装包含中文支持的完整 TeX Live 和 TeXstudio。解压整个项目，在根目录找到 \MCfile{mathcraft.cls}、\MCfile{MathCraft.tex} 和 \MCfile{template/}。先打开 \MCfile{MathCraft.tex}，将默认编译器设为 XeLaTeX，保存后按 \MCfile{F6}。\par
+\GGap
+预览文件是同目录下的 \MCfile{MathCraft.pdf}。仓库示例从“矩阵的零乘积”开始，若本机保留了三科样章，会看到合订本。两种结果都说明已读到正文。
+\GuideSection{新建一个独立示例}
+在根目录新建 \MCfile{demo.tex}，原样粘贴下面的代码。将它作为主文件编译，得到 \MCfile{demo.pdf}。这一步不会覆盖原讲义。\GGap
+\begingroup\renewcommand{\MCcodeskip}{-1.5pt}
+\begin{CodeExample}
+% !TeX program = xelatex
+\documentclass[book,font=auto]{mathcraft}
+\MathCraftOutput{full}
+\title{高等数学}
+\begin{document}
+\maketitle
+\mainmatter
+\chapter{函数极限}
+% 也可以把第 12 页和第 17 页的示例依次放在这里
+\begin{answerblock}
+  \begin{example}求 $\lim_{x\to0}\dfrac{\sin x}{x}$。\end{example}
+  \begin{solution}[small]由重要极限可知，原式等于 $1$。\end{solution}
+\end{answerblock}
+\end{document}
+\end{CodeExample}
+\endgroup
+\GuideSection{验证学生版}
+先看题后是否有解答，再将 \MCfile{full} 改成 \MCfile{blank} 并重新编译。若解答消失且留下作答区，版本切换已生效。新一次编译会覆盖同名 PDF。
+\GNote{如需同时保留两版，请将定稿内容接入 \MCfile{MathCraft.tex}，按\GPage{export}操作。编译本手册时，主文件应选 \MCfile{MathCraft-manual.tex}。}
+
+\GuideTitle{modes}{MODES AND EDITIONS}{选择模式与版本}
+同一组矩阵题可以编入教材、用于专题讲解，也能单独抽出来复练。先选页面结构，再决定是否展示解答。\par
+\GuideSection{模式决定页面结构}
+\begin{GTable}{K{26mm}K{49mm}G}
+\GT{模式} & \GT{首页与内容} & \GT{编号规则}\\\midrule
+\MCfile{book} & 独立封面，可加双栏目录 & 按章编号，如例题 1.1、定理 1.1。\\
+\MCfile{handout} & 标题后直接讲解，可分专题 & 例题、定理、公式分别从 1 连续编号。\\
+\MCfile{practice} & 标题下排错题或专项题 & 用 1.、2. 连续编号，跨节和文件延续。\\
+\end{GTable}
+\GGap
+在文档类方括号里选一种模式。省略模式时按 \MCfile{book} 排版。下面两行适合第一次给学生布置矩阵复练。\GGap
+\begin{CodeExample}
+\documentclass[practice,font=auto]{mathcraft}
+\MathCraftOutput{blank}
+\end{CodeExample}
+\GuideSection{版本决定学生看到什么}
+\begin{GTable}{K{48mm}GG}
+\GT{内容} & \GT{学生版 blank} & \GT{解析版 full}\\\midrule
+题干和选项 & 显示 & 显示\\
+选择题的答题括号 & 留空 & 填入正确项\\
+\MCfile{solution} & 留出作答区 & 题后显示解答\\
+\GCmd{\sourceanalysis} & 隐藏 & 显示分析框\\
+普通正文、定义和定理 & 显示 & 显示\\
+\end{GTable}
+\GGap
+省略 \GCmd{\MathCraftOutput} 时默认输出解析版。书籍与讲义中的方法总结默认两版可见，习题模式会省略它。其他注释框的显示范围见\GPage{notes}。
+\GuideSection{根据场景组合两个开关}
+课前发题可用 \MCfile{practice} 配 \MCfile{blank}，上课讲解用 \MCfile{handout} 配 \MCfile{full}，最后把同一批题按章编入 \MCfile{book}。正式导出时，选定一种模式就能得到对应的两版。
+\GWarn{切换模式前检查正文。\MCfile{topic} 只在讲义模式加载，书籍专用的目录和分篇命令也应随模式一起调整。}
+
+\GuideTitle{files}{PROJECT FILES}{整理主文件与正文}
+\begingroup\GCompact
+主文件负责标题、版本与授课顺序。知识点和题目分开保存，备课时便于复用。\par
+\GuideSection{找到要改的文件}
+\begin{GTable}[1.12]{K{72mm}G}
+\GT{路径} & \GT{日常用途}\\\midrule
+\GRow{MathCraft.tex}{正式入口。双版导出始终从这里读取内容。}
+\GRow{mathcraft.cls}{文档类，保留在根目录。}
+\GRow{content/zero-product.tex}{矩阵专题。书籍模式下还含章标题与导图。}
+\GRow{content/zero-product-questions.tex}{两道共用题，已由专题文件引入。}
+\GRow{content/local/}{自建的课堂资料目录，Git 默认忽略。}
+\GRow{template/}{公共样式、随附组件、双版入口与检查脚本。}
+\GRow{output/}{两份发放版及其辅助文件。}
+\end{GTable}
+\GuideSection{从一份讲义提取课后题}
+选一行放在 \GCmd{\maketitle} 后。若同时启用两行，题目会重复出现。\GGap
+\begin{CodeExample}
+\input{content/zero-product}             % 专题讲解
+% \input{content/zero-product-questions} % 只取两道题
+\end{CodeExample}
+\GuideSection{换成自己的内容}
+在 \MCfile{content/local/} 内新建 \MCfile{limits.tex}，粘贴\GPage{editions}的整道题。然后将主文件中的引用改为 \MCcode{\input{content/local/limits}}。路径相对主文件填写。
+\GuideSection{同一份正文供多种模式引用}
+共用正文时，可按模式切换标题。只用一种模式时直接写相应的标题即可。\GGap
+\begin{CodeExample}
+\ifMathCraftBook     \chapter{函数极限} \fi
+\ifMathCraftHandout  \section{核心方法} \fi
+\ifMathCraftPractice \section{错题复练} \fi
+\end{CodeExample}
+\GNote{子文件只写正文。在 \MCfile{limits.tex} 首行写入下方指令，即可关联主文件。\par\smallskip\MCfile{\% !TeX root = ../../MathCraft.tex}}
+\endgroup
+
+\GuideTitle{book}{BOOK MODE}{书籍与章节层级}
+按章复习或准备整本教材时，选择 \MCfile{book}。先编译下面这个单章入口，查看封面、导图和第一道例题，再试着替换正文。\par
+\GuideSection{单章入口}
+\begin{CodeExample}
+\documentclass[book,font=auto]{mathcraft}
+\MathCraftOutput{full}
+\title{线性代数}
+\subtitle{矩阵的零乘积\quad 专题讲义}
+\begin{document}
+\maketitle
+\mainmatter
+\input{content/zero-product}
+\end{document}
+\end{CodeExample}
+\GGap
+\MCfile{zero-product.tex} 已含 \GCmd{\chapter}。如果你在引用前又写一遍章标题，正文会从第二章开始。换成自己编写的章文件时，每章只保留一个章标题。
+\GuideSection{按教材层级组织正文}
+下面是一份章文件的开头。普通章节也可以直接写 \GCmd{\section} 和 \GCmd{\subsection}，让 LaTeX 自动编号。\GGap
+\begin{CodeExample}
+\chapter{函数极限}
+\sourceoverview{内容概要与重难点提示}
+先识别极限类型，再选择计算方法。
+\sourcechapter{考核知识要点讲解}
+\sourcelevelone{一、极限的概念与性质}
+\sourceleveltwo{（一）函数的极限}
+\sourcelevelthree{1. 左极限与右极限}
+\end{CodeExample}
+\GGap
+\GCmd{\sourceoverview} 和 \GCmd{\sourcechapter} 写入节级目录。带底色的 \GCmd{\sourcelevelone} 写入下一级目录。其余两层只在正文显示，以上标题里的中文序号均由作者填写。
+\GNote{标题含公式时，可给 \GCmd{\sourcelevelone} 加方括号填写书签文字，如 \MCfile{\string\sourcelevelone[零乘积]\textbraceleft 一、矩阵的零乘积\textbraceright}。}
+
+\GuideTitle{cover}{BOOK COVERS}{选择与定制封面}
+书籍模式按完整书名选择 TikZ 主图与英文题名。两种版本共用同一张封面。\GGap
+\noindent\GCover{考研数学}{三科合订本}\hfill\GCover{高等数学}{函数极限}\hfill
+\GCover{线性代数}{矩阵的零乘积}\hfill\GCover{概率论}{随机事件}\par
+\GuideSection{让书名匹配主图}
+\begin{GTable}[1.14]{K{32mm}K{53mm}G}
+\GT{书名} & \GT{英文题名} & \GT{主图}\\\midrule
+考研数学 & \MCfile{MATHEMATICS} & 星形线、变换网格与圆弦\\
+高等数学 & \MCfile{CALCULUS} & 星形线、切线与内滚圆\\
+线性代数 & \MCfile{LINEAR ALGEBRA} & 单位正方形与变换后的网格\\
+概率论 & \MCfile{PROBABILITY THEORY} & 随机弦与同心圆\\
+\end{GTable}
+\GGap
+想保留概率论封面时，把“随机事件”放在副标题里。副标题中的 \GCmd{\quad} 会显示为金色竖线。其他书名默认使用网格图，省略英文行。
+\GuideSection{只改需要的内容}
+\begin{CodeExample}
+\title{概率论}
+\subtitle{随机事件\quad 基础复习}
+% \MathCraftCoverEnglish{PROBABILITY}  % 空花括号可隐藏英文
+% \cover{cover.jpg}                   % 用图片替换主图
+% \logo{logo-blue.png}                % 在右上角显示标志
+\end{CodeExample}
+\GNote{自备图片可放在 \MCfile{template/figure/}。在扉页或封底单独写入 \GCmd{\MathCraftImprint} 可显示共同创作题记。}
+
+\GuideTitle{parts}{COLLECTED VOLUME}{多篇合订与双栏目录}
+三科装订在一起时，每科从第一章开始更方便查找。下面的入口直接写入三个短章节，在没有本机样章的电脑上也可以编译。\par
+\GuideSection{一份可独立编译的合订本}
+\begingroup\renewcommand{\MCcodeskip}{-1pt}
+\begin{CodeExample}
+\documentclass[book,font=auto]{mathcraft}
+\MathCraftOutput{full}
+\title{考研数学}
+\subtitle{高等数学\quad 线性代数\quad 概率论}
+\begin{document}
+\maketitle
+\MathCraftContents
+\MathCraftPart{高等数学}
+\chapter{函数极限}\label{cal:limit}
+讨论函数在一点附近的变化。
+\MathCraftPart{线性代数}
+\chapter{行列式}\label{la:det}
+从二阶行列式开始。
+\MathCraftPart{概率论}
+\chapter{随机事件}\label{pr:event}
+用集合描述事件。
+\end{document}
+\end{CodeExample}
+\endgroup
+\GuideSection{目录如何填满两栏}
+\GCmd{\MathCraftContents} 已包含前置页、目录和正文切换。它替代 \GCmd{\mainmatter}。左栏排满后才进入右栏，所以短目录只占左侧很正常。首次生成目录或调整章节后，连续编译两遍，若引用仍提示更新就再编译一次。
+\GuideSection{篇内独立编号}
+\GCmd{\MathCraftPart} 将章计数归零，下一章从第一章开始，例题和定理随章编号。若希望跨篇连续编号，用普通的 \GCmd{\part}。同号章节的链接由模板区分，手写的 \GCmd{\label} 仍应全书唯一。
+\GNote{合并自己的样章时，将各篇的章标题和正文一起替换为 \GCmd{\input} 引用。若章文件已经写过章标题，就保留文件内的那一个。}
+
+\GuideTitle{topic}{HANDOUT MODE}{一对一专题讲义}
+\begingroup\GCompact
+从核心问题开始，再引用定理和例题。讲义模式会在标题下直接进入正文。\par
+\GuideSection{讲义入口}
+\begin{CodeExample}
+\documentclass[handout,font=auto]{mathcraft}
+\MathCraftOutput{full}
+\title{矩阵的秩与线性方程组}
+\begin{document}
+\maketitle
+\begin{topic}[question={已知 $AB=O$，如何用 $A$ 的秩限制 $B$ 的秩？}]
+  {矩阵的零乘积}
+  \input{content/zero-product}
+\end{topic}
+\end{document}
+\end{CodeExample}
+\GuideSection{专题题头}
+\begin{Preview}
+\GTopicDemo
+\end{Preview}
+\GGap
+\MCfile{question} 可省略。只讲一段内容时，也可以去掉 \MCfile{topic} 外框，直接引用正文。
+\GuideSection{接着讲第二个专题}
+在上一专题后加入下面一段。新专题的节号从“一、”开始，例题、公式、定理均接续编号。\GGap
+\begin{CodeExample}
+\begin{topic}{矩阵消去律}
+  \section{核心知识}
+  若 $A$ 列满秩，则由 $A(B-C)=O$ 可得 $B=C$。
+\end{topic}
+\end{CodeExample}
+\GWarn{专题不能嵌套。文件自带 \MCfile{topic} 时直接引用。标题含复杂公式时，可用 \GCmd{\texorpdfstring} 另写纯文字书签。}
+\endgroup
+
+\GuideTitle{practice}{PRACTICE MODE}{错题复练与专项训练}
+要让学生独立重做课堂例题，可以只取题目文件，再加一道变式检验是否真正掌握。下面的入口直接使用随附的两道矩阵题。\par
+\GuideSection{从课堂原题到一道变式}
+\begingroup\GCompact
+\begin{CodeExample}
+\documentclass[practice,font=auto]{mathcraft}
+\MathCraftOutput{blank}
+\title{矩阵的零乘积专项训练}
+\begin{document}
+\maketitle
+\section{错题复练}
+\input{content/zero-product-questions}
+\section{变式训练}
+\begin{answerblock}
+  \begin{exercise}
+    已知 $A$ 为列满秩矩阵，$AB=O$，证明 $B=O$。
+  \end{exercise}
+  \begin{solution}[proof]
+    把 $B$ 按列拆开。每一列都是 $Ax=0$ 的解。
+    因 $A$ 列满秩，方程只有零解，所以 $B=O$。
+  \end{solution}
+\end{answerblock}
+\end{document}
+\end{CodeExample}
+\endgroup
+\GuideSection{检查题号与答案}
+原题显示为第 1、2 题，变式接着排第 3 题。习题模式中 \MCfile{example}、\MCfile{exercise} 和 \MCfile{problem} 共用一套题号。换节或换文件都不会重新编号。把 \MCfile{blank} 改成 \MCfile{full} 后，每道题后紧跟解析。
+\GuideSection{接入自己的选题结果}
+从题库导出完整的 \MCfile{answerblock}，每题写全条件，去掉手写题号、封面、导言区和文档起止命令。按授课顺序引用导出的文件。模板按文件内的顺序排题，筛选知识点与难度的工作在导出前完成。
+\GWarn{练习时请引用仅含题目的文件。习题模式会跳过导图和方法总结，普通正文、定理和手写在题干旁的答案仍可能出现。}
+
+\GuideTitle{theory}{ENVIRONMENTS}{定义与定理}
+在\GPage{start}的书籍示例中，把以下代码放在 \MCfile{\string\chapter\textbraceleft 函数极限\textbraceright} 之后。方括号里写名称，正文中直接输入文字和公式，编号由模板生成。\par
+\GuideSection{示例源码}
+\begin{CodeExample}
+\begin{definition}[无穷小]
+  若 $\lim_{x\to a} f(x)=0$，则称 $f(x)$ 是 $x\to a$ 时的无穷小。
+\end{definition}
+
+\begin{theorem}[无穷小与有界函数的乘积]
+  若 $x\to a$ 时 $f(x)$ 是无穷小，且 $g(x)$ 在 $a$ 的某个去心邻域内有界，则
+  \[
+    \lim_{x\to a} f(x)g(x)=0.
+  \]
+\end{theorem}
+\end{CodeExample}
+\GuideSection{排版效果}
+\setcounter{chapter}{1}
+\begin{Preview}
+  \GuideRender
+\end{Preview}
+\vspace{5mm}
+\begin{Tip}
+定义和定理分别计数，所以第一章中的第一个定义和第一个定理都从 1.1 开始。若不需要名称，可省略方括号及其中的文字。
+\end{Tip}
+
+\GuideSection{从定理到例题}
+取 $f(x)=x$，$g(x)=\sin\frac{1}{x}$。当 $x\to 0$ 时，虽然 $g(x)$ 没有极限，但它始终有界。将这两个函数相乘，就得到\GPage{editions}选择题中的正确选项。
+
+\GuideTitle{notes}{NOTES AND SUMMARIES}{方法总结与评注}
+把通用方法放在题前，关键推理与易错点放进解答，便于课堂讲解与独立训练。\par
+\GuideSection{把通用方法放在例题之前}
+\begin{CodeExample}
+\begin{methodsummary}
+  先找趋于零的因子，再检查另一个因子在去心邻域内是否有界。
+\end{methodsummary}
+\sourcenote{有界函数在该点附近可以振荡，不必有极限。}
+\end{CodeExample}
+\GGap
+\GSample
+\GuideSection{哪些内容会给学生看到}
+下表适用于解答外的内容。写在 \MCfile{solution} 内的评注和思路随解答一起隐藏。\GGap
+\begin{GTable}[1.15]{K{47mm}GGG}
+\GT{环境或命令} & \GT{书籍与讲义} & \GT{习题学生版} & \GT{习题解析版}\\\midrule
+\MCfile{methodsummary} & 两版显示 & 隐藏 & 隐藏\\
+\GCmd{\sourcenote} & 两版显示 & 显示 & 显示\\
+\GCmd{\sourceguide} & 两版显示 & 隐藏 & 显示\\
+\GCmd{\sourceremark} & 两版显示 & 隐藏 & 显示\\
+\GCmd{\sourceanalysis} & 仅解析版 & 隐藏 & 显示\\
+\end{GTable}
+\GuideSection{安排长短不同的说明}
+\GCmd{\sourceguide}、\GCmd{\sourceanalysis} 和 \GCmd{\sourceremark} 分别显示“解题思路”“分析”和“评注”。短框默认保持完整。长总结可用 \MCcode{\begin{methodsummary}[breakable]}，外面不套 \MCfile{sourcekeep}。
+\GNote{若暂停展示全书的方法总结，在导言区写 \MCcode{\MathCraftSetup{method-summary=false}}。普通注释框不受这个开关影响。}
+
+\GuideTitle{map}{CHAPTER MAP}{绘制知识结构网络图}
+按主干、分支、条目、细节逐层写。节点归入前面最近的上一级，缩进只为方便阅读。\par
+\GuideSection{把导图放在章标题之后}
+\begingroup\GCompact
+\begin{CodeExample}
+\begin{ChapterMap}[main-width=22mm,branch-width=26mm]
+  \MapMain{函数极限}
+    \MapBranch{判断存在}
+      \MapItem{单侧极限}
+        \MapDetail{分别计算左极限和右极限。}
+        \MapDetail{两个极限都存在且相等。}
+    \MapBranch{计算方法}
+      \MapItem[formula={\lim_{x\to 0}\frac{\sin x}{x}=1}]{重要极限}
+      \MapItem{无穷小与有界函数的乘积仍是无穷小。}
+\end{ChapterMap}
+\end{CodeExample}
+\endgroup
+\GuideSection{排版效果}
+\GMapDemo
+\GuideSection{增删分支}
+没有第四层时，条目可占满右侧空间。加入细节后，第三层适合写短标题。换分支用 \GCmd{\MapBranch}，换主干用 \GCmd{\MapMain}。
+\GNote{导图结束后自动换页，此处只演示图形。习题模式跳过导图。其他模式可在导言区用以下设置隐藏导图。\par\smallskip  \MCcode{\MathCraftSetup{mindmap=false}}。}
+
+\GuideTitle{mapkeys}{MAP SETTINGS}{调整导图布局}
+先让节点文字能完整显示，再处理疏密。用 \GCmd{\ChapterMapSetup} 调整整份讲义，在某一幅 \MCfile{ChapterMap} 的方括号中可以单独覆盖这些设置。\par
+\GuideSection{为右侧的长条目腾出空间}
+\begin{CodeExample}
+\ChapterMapSetup{main-width=23mm, branch-width=26mm, level-gap=5mm,
+  row-gap=4mm, max-row-gap=6mm, group-gap=7mm}
+\end{CodeExample}
+\GuideSection{导图参数与默认值}
+\begin{GTable}[1.12]{K{37mm}K{35mm}G}
+\GT{参数} & \GT{默认值} & \GT{调整对象}\\\midrule
+\MCfile{main-width} & 28.5\,mm & 主干宽度\\
+\MCfile{branch-width} & 30\,mm & 第二层分支宽度\\
+\MCfile{topic-width} & 23.5\,mm & 存在第四层时的第三层宽度\\
+\MCfile{level-gap} & 6.2\,mm & 相邻层之间的水平间隔\\
+\MCfile{row-gap} & 3.15\,mm & 节点之间的起始间隔\\
+\MCfile{max-row-gap} & 4.5\,mm & 展开行距时的上限\\
+\MCfile{group-gap} & 5.5\,mm & 主干组之间的间隔\\
+\MCfile{min-height} & 9\,mm & 普通节点的最小高度\\
+\MCfile{padding} & 2\,mm & 框内边距\\
+\MCfile{heading} & 知识结构网络图 & 导图页标题\\
+\MCfile{main-size} & 11.3 & 主干字号，单位为磅\\
+\MCfile{text-size} & 10 & 分支和条目字号\\
+\MCfile{detail-size} & 9.5 & 细节字号\\
+\end{GTable}
+\GuideSection{单独调整一个节点}
+四种节点都能使用 \MCfile{title}、\MCfile{tag}、\MCfile{formula}、\MCfile{size}、\MCfile{min-height} 和 \MCfile{padding}。字号只填数字，长度带单位。公式参数直接写数学内容，省去美元符号。\GGap
+\begin{CodeExample}
+\MapItem[tag={先判断},size=10,formula={r(A)+r(B)\le n}]
+  {当 $AB=O$ 时，先确认公共维数 $n$。}
+\end{CodeExample}
+\GWarn{过高时先移到新页，必要时拆成两幅图。过宽时减小前几列的宽度或层间距。}
+
+\GuideTitle{question}{QUESTION BLOCKS}{题干、解答与证明}
+一道题保存成一个 \MCfile{answerblock}。题干和解答放在同一组里，模板就能在学生版中一起测量题目高度和作答区，解析版则让较长的推导自然分页。\par
+\GuideSection{从一道证明题开始}
+\begingroup\GCompact
+\begin{CodeExample}
+\begin{answerblock}
+  \begin{sourcekeep}
+    \begin{example}
+      设 $A$ 为 $m\times n$ 矩阵且 $r(A)=n$。若 $AB=AC$，
+      其中 $B,C$ 均为 $n\times s$ 矩阵，证明 $B=C$。
+    \end{example}
+  \end{sourcekeep}
+  \begin{solution}[proof]
+    由 $A(B-C)=O$ 知，$B-C$ 的每一列都是 $Ax=0$ 的解。
+    由于 $A$ 列满秩，齐次方程只有零解，故 $B-C=O$。
+    \sourceremark{消去左因子用的是列满秩条件。}
+  \end{solution}
+\end{answerblock}
+\end{CodeExample}
+\endgroup
+\GuideSection{解析版效果}
+\setcounter{exam}{0}
+\renewcommand{\theHexam}{guide.question.\arabic{exam}}
+\GSample
+\GuideSection{四层结构各管什么}
+\begin{GTable}[1.16]{K{34mm}G}
+\GT{环境} & \GT{用途}\\\midrule
+\GRow{answerblock}{将一道题和它的解答配对，每题使用一个。}
+\GRow{sourcekeep}{可选。让短题干、图形或选项尽量同页。}
+\GRow{example}{生成例题号。题干应写全条件，单独抽取时也能使用。}
+\GRow{solution}{填写解答。这里的 \MCfile{[proof]} 选择学生版的证明题留白。}
+\end{GTable}
+\GWarn{单独使用 \MCfile{proof} 环境会直接排出证明。希望学生独立作答时，把证明写进 \MCfile{solution}。}
+
+\GuideTitle{editions}{EDITIONS}{同一道题，两种版本}
+用 \MCcode{sourcekeep} 把题干和选项排在一起，用 \MCfile{\string\item*} 标出正确选项。把分析写入 \MCcode{solution}，学生版就会隐藏答案和分析，留出作答区。\par
+\GuideSection{示例源码}
+\begingroup
+\renewcommand{\MCcodeskip}{-2pt}
+\begin{CodeExample}
+\begin{answerblock}
+  \begin{sourcekeep}
+    \begin{example}
+      当 $x\to 0$ 时，无穷小量为
+      \begin{choices}[columns=2]
+        \item  $\sin\dfrac{1}{x}$
+        \item* $x\sin\dfrac{1}{x}$
+        \item  $\dfrac{\sin x}{x}$
+        \item  $1+\cos x$
+      \end{choices}
+    \end{example}
+  \end{sourcekeep}
+  \begin{solution}[choice]
+    \sourceanalysis{因 $|\sin\frac{1}{x}|\le 1$，故
+      $x\sin\frac{1}{x}\to 0$。}
+  \end{solution}
+\end{answerblock}
+\end{CodeExample}
+\endgroup
+\GuideSection{排版效果}
+\noindent\GuideEdition{blank}{学生版}\hfill\GuideEdition{full}{解析版}\par
+
+\GuideTitle{choices}{MULTIPLE CHOICE}{选择题与答题括号}
+\begingroup\GCompact
+题干末尾直接接 \MCfile{choices}。用 \MCfile{\string\item*} 标记正确选项，括号与选项字母自动生成。\par
+\GuideSection{四个短选项自动分栏}
+\begin{CodeExample}
+\begin{example}
+  若 $A$ 为 $3\times 4$ 矩阵且 $r(A)=3$，则 $Ax=0$ 的解空间维数为
+  \begin{choices}
+    \item $0$  \item* $1$  \item $2$  \item $3$
+  \end{choices}
+\end{example}
+\end{CodeExample}
+\GGap
+\renewcommand{\theHexam}{guide.choices.\arabic{exam}}
+\GSample
+\GuideSection{选项太长时如何调整}
+默认的 \MCfile{choice-columns=0} 让模板根据实际宽度选择列数。四个选项通常尝试四列、两列或一列。如果只需要调整某一道题，就在该题的 \MCfile{choices} 后加选项。\GGap
+\begin{GTable}{K{71mm}G}
+\GT{写法} & \GT{作用}\\\midrule
+\MCcode{\MathCraftSetup{choice-columns=2}} & 在导言区指定默认两列。\\
+\MCcode{\begin{choices}[columns=1]} & 当前题每行排一个选项。\\
+\MCcode{\begin{choices}[columns=2]} & 当前题每行排两个选项。\\
+\MCcode{\begin{choices}[columns=0]} & 当前题恢复自动测宽。\\
+\end{GTable}
+\GuideSection{两问共用一组选项}
+每问后放一组能隐藏答案的括号，共用选项加 \MCfile{handout-answer=option}，避免重复生成括号。这种写法直接在题干里指定答案字母，改变选项顺序时要同步更新。\GGap
+\begin{CodeExample}
+数 $2$ 的符号是\HandoutChoiceAnswer{A}\par
+数 $-3$ 的符号是\HandoutChoiceAnswer{B}
+\begin{choices}[handout-answer=option]
+  \item 正号 \item 负号
+\end{choices}
+\end{CodeExample}
+\endgroup
+
+\GuideTitle{subparts}{FORMULAS}{并排小题与长公式}
+\begingroup\GCompact
+\MCfile{sourceparts} 建立两列。\GCmd{\sourcepartrow} 的四个参数依次是左题编号、左题公式、右题编号和右题公式。公式内省略美元符号。\par
+\GuideSection{将四道小题排成两行}
+\begin{CodeExample}
+\begin{sourceparts}
+  \sourcepartrow{I}{\lim_{x\to0}\frac{\sin x}{x}}
+    {II}{\lim_{x\to0}\frac{1-\cos x}{x^2}}
+  \sourcepartrow{III}{\lim_{x\to0^+}x\ln x}
+    {IV}{\lim_{x\to+\infty}\frac{2x+1}{x-1}}
+\end{sourceparts}
+\end{CodeExample}
+\GGap
+\GSample
+\GuideSection{把长推导按等号对齐}
+小题在列内不会折行。公式过宽时单独排一行，连续变形用 \MCfile{aligned} 对齐。\GGap
+\begin{CodeExample}
+\[\begin{aligned}
+    \lim_{x\to0}\frac{1-\cos x}{x^2}
+      &= \lim_{x\to0}\frac{2\sin^2\!\left(\frac{x}{2}\right)}{x^2} \\
+      &= \frac{1}{2}.
+\end{aligned}\]
+\end{CodeExample}
+\GGap
+\GSample
+\GNote{趋近条件默认放在 \GCmd{\lim} 正下方。右极限写 \MCcode{x\to 0^+}，左极限写 \MCcode{x\to 0^-}。行内分数用 \GCmd{\frac}，若需放大可改为 \GCmd{\dfrac}。}
+\endgroup
+
+\GuideTitle{space}{ANSWER SPACE}{作答区与留白}
+学生版默认预留 4\,cm。将题干和解答放进同一个 \MCcode{answerblock} 后，模板会按题目档位和当页剩余空间调整留白。解析版直接显示解答。\par
+\GuideSection{选择合适的档位}
+\begin{CommandTable}
+  \GuideSpace{choice}{选择题}{3}{3}{4}
+  \GuideSpace{small}{一步计算}{4}{4}{5}
+  \GuideSpace{medium}{常规计算}{5}{6}{8}
+  \GuideSpace{large}{多步推导}{7}{8}{10}
+  \GuideSpace{proof}{证明题}{8}{8}{10}
+  \GuideSpace{composite}{综合题}{10}{10}{12}
+  \GuideSpace{none}{无需作答}{0}{0}{0}
+\end{CommandTable}
+\smallskip
+{\small\color{GuideMuted}表中长度单位为厘米。目标值表示通常预留的高度。\par}
+\GuideSection{只调整一道题}
+将\GPage{editions}的 \MCcode{[choice]} 换成 \MCcode{[medium]}，就能把目标高度从 3\,cm 增至 6\,cm。\par
+\vspace{3mm}
+\begin{CodeExample}
+\begin{solution}[medium]
+  \sourceanalysis{因 $|\sin\frac{1}{x}|\le 1$，故
+    $x\sin\frac{1}{x}\to 0$。}
+\end{solution}
+\end{CodeExample}
+\GuideSection{修改整份讲义的默认值}
+在导言区加入下面一行，未指定档位或长度的 \MCcode{solution} 就会默认留出 5\,cm。\par
+\vspace{3mm}
+\begin{CodeExample}
+\MathCraftSetup{answer-space=5cm}
+\end{CodeExample}
+\vspace{5mm}
+\begin{Warning}
+若题干下方只剩 4\,cm，低于 \MCcode{medium} 的最小值 5\,cm，模板会把整道题移到下一页。因此，上一页的页末可能会有一段空白。
+\end{Warning}
+
+\GuideTitle{pages}{PAGE BREAKS}{分页与整题移动}
+页末看起来还能放下题干，整题却换了页，通常要检查两处。学生版还要放下最低作答空间，解析版则可能有需要保持完整的题干、选项或分析框。\par
+\GuideSection{同一道题在三种页末空间下的安排}
+以 \MCfile{medium} 档为例。先减去题干和预留的后续内容，再看实际可用高度。\GGap
+\begin{Preview}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small,inner sep=0pt]
+  \foreach \y/\amount/\name/\msg in {34/7/充足/先留 6\,cm,18/5.5/偏紧/可留 5.5\,cm,2/4/不足/整题换页}{
+    \node[anchor=west,text=MCInk] at (1,\y) {\name};
+    \fill[GuideCode,rounded corners=1mm] (19,\y-4) rectangle ++(88,8);
+    \ifnum\y=2 \fill[MCGold!65,rounded corners=1mm] (19,\y-4) rectangle ++({11*\amount},8);
+    \else \fill[MCSea!27,rounded corners=1mm] (19,\y-4) rectangle ++({11*\amount},8);\fi
+    \node[anchor=west,text=MCInk] at (22,\y) {余 \amount\,cm};
+    \node[anchor=west,text=MCInk] at (112,\y) {\msg};
+  }
+  \foreach \pos/\labeltext in {74/最低 5,85/目标 6,107/上限 8}{
+    \draw[GuideMuted,densely dashed,line width=.45pt] (\pos,-3)--(\pos,40);
+    \node[text=GuideMuted,anchor=south,font=\scriptsize] at (\pos,42) {\labeltext};
+  }
+\end{tikzpicture}
+\end{Preview}
+\GCaption{单位为厘米。下一题排不下时，同页的作答区还可能在各自上限内分配余量。}
+\GuideSection{先判断是哪一类留白}
+\GSub{学生版有一大片空白}
+检查 \MCfile{solution} 的档位和题干高度。若一道短选择题误用 \MCfile{composite}，先改成 \MCfile{choice}。直接填 \MCfile{[7cm]} 也会自适应，其最小、目标、最大值分别为 6、7、9\,cm。
+\GSub{解析版的短框移到下一页}
+保留包住题干与选项的 \MCfile{sourcekeep}，让长解答留在外面。方法总结可以允许分页，定义、定理或长注释则可拆成较短的知识点和后续说明。
+\GuideSection{需要保留题后的短内容时}
+例如下一段方法总结约高 20\,mm，可在学生版为它预留位置。下列两种可选参数作用不同。\GGap
+\begin{GTable}{K{71mm}G}
+\GT{写法} & \GT{用途}\\\midrule
+\MCcode{\begin{answerblock}[20mm]} & 计算题后还要容纳的内容高度。\\
+\MCcode{\begin{solution}[medium]} & 选择本题作答区的高度范围。\\
+\end{GTable}
+\GWarn{若整页都放不下题干与最小作答区，应先拆分多问或移出大图。}
+
+\GuideTitle{figures}{FIGURES AND REFERENCES}{数学图形与交叉引用}
+把图形放在正文旁边，后续修改坐标、标注或颜色时就能直接编译。下面的抛物线和切线由 TikZ 绘制，切点为 $(1,1)$。\par
+\GuideSection{把图形写成可编辑的代码}
+\begingroup\GCompact
+\begin{CodeExample}
+\begin{center}
+\begin{tikzpicture}[x=16mm,y=10mm]
+  \draw[->] (-1.8,0)--(2,0) node[right] {$x$};
+  \draw[->] (0,-.5)--(0,3.3) node[above] {$y$};
+  \draw[teal,thick,domain=-1.7:1.7,samples=61]
+    plot (\x,{\x*\x}) node[right] {$y=x^2$};
+  \draw[orange,thick] (.3,-.4)--(1.8,2.6);
+  \draw[dashed,gray] (0,1)-|(1,0);
+  \fill (1,1) circle (1.3pt) node[below right] {$(1,1)$};
+\end{tikzpicture}
+\end{center}
+\end{CodeExample}
+\endgroup
+\GGap
+\GSample
+\GuideSection{让公式编号跟随章节}
+把标签放在编号环境中，用 \GCmd{\eqref} 引用。调整公式顺序后再编译一遍，避免手写编号与正文不一致。\GGap
+\begin{CodeExample}
+\begin{equation}\label{cal:tangent}
+  y-1=2(x-1).
+\end{equation}
+由式~\eqref{cal:tangent} 可知，切线的斜率为 $2$。
+\end{CodeExample}
+\GNote{图形较多时，可将绘图代码单独保存在 \MCfile{content/figure/}，用 \GCmd{\input} 引入。若图形给出了解题提示，应将它放在 \MCfile{solution} 内，避免出现在学生版。}
+
+\GuideTitle{setup}{GLOBAL SETTINGS}{全局参数速查}
+在 \GCmd{\documentclass} 之后、\MCcode{\begin{document}} 之前使用 \GCmd{\MathCraftSetup}。只需填写要改的项。多次设置同一个参数时，最后一次生效。\par
+\GuideSection{一份适合课堂书写的设置}
+这份设置会放大正文、增加行距并隐藏导图。单独指定的作答档位仍然生效。\GGap
+\begin{CodeExample}
+\MathCraftSetup{
+  body-size=11pt, line-spread=1.35,
+  answer-space=5cm, mindmap=false
+}
+\end{CodeExample}
+\GuideSection{全部十二项设置}
+\begin{GTable}[1.16]{K{43mm}K{26mm}G}
+\GT{参数} & \GT{默认值} & \GT{控制范围}\\\midrule
+\MCfile{body-size} & 10.5pt & 正文基本字号\\
+\MCfile{chapter-size} & 18pt & 章标题及短文档首页标题\\
+\MCfile{topic-size} & 15pt & 书籍题型标题、短文档节标题\\
+\MCfile{example-size} & 11pt & 例题编号或练习题号\\
+\MCfile{note-size} & 10pt & 注和评注的文字\\
+\MCfile{line-spread} & 1.28 & 行距倍数，填写正数\\
+\MCfile{answer-space} & 4cm & 未指定档位或长度的作答区\\
+\MCfile{choice-columns} & 0 & 选择题列数，0 表示自动\\
+\MCfile{mindmap} & true & 章节导图\\
+\MCfile{method-summary} & true & 方法总结框\\
+\MCfile{header} & true & 常规正文页的页眉和横线\\
+\MCfile{edition-mark} & true & 页脚的学生版或解析版标记\\
+\end{GTable}
+\GuideSection{设置没有生效时}
+字号写正长度，如 \MCfile{11pt}。作答区可以用 \MCfile{0cm}，列数用非负整数，开关只写 \MCfile{true} 或 \MCfile{false}。题目内的列数和作答档位会覆盖全局设置。习题模式固定跳过导图与方法总结。
+\GNote{章首页和短文档首页会省去重复的页眉。关闭 \MCfile{edition-mark} 只去掉页脚标记，答案是否显示仍由 \GCmd{\MathCraftOutput} 决定。}
+
+\GuideTitle{fonts}{FONTS AND PORTABILITY}{字体与换机}
+在新电脑上先编译随附的矩阵示例，确认模板能找到中文与数学字体，再迁移自己的课堂内容。不同字体的字宽和行高会影响换行、目录与总页数。\par
+\GuideSection{三种字体方案}
+\begin{GTable}{K{36mm}K{53mm}G}
+\GT{文档类选项} & \GT{中文字体} & \GT{数学字体}\\\midrule
+\MCfile{font=auto} & 优先方正，缺少时选 Fandol & 优先 MathTime Pro 2 Lite，缺少时选 NewTX。\\
+\MCfile{font=classic} & 要求方正三款齐全 & 要求 MathTime Pro 2 Lite 可用。\\
+\MCfile{font=portable} & 使用 Fandol & 使用 NewTX。\\
+\end{GTable}
+\GGap
+\MCfile{auto} 分别检查中文与数学字体。需要回退到 NewTX 时，若系统也缺少 NewTX，模板会再尝试 Computer Modern。方正三款指方正书宋、方正黑体、方正楷体的 GBK 版本。字体文件不随仓库分发。
+\GuideSection{在日志里核实实际字体}
+\begin{CodeExample}
+\documentclass[book,font=portable]{mathcraft}
+\end{CodeExample}
+\GGap
+上面一行替换原文档类声明。编译后在日志中搜索 \MCfile{MATHCRAFT-FONT}，其中 \MCfile{CJK} 表示中文方案，\MCfile{math} 表示数学方案。若需要复现原电脑的分页，请比较两台电脑的实际字体和 TeX 版本。
+\GuideSection{迁移时带上哪些文件}
+\GSub{只需模板和公开样例}
+复制整个项目或重新获取仓库。确认根目录有文档类、主文件和三个子目录。手册与讲义分别编译。若要使用双版命令，按\GPage{export}重新设置。
+\GSub{还要本机三科样章和私人资料}
+另行复制 \MCfile{content/} 中的三份正文和 \MCfile{content/mindmaps/} 中的同名导图，并带上 \MCfile{content/local/} 和使用的插图。三份正文的文件名如下。\par\smallskip
+{\MCsize{10}{13}\raggedright
+\MCfile{calculus-chapter01.tex}\quad\MCfile{linear-algebra-chapter01.tex}\quad
+\MCfile{probability-chapter01.tex}\par}
+\GWarn{不要把 \MCfile{font=...} 与旧稿的 \MCfile{mtpro2}、\MCfile{cm}、\MCfile{newtx} 或 \MCfile{math=...} 混用。若字体不齐，先用 \MCfile{portable} 验证，再按需恢复原字体。}
+
+\GuideTitle{export}{TEXSTUDIO}{在 TeXstudio 导出两版}
+日常用 F6 核对当前版本。需要同时留存学生版和解析版时，把定稿放进 \MCfile{MathCraft.tex}，保存所有子文件，再运行双版导出。\par
+\GuideSection{第一次配置用户命令}
+在“选项 → 设置 TeXstudio → 构建 → 用户命令”中新增一项。本项目使用以下标识和显示名称。名称栏按最后一行填写。\GGap
+\begin{GTable}[1.12]{K{44mm}G}
+标识 & \MCfile{mathcraftboth}\\
+显示名称 & MathCraft 双版导出\\
+合并填写 & \MCfile{mathcraftboth:MathCraft 双版导出}\\
+\end{GTable}
+\GGap
+在项目的 \MCfile{README.md} 中找到“在 TeXstudio 一键导出两版”，复制那一整行到命令栏。下方分行展示，便于检查每一次编译的入口。\GGap
+\begingroup\GCompact
+\begin{CodeExample}
+xelatex -interaction=nonstopmode -halt-on-error
+  -output-directory=output template/MathCraft-blank.tex |
+xelatex -interaction=nonstopmode -halt-on-error
+  -output-directory=output template/MathCraft-blank.tex |
+xelatex -interaction=nonstopmode -halt-on-error
+  -output-directory=output template/MathCraft-full.tex |
+xelatex -interaction=nonstopmode -halt-on-error
+  -output-directory=output template/MathCraft-full.tex
+\end{CodeExample}
+\endgroup
+\GCaption{实际填写时合为一行，换行处保留一个空格。三个竖线供 TeXstudio 串联命令。}
+\GuideSection{以后每次发放}
+打开并选中根目录的 \MCfile{MathCraft.tex}，确认 \MCfile{output/} 存在。选择“工具 → 用户 → MathCraft 双版导出”，等待两版各完成两遍 XeLaTeX。两份入口各自指定版本，无需手动切换预览开关。\GGap
+\begin{GTable}{K{78mm}G}
+\GT{操作与文件} & \GT{检查要点}\\\midrule
+\GRow{MathCraft.pdf}{F6 预览。文件名不随所选版本改变。}
+\GRow{output/MathCraft-blank.pdf}{发给学生。检查括号、答案和作答区。}
+\GRow{output/MathCraft-full.pdf}{教师留用。确认解析紧跟各题。}
+\end{GTable}
+\GWarn{两个导出入口都固定读取 \MCfile{MathCraft.tex}。在其他示例文件里按 F6 只更新该示例的 PDF。发放前核对两份文件的修改时间，避免误用旧版。}
+
+\GuideTitle{check}{QUALITY CHECK}{发放前检查}
+先看学生版，再用解析版核对题号。两版页数可以不同，但题干、选项顺序和题号应一致。碰到不同页码时，优先按题号核对。\par
+\GuideSection{先做一次人工抽查}
+\begin{GTable}[1.35]{K{38mm}G}
+\GT{位置} & \GT{需要确认的内容}\\\midrule
+第一道选择题 & 学生版括号为空，解析版标记与实际正确项相符。\\
+最后一道题 & 两版都有这道题，解答完整，不缺题尾或末页。\\
+跨页题目 & 题头未孤立，作答区够用，分析框没有遮挡。\\
+公式密集页 & 分数、根号、上下标、极限方向和矩阵维数无误。\\
+导图与图形 & 连线和节点不重叠，坐标、曲线及标注与题意一致。\\
+目录或书签 & 抽查首章、末章及跨篇同号章节的跳转。\\
+\end{GTable}
+\GuideSection{可选的自动检查}
+已安装 Python 3 和 PyMuPDF 时，可以在项目根目录运行下列命令。第一行检查刚编译的讲义预览，第二行对比正式导出的两版。选用与本次编译对应的一行即可。\GGap
+\begin{CodeExample}
+python -B -X utf8 template/MathCraft-check.py
+python -B -X utf8 template/MathCraft-check.py MathCraft
+\end{CodeExample}
+\GGap
+检查时保留 PDF 旁的日志与辅助文件。报告中的页码按 PDF 实际页数计算，包含封面和前置页。\GGap
+\begin{GTable}{K{32mm}G}
+\GT{检查对象} & \GT{报告路径}\\\midrule
+讲义预览 & \MCfile{output/build/MathCraft-preview-check.txt}\\
+正式双版 & \MCfile{output/build/MathCraft-check.txt}\\
+\end{GTable}
+\GuideSection{如何处理待复核项}
+按报告打开对应页面。若发现答案外露，先检查解答是否在 \MCfile{solution} 中。若题号不同，检查两版是否使用相同的输入文件。修正源码后，重新导出并再检查一次。
+\GNote{自动检查只筛查排版和版本差异。解题过程、数值、图形和结论仍需逐题复核。正常编译与双版导出均无需 Python。}
+
+\GuideTitle{errors}{TROUBLESHOOTING}{常见问题}
+先看日志中第一条报错，再检查正在编译的主文件。后续大量错误可能由同一个缺失文件或未闭合的环境引起。\par
+\GuideSection{编译没有生成新文件}
+\GSub{找不到 mathcraft.cls}
+用 TeXstudio 打开根目录的主文件，确认小写的 \MCfile{mathcraft.cls} 与它同目录，\MCfile{template/} 完整。编辑子文件时检查首行的根文件指令，见\GPage{files}。
+\GSub{提示字体不可用或公式缺字}
+确认编译器为 XeLaTeX。将类选项改为 \MCfile{font=portable}，去掉旧数学字体选项，再检查日志中的字体记录。若仍然缺字，核对源字符和所需宏包。
+\GSub{无法写入 PDF}
+先关闭锁定文件的阅读器，再检查输出目录、写入权限和主文件名。若切换模式后旧辅助文件报错，先备份工程，只清理该入口生成的辅助文件，然后重新编译两遍。
+\GuideSection{内容与预期不同}
+\GSub{换电脑后只看到矩阵专题，或提示某一科文件缺失}
+默认入口检测 \MCfile{content/calculus-chapter01.tex}。有它就尝试读三科，无它则使用矩阵专题。要编排自己的讲义，直接采用\GPage{book}或\GPage{topic}的入口即可。
+\GSub{定义不编号、专题报错或目录右栏为空}
+书籍中先进入正文并建立章。专题环境只在 \MCfile{handout} 下可用，且不能嵌套。目录先排满左栏，短目录右侧留白属正常现象。
+\GSub{学生版仍有提示，或解析版选项没有答案}
+把提示放进 \MCfile{solution}。核对正确选项前的 \MCfile{\string\item*}，删掉手写空括号，检查日志里 \MCfile{MATHCRAFT-OUTPUT} 的值，再确认打开的是刚生成的文件。
+\GSub{双版导出后仍是昨天的题目}
+先保存所有文件。确认正在改的题目已被 \MCfile{MathCraft.tex} 引入，再检查用户命令是否执行完四次编译。F6 不更新 \MCfile{output/} 里的发放文件。
+\GWarn{不要将 \MCfile{both} 传给 \GCmd{\MathCraftOutput}。单次预览只接受 \MCfile{blank} 或 \MCfile{full}。同时生成两版请使用\GPage{export}的用户命令。}
+
+\GuideTitle{index}{QUICK REFERENCE}{命令索引}
+点击左栏或页码可跳转到写法与示例。带反斜线的是命令，其他名称按相应页面的环境或选项使用。\par
+\GuideSection{入口与结构}
+\begin{GTable}[1.14]{K{82mm}Gr}
+\GT{名称} & \GT{用途} & \GT{页}\\\midrule
+\GIndex{modes}{\GCmd{\documentclass}、\GCmd{\MathCraftOutput}}{切换模式与版本}
+\GIndex{files}{\GCmd{\input}}{组合知识点与题目}
+\GIndex{book}{\GCmd{\sourceoverview}、\GCmd{\sourcechapter}}{章节标题与目录}
+\GIndex{book}{\GCmd{\sourcelevelone}、\GCmd{\sourceleveltwo} 等}{教材式层级}
+\GIndex{cover}{\GCmd{\title}、\GCmd{\subtitle}、\GCmd{\MathCraftCoverEnglish}}{定制封面}
+\GIndex{parts}{\GCmd{\MathCraftContents}、\GCmd{\MathCraftPart}}{双栏目录与分篇}
+\GIndex{topic}{\MCfile{topic}、\MCfile{question}}{专题和核心问题}
+\GIndex{practice}{\MCfile{example}、\MCfile{exercise}、\MCfile{problem}}{错题与专项练习}
+\end{GTable}
+\GuideSection{正文与版式}
+\begin{GTable}[1.14]{K{82mm}Gr}
+\GT{名称} & \GT{用途} & \GT{页}\\\midrule
+\GIndex{theory}{\MCfile{definition}、\MCfile{theorem}}{定义与定理}
+\GIndex{notes}{\MCfile{methodsummary}、\GCmd{\sourceremark}}{方法总结与评注}
+\GIndex{map}{\MCfile{ChapterMap}、\GCmd{\MapMain}、\GCmd{\MapItem}}{导图与层级}
+\GIndex{mapkeys}{\GCmd{\ChapterMapSetup}}{导图参数}
+\GIndex{question}{\MCfile{answerblock}、\MCfile{sourcekeep}、\MCfile{solution}}{组织一道题}
+\GIndex{editions}{\GCmd{\sourceanalysis}、\MCfile{\string\item*}}{学生版与解析版对照}
+\GIndex{choices}{\MCfile{choices}、\GCmd{\HandoutChoiceAnswer}}{分栏与答题括号}
+\GIndex{subparts}{\MCfile{sourceparts}、\GCmd{\sourcepartrow}}{并排小题}
+\GIndex{space}{\MCfile{choice}、\MCfile{medium}、\MCfile{proof} 等}{七档作答区}
+\GIndex{figures}{\MCfile{tikzpicture}、\GCmd{\label}、\GCmd{\eqref}}{绘图与公式引用}
+\GIndex{setup}{\GCmd{\MathCraftSetup}}{全局设置}
+\GIndex{fonts}{\MCfile{font=auto}、\MCfile{classic}、\MCfile{portable}}{字体与换机}
+\end{GTable}
+\vfill
+{\color{GuideLine}\hrule height .45pt}\vspace{3mm}
+{\MCsize{9.5}{13}\color{GuideMuted}知序 · MathCraft 基于 ElegantBook 排版，选择题使用 exam-zh 组件。\par
+许可文件位于 \MCfile{template/elegantbook/} 和 \MCfile{template/exam-zh/}，文件名为 \MCfile{LICENSE.txt}。\par}
+\end{document}
