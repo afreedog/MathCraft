@@ -14,7 +14,7 @@
 \forcsvlist{\MC@examfile}{choices,circlednumber,counter}
 \newcommand*\MC@module[1]{%
   \declare@file@substitution{MathCraft-#1.sty}{template/MathCraft-#1.sty}}
-\forcsvlist{\MC@module}{config,cover,fonts,layout,methodsummary,mindmap,modes,pages,space,topic,editions}
+\forcsvlist{\MC@module}{config,cover,fonts,layout,methodsummary,mindmap,mistake,modes,pages,space,topic,editions}
 
 % 只截取 MathCraft 自己的模式选项。旧文档省略模式时仍使用原书籍版式。
 \newcommand*\MC@selectmode[1]{%
@@ -103,6 +103,7 @@
 \ifdefstring{\MathCraftMode}{handout}{\MathCraftHandouttrue}{}
 \ifdefstring{\MathCraftMode}{practice}{\MathCraftPracticetrue}{}
 \RequirePackage{MathCraft-layout}
+\RequirePackage{MathCraft-mistake}
 \graphicspath{{./template/figure/}{./content/}{./content/figure/}}
 
 % 每章只列一次路径（省略 .tex）。缺少题目文件时由 \input 报出路径，不回退到整章。

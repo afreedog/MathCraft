@@ -65,7 +65,8 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
   answer-space=4cm, choice-columns=0,
   mindmap=true, method-summary=true,
   header=true, edition-mark=true,
-  student-info=false, student-name={}, collection-period={}
+  student-info=false, student-name={}, collection-period={},
+  mistake-source=true, mistake-knowledge=true, mistake-error=true
 }
 ~~~
 
@@ -214,6 +215,28 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 - 只导出正文片段，省去文档类、封面和手写题号。可用 `\section{选择题}` 等标题分组。每题写全条件，便于单独抽取。
 - 学生版留出作答区，解析版在题后显示解答。习题模式两版都跳过 `ChapterMap` 和 `methodsummary`，学生版另隐藏 `\sourceguide` 和 `\sourceremark`。普通正文会照常排出，请将答案和提示放进 `solution`。
 
+### 在错题题号后显示出处、知识点和原错因
+
+在题库导出的题单中，每道错题用 `mistake` 替换最外层的 `answerblock`，内部保留题干和 `solution`。下面是一道示例题，出处和原题号为演示数据。
+
+~~~latex
+\begin{mistake}[
+  source={高数基础讲义}, source-number={例 1.12},
+  knowledge={泰勒公式}, error={等价替换不当}
+]
+  \begin{exercise}
+    求极限 $\displaystyle\lim_{x\to0}\frac{x-\sin x}{x^3}$。
+  \end{exercise}
+  \begin{solution}[medium]
+    由泰勒公式，$x-\sin x=x^3/6+o(x^3)$，故所求极限为 $1/6$。
+  \end{solution}
+\end{mistake}
+~~~
+
+`practice` 模式的学生版和解析版均在题号后显示题头，题干另起一行。字段由题库提供或手工填写，均可省略。出处按资料名 `source`、原章节 `source-chapter`、原题号 `source-number`、页码 `source-page` 的顺序拼接。页码只填数字。多项知识点可写为 `knowledge={等价无穷小、泰勒公式}`。
+
+在 `MathCraft.tex` 第 03 区用 `mistake-source`、`mistake-knowledge`、`mistake-error` 分别控制三项。默认显示已填写的内容。例如，`\MathCraftSetup{mistake-error=false}` 会在两版中隐藏原错因。空项及多余分隔线自动省略，长题头可以换行。没有可见字段时按普通习题排版。错题与普通题共用编号和作答区规则，在书籍和讲义中只排普通题。
+
 ### 在习题首页显示学生信息栏
 
 信息栏默认关闭。使用 `practice` 模式时，在 `MathCraft.tex` 第 03 区取消学生信息栏那一行的注释，按需填写姓名和收录时间。
@@ -276,6 +299,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 | [template/MathCraft-methodsummary.sty](template/MathCraft-methodsummary.sty) | 方法总结框 |
 | [template/MathCraft-cover.sty](template/MathCraft-cover.sty) | 书籍封面的标题、配色、综合与分科 TikZ 主图及自选图片 |
 | [template/MathCraft-modes.sty](template/MathCraft-modes.sty) | 讲义和习题的首页、层级与连续编号 |
+| [template/MathCraft-mistake.sty](template/MathCraft-mistake.sty) | 错题环境、出处、知识点和原错因 |
 | [template/MathCraft-topic.sty](template/MathCraft-topic.sty) | 讲义专题标题、核心问题、专题内编号与书签 |
 | [template/MathCraft-config.sty](template/MathCraft-config.sty) | 字号、行距、选择题、作答高度、导图和页眉开关 |
 | [template/figure/](template/figure/) | 可选的封面图片与标志，保留旧版素材。正文插图可放在 `content/` 中 |

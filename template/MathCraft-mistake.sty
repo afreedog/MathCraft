@@ -1,0 +1,84 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{MathCraft-mistake}[2026/12/16 Practice question metadata]
+\RequirePackage{MathCraft-space}
+\ExplSyntaxOn
+% 题库按题传入字段。整份题单的显示开关与首页学生信息栏相互独立。
+\keys_define:nn {mathcraft/setup}
+  {
+    mistake-source    .bool_set:N = \l__mc_show_source_bool,
+    mistake-source    .initial:n = true,
+    mistake-knowledge .bool_set:N = \l__mc_show_knowledge_bool,
+    mistake-knowledge .initial:n = true,
+    mistake-error     .bool_set:N = \l__mc_show_error_bool,
+    mistake-error     .initial:n = true
+  }
+\keys_define:nn {mathcraft/mistake}
+  {
+    source         .tl_set:N = \l__mc_source_tl,
+    source-chapter .tl_set:N = \l__mc_source_chapter_tl,
+    source-number  .tl_set:N = \l__mc_source_number_tl,
+    source-page    .tl_set:N = \l__mc_source_page_tl,
+    knowledge      .tl_set:N = \l__mc_knowledge_tl,
+    error          .tl_set:N = \l__mc_error_tl
+  }
+\seq_new:N \l__mc_source_parts_seq
+\seq_new:N \l__mc_mistake_fields_seq
+\cs_new_protected:Npn \__mc_source_part:N #1
+  { \tl_if_blank:VF #1 { \seq_put_right:NV \l__mc_source_parts_seq #1 } }
+\cs_new_protected:Npn \__mc_mistake_fields:
+  {
+    \bool_if:NT \l__mc_show_source_bool
+      {
+        \__mc_source_part:N \l__mc_source_tl
+        \__mc_source_part:N \l__mc_source_chapter_tl
+        \__mc_source_part:N \l__mc_source_number_tl
+        \tl_if_blank:VF \l__mc_source_page_tl
+          { \seq_put_right:Nn \l__mc_source_parts_seq {第\l__mc_source_page_tl 页} }
+        \seq_if_empty:NF \l__mc_source_parts_seq
+          {
+            \seq_put_right:Nn \l__mc_mistake_fields_seq
+              { \textcolor{black!62}{〔\seq_use:Nn \l__mc_source_parts_seq {\,·\,}〕} }
+          }
+      }
+    \bool_if:NT \l__mc_show_knowledge_bool
+      {
+        \tl_if_blank:VF \l__mc_knowledge_tl
+          { \seq_put_right:Nn \l__mc_mistake_fields_seq
+              { \__mc_mistake_label:nn {MethodTitle}{知识点} \l__mc_knowledge_tl } }
+      }
+    \bool_if:NT \l__mc_show_error_bool
+      {
+        \tl_if_blank:VF \l__mc_error_tl
+          { \seq_put_right:Nn \l__mc_mistake_fields_seq
+              { \__mc_mistake_label:nn {orange!65!black}{原错因} \l__mc_error_tl } }
+      }
+  }
+\cs_new_protected:Npn \__mc_mistake_label:nn #1#2
+  { \mbox{\color{#1}\heiti #2}\nobreak\hspace{.65em} }
+% 只在可见字段之间画分隔线。在分隔处换行时省去竖线。
+\cs_new_protected:Npn \MC@mistakeHeading
+  {
+    \seq_if_empty:NF \l__mc_mistake_fields_seq
+      {
+        \group_begin:
+          \normalfont\fontsize{9pt}{11pt}\selectfont\color{black!78}
+          \raggedright\hangindent=1.8em\relax
+          \seq_use:Nn \l__mc_mistake_fields_seq
+            { \discretionary{}{}{\hbox{\hspace{1em}\textcolor{black!28}
+                {\rule[-.18em]{.4pt}{.95em}}\hspace{1em}}} }
+          \par
+        \group_end:
+        \nobreak\noindent
+      }
+  }
+% 错题沿用一题一组的测量、分页和解答逻辑。其他模式复用题目时不显示错题信息。
+\NewDocumentEnvironment{mistake}{O{}}
+  {
+    \keys_set:nn {mathcraft/mistake} {#1}
+    \ifMathCraftPractice \__mc_mistake_fields: \fi
+    \begin{answerblock}
+  }
+  { \end{answerblock} }
+\ExplSyntaxOff
+\endinput

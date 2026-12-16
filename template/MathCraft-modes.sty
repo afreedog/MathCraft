@@ -108,6 +108,7 @@
   \renewenvironment{example}[1][]{%
     \refstepcounter{exam}\par\noindent
     {\HandoutExampleSize\bfseries\color{MethodTitle}\theexam.}\enspace
+    \MC@mistakeHeading
     \ifblank{#1}{}{\textbf{#1}\enspace}\ignorespaces
   }{\par\ignorespacesafterend}
   \renewenvironment{exercise}[1][]{\begin{example}[#1]}{\end{example}}
