@@ -267,12 +267,14 @@
 \endgroup
 
 \GuideTitle{practice}{PRACTICE MODE}{错题复练与专项训练}
-在 \MCfile{practice} 模式下，下面的章节引用会自动读取 \MCfile{content/zero-product-questions.tex} 中的两道矩阵题。接着加一道变式，让学生独立练习。\par
+在 \MCfile{practice} 模式下，首页主标题默认 16pt，副标题为 10.5pt。下面的章节引用会自动读取 \MCfile{content/zero-product-questions.tex} 中的两道矩阵题。示例还开启了默认关闭的学生信息栏。两版首页的姓名和收录时间都可留空，复练日期留给学生手写。首次开启或增删题目后，编译两遍即可更新题数。\par
 \GuideSection{从课堂原题到一道变式}
 \begingroup\GCompact
 \begin{CodeExample}
 \documentclass[practice,font=auto]{mathcraft}
 \MathCraftOutput{blank}
+\MathCraftSetup{student-info=true, student-name={张三},
+                collection-period={2026.11.01\,--\,11.30}}
 \title{矩阵的零乘积专项训练}
 \begin{document}
 \maketitle
@@ -639,11 +641,11 @@
   answer-space=5cm, mindmap=false
 }
 \end{CodeExample}
-\GuideSection{全部十二项设置}
-\begin{GTable}[1.16]{K{43mm}K{26mm}G}
+\GuideSection{参数与默认值}
+\begin{GTable}[1.00]{K{43mm}K{26mm}G}
 \GT{参数} & \GT{默认值} & \GT{控制范围}\\\midrule
 \MCfile{body-size} & 10.5pt & 正文基本字号\\
-\MCfile{chapter-size} & 18pt & 章标题及短文档首页标题\\
+\MCfile{chapter-size} & 18pt / 16pt & 书籍章标题和讲义主标题 18pt，习题主标题 16pt\\
 \MCfile{topic-size} & 15pt & 书籍题型标题、短文档节标题\\
 \MCfile{example-size} & 11pt & 例题编号或练习题号\\
 \MCfile{note-size} & 10pt & 注和评注的文字\\
@@ -654,6 +656,9 @@
 \MCfile{method-summary} & true & 方法总结框\\
 \MCfile{header} & true & 常规正文页的页眉和横线\\
 \MCfile{edition-mark} & true & 页脚的学生版或解析版标记\\
+\MCfile{student-info} & false & 仅在习题首页显示学生信息栏\\
+\MCfile{student-name} & 留空 & 信息栏中的姓名，留空时显示横线\\
+\MCfile{collection-period} & 留空 & 信息栏中的收录时间，留空时显示横线\\
 \end{GTable}
 \GuideSection{设置没有生效时}
 字号写正长度，如 \MCfile{11pt}。作答区可以用 \MCfile{0cm}，列数用非负整数，开关只写 \MCfile{true} 或 \MCfile{false}。题目内的列数和作答档位会覆盖全局设置。习题模式固定跳过导图与方法总结。

@@ -13,6 +13,10 @@
 \newif\ifHandoutEditionMark  \HandoutEditionMarktrue
 \newif\ifHandoutMindmap      \HandoutMindmaptrue
 \newif\ifHandoutMethod       \HandoutMethodtrue
+% 习题首页信息栏。填写姓名或收录时间不会自动开启。
+\newif\ifHandoutStudentInfo  \HandoutStudentInfofalse
+\newcommand*\MC@studentName{}
+\newcommand*\MC@collectionPeriod{}
 % 0 自动分栏。单题可用 [columns=2] 等覆盖。
 \newcommand{\HandoutChoiceColumns}{0}
 \newcommand{\HandoutChoiceWidth}{2.4em}
@@ -87,7 +91,12 @@
     header / false .code:n = \HandoutHeaderfalse,
     edition-mark .choice:,
     edition-mark / true .code:n = \HandoutEditionMarktrue,
-    edition-mark / false .code:n = \HandoutEditionMarkfalse
+    edition-mark / false .code:n = \HandoutEditionMarkfalse,
+    student-info .choice:,
+    student-info / true .code:n = \HandoutStudentInfotrue,
+    student-info / false .code:n = \HandoutStudentInfofalse,
+    student-name .code:n = \def\MC@studentName{#1},
+    collection-period .code:n = \def\MC@collectionPeriod{#1}
   }
 \NewDocumentCommand \MathCraftSetup {m} { \keys_set:nn {mathcraft/setup} {#1} }
 \@onlypreamble\MathCraftSetup

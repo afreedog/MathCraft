@@ -56,7 +56,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 ### 调整字号、行距和留白
 
-在 `\documentclass` 和 `\begin{document}` 之间调用 `\MathCraftSetup`。下面列出默认值，实际只写需要调整的项即可。多次调用时，后写的同名设置生效。
+在 `\documentclass` 和 `\begin{document}` 之间调用 `\MathCraftSetup`。下面列出书籍和讲义模式的默认值。习题模式的 `chapter-size` 默认为 `16pt`，副标题为 `10.5pt`。实际只写需要调整的项即可。多次调用时，后写的同名设置生效。
 
 ~~~latex
 \MathCraftSetup{
@@ -64,11 +64,12 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
   example-size=11pt, note-size=10pt, line-spread=1.28,
   answer-space=4cm, choice-columns=0,
   mindmap=true, method-summary=true,
-  header=true, edition-mark=true
+  header=true, edition-mark=true,
+  student-info=false, student-name={}, collection-period={}
 }
 ~~~
 
-- 字号依次控制正文、章标题、题型标题、例题编号和注释。字号写成带单位的长度，行距倍数只写数字。
+- 字号依次控制正文、章标题（讲义和习题的首页主标题）、题型标题、例题编号和注释。字号写成带单位的长度，行距倍数只写数字。
 - `answer-space` 是未指定档位时的作答高度。题目自带的 `[medium]`、`[proof]` 和 `[7cm]` 等设置优先。`choice-columns=0` 表示自动分栏。
 - `mindmap`、`method-summary`、`header` 和 `edition-mark` 分别控制章节导图、方法总结、页眉和页脚版本标记。可取 `true` 或 `false`。习题模式始终省略导图和方法总结。
 - 例如只想去掉导图并增加普通题的留白，写 `\MathCraftSetup{mindmap=false,answer-space=5cm}`。原有 `\Handout...` 命令仍可使用。
@@ -212,6 +213,20 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 - 导出格式见 [共用题目示例](content/zero-product-questions.tex)。每道题用 `answerblock` 包住题干和 `solution`，题干写在 `example` 中。习题模式也接受 `exercise`、`problem`，三者共用题号。题目按文件顺序直接排版，无需数据库或选题脚本。
 - 只导出正文片段，省去文档类、封面和手写题号。可用 `\section{选择题}` 等标题分组。每题写全条件，便于单独抽取。
 - 学生版留出作答区，解析版在题后显示解答。习题模式两版都跳过 `ChapterMap` 和 `methodsummary`，学生版另隐藏 `\sourceguide` 和 `\sourceremark`。普通正文会照常排出，请将答案和提示放进 `solution`。
+
+### 在习题首页显示学生信息栏
+
+信息栏默认关闭。使用 `practice` 模式时，在 `MathCraft.tex` 第 03 区取消学生信息栏那一行的注释，按需填写姓名和收录时间。
+
+~~~latex
+\MathCraftSetup{
+  student-info=true,
+  student-name={张三},
+  collection-period={2026.11.01\,--\,11.30}
+}
+~~~
+
+学生版和解析版都只在首页标题下显示一行。姓名和收录时间留空时会显示手写横线，题数自动统计，复练日期留空手写。首次开启或增删题目后，预览需运行两遍 XeLaTeX 才能显示最新题数。双版导出已包含这两遍编译。
 
 ### 给讲义添加专题
 
