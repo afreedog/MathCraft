@@ -12,7 +12,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 | 目录 | 用途 |
 | --- | --- |
-| [content/](content/) | 编辑讲义正文。新增专题时，在 [MathCraft.tex](MathCraft.tex) 中按授课顺序写入 `\input{content/文件名}` |
+| [content/](content/) | 保存各章正文和题目。在 [MathCraft.tex](MathCraft.tex) 中按授课顺序写入 `\MathCraftChapter{content/章名}` |
 | [template/](template/) | 调整版式、字号、题记和封面，维护第三方组件及检查脚本 |
 | [output/](output/) | 存放双版导出的 PDF 和辅助文件，可选的检查报告在 `output/build/` |
 
@@ -32,9 +32,27 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | 01 文档模式与输出版本 | 选择书籍、讲义或习题模式，设置日常预览的版本 |
 | 02 文档基本信息 | 填写标题和可选的副标题 |
 | 03 排版参数 | 使用默认版式时保留注释。需要调整时，取消整段注释并保留要修改的参数 |
-| 04 正文编排 | 按授课顺序列出 `\input`。完整专题已包含两道例题，单独复练时只启用题目文件那一行 |
+| 04 正文编排 | 每章写一行 `\MathCraftChapter`。切换到 `practice` 时自动按相同顺序读取各章题目 |
 
 **正文由第 04 区的引用决定。** 把样章放进 `content/` 不会自动切换到合订本。需要编排三科时，参照[多篇合订本](#多篇合订本)设置标题和正文。
+
+### 按章自动引用题目
+
+在第 04 区写 `\MathCraftChapter{content/zero-product}`，路径省略 `.tex` 和 `-questions`。只需在第 01 区切换模式。
+
+| 模式 | 直接读取的文件 |
+| --- | --- |
+| `book`、`handout` | [zero-product.tex](content/zero-product.tex)，完整专题在例题处用 `\input{content/zero-product-questions}` 引入题目 |
+| `practice` | [zero-product-questions.tex](content/zero-product-questions.tex)，只排题目及对应版本的作答区或解析 |
+
+例如，准备好两章正文和配套题目后，按下面的顺序编排。习题模式依次读取 `calculus-chapter01-questions.tex` 和 `calculus-chapter02-questions.tex`，题号跨章连续。
+
+~~~latex
+\MathCraftChapter{content/calculus-chapter01}
+\MathCraftChapter{content/calculus-chapter02}
+~~~
+
+若缺少配套题目文件，习题模式会报出缺失的文件名，不会改读整章。独立题单仍可用 `\input{content/local/review}` 直接引用，文件名不随模式变化。
 
 ### 调整字号、行距和留白
 
@@ -111,7 +129,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 \ifMathCraftBook
   \mainmatter % 需要双栏目录时，将这一行换成 \MathCraftContents
 \fi
-\input{content/zero-product}
+\MathCraftChapter{content/zero-product}
 \end{document}
 ~~~
 
@@ -138,16 +156,17 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 \begin{document}
 \maketitle
-\MathCraftContents
+\ifMathCraftBook
+  \MathCraftContents
+  \MathCraftPart{高等数学}
+\fi
+\MathCraftChapter{content/calculus-chapter01}
 
-\MathCraftPart{高等数学}
-\input{content/calculus-chapter01}
+\ifMathCraftBook\MathCraftPart{线性代数}\fi
+\MathCraftChapter{content/linear-algebra-chapter01}
 
-\MathCraftPart{线性代数}
-\input{content/linear-algebra-chapter01}
-
-\MathCraftPart{概率论}
-\input{content/probability-chapter01}
+\ifMathCraftBook\MathCraftPart{概率论}\fi
+\MathCraftChapter{content/probability-chapter01}
 \end{document}
 ~~~
 
@@ -169,11 +188,11 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 \title{矩阵的秩与线性方程组}
 \begin{document}
 \maketitle
-\input{content/zero-product}
+\MathCraftChapter{content/zero-product}
 \end{document}
 ~~~
 
-增加专题只需按授课顺序添加 `\input`。
+增加专题时，按授课顺序添加 `\MathCraftChapter`。
 
 ### 导入错题或专项题目
 

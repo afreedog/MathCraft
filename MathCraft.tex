@@ -29,8 +29,7 @@
   \mainmatter % 需要双栏目录时，将 \mainmatter 换成 \MathCraftContents
 \fi
 
-% 按授课顺序列出正文文件。下列示例二选一，避免重复排题。
-\input{content/zero-product}            % 完整专题
-% \input{content/zero-product-questions} % 只取两道题，适合 practice
+% 按授课顺序每章写一行，省略 .tex。practice 自动读取同目录下的“章名-questions.tex”。
+\MathCraftChapter{content/zero-product}
 
 \end{document}

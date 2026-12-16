@@ -131,11 +131,10 @@
 \GRow{template/}{公共样式、随附组件、双版入口与检查脚本。}
 \GRow{output/}{两份发放版及其辅助文件。}
 \end{GTable}
-\GuideSection{从一份讲义提取课后题}
-第 04 区的两行示例只启用一行。只取课后题时，注释第一行并取消第二行的注释。\GGap
+\GuideSection{按章自动引用题目}
+第 04 区每章写一行，省略 \MCfile{.tex}。书籍和讲义读取完整章节。第 01 区改为 \MCfile{practice} 后，自动按原顺序读取同目录下的 \MCfile{章名-questions.tex}，题号跨章连续。\GGap
 \begin{CodeExample}
-\input{content/zero-product}             % 专题讲解
-% \input{content/zero-product-questions} % 只取两道题
+\MathCraftChapter{content/zero-product}
 \end{CodeExample}
 \GuideSection{换成自己的内容}
 在 \MCfile{content/local/} 内新建 \MCfile{limits.tex}，粘贴\GPage{editions}的整道题。然后将主文件中的引用改为 \MCcode{\input{content/local/limits}}。路径相对主文件填写。
@@ -160,7 +159,7 @@
 \begin{document}
 \maketitle
 \mainmatter
-\input{content/zero-product}
+\MathCraftChapter{content/zero-product}
 \end{document}
 \end{CodeExample}
 \GGap
@@ -232,7 +231,7 @@
 \GCmd{\MathCraftContents} 已包含前置页、目录和正文切换。它替代 \GCmd{\mainmatter}。左栏排满后才进入右栏，所以短目录只占左侧很正常。首次生成目录或调整章节后，连续编译两遍，若引用仍提示更新就再编译一次。
 \GuideSection{篇内独立编号}
 \GCmd{\MathCraftPart} 将章计数归零，下一章从第一章开始，例题和定理随章编号。若希望跨篇连续编号，用普通的 \GCmd{\part}。同号章节的链接由模板区分，手写的 \GCmd{\label} 仍应全书唯一。
-\GNote{合并自己的样章时，将各篇的章标题和正文一起替换为 \GCmd{\input} 引用。若章文件已经写过章标题，就保留文件内的那一个。}
+\GNote{合并自己的样章时，将各篇的章标题和正文一起替换为 \GCmd{\MathCraftChapter} 引用。若章文件已经写过章标题，就保留文件内的那一个。}
 
 \GuideTitle{topic}{HANDOUT MODE}{一对一专题讲义}
 \begingroup\GCompact
@@ -268,7 +267,7 @@
 \endgroup
 
 \GuideTitle{practice}{PRACTICE MODE}{错题复练与专项训练}
-要让学生独立重做课堂例题，可以只取题目文件，再加一道变式检验是否真正掌握。下面的入口直接使用随附的两道矩阵题。\par
+在 \MCfile{practice} 模式下，下面的章节引用会自动读取 \MCfile{content/zero-product-questions.tex} 中的两道矩阵题。接着加一道变式，让学生独立练习。\par
 \GuideSection{从课堂原题到一道变式}
 \begingroup\GCompact
 \begin{CodeExample}
@@ -278,7 +277,7 @@
 \begin{document}
 \maketitle
 \section{错题复练}
-\input{content/zero-product-questions}
+\MathCraftChapter{content/zero-product}
 \section{变式训练}
 \begin{answerblock}
   \begin{exercise}
@@ -296,7 +295,7 @@
 原题显示为第 1、2 题，变式接着排第 3 题。习题模式中 \MCfile{example}、\MCfile{exercise} 和 \MCfile{problem} 共用一套题号。换节或换文件都不会重新编号。把 \MCfile{blank} 改成 \MCfile{full} 后，每道题后紧跟解析。
 \GuideSection{接入自己的选题结果}
 从题库导出完整的 \MCfile{answerblock}，每题写全条件，去掉手写题号、封面、导言区和文档起止命令。按授课顺序引用导出的文件。模板按文件内的顺序排题，筛选知识点与难度的工作在导出前完成。
-\GWarn{练习时请引用仅含题目的文件。习题模式会跳过导图和方法总结，普通正文、定理和手写在题干旁的答案仍可能出现。}
+\GWarn{缺少配套题目文件时，编译会报出文件名。独立题单可用 \GCmd{\input} 直接引用。题单中的普通正文和定理仍会显示，请把答案放入 \MCfile{solution}。}
 
 \GuideTitle{theory}{ENVIRONMENTS}{定义与定理}
 在\GPage{start}的书籍示例中，把以下代码放在 \MCfile{\string\chapter\textbraceleft 函数极限\textbraceright} 之后。方括号里写名称，正文中直接输入文字和公式，编号由模板生成。\par
@@ -761,7 +760,7 @@ python -B -X utf8 template/MathCraft-check.py MathCraft
 先关闭锁定文件的阅读器，再检查输出目录、写入权限和主文件名。若切换模式后旧辅助文件报错，先备份工程，只清理该入口生成的辅助文件，然后重新编译两遍。
 \GuideSection{内容与预期不同}
 \GSub{已复制三科样章，为什么仍显示矩阵专题？}
-在 \MCfile{MathCraft.tex} 第 02 区改好书名和副标题，再按\GPage{parts}用目录、分篇和各章的 \GCmd{\input} 替换第 04 区的 \GCmd{\mainmatter} 和矩阵专题引用。
+在 \MCfile{MathCraft.tex} 第 02 区改好书名和副标题，再按\GPage{parts}用目录、分篇和各章的 \GCmd{\MathCraftChapter} 替换第 04 区的 \GCmd{\mainmatter} 和矩阵专题引用。
 \GSub{定义不编号、专题报错或目录右栏为空}
 书籍中先进入正文并建立章。专题环境只在 \MCfile{handout} 下可用，且不能嵌套。目录先排满左栏，短目录右侧留白属正常现象。
 \GSub{学生版仍有提示，或解析版选项没有答案}
@@ -776,7 +775,7 @@ python -B -X utf8 template/MathCraft-check.py MathCraft
 \begin{GTable}[1.14]{K{82mm}Gr}
 \GT{名称} & \GT{用途} & \GT{页}\\\midrule
 \GIndex{modes}{\GCmd{\documentclass}、\GCmd{\MathCraftOutput}}{切换模式与版本}
-\GIndex{files}{\GCmd{\input}}{组合知识点与题目}
+\GIndex{files}{\GCmd{\MathCraftChapter}、\GCmd{\input}}{按章选题与直接引用}
 \GIndex{book}{\GCmd{\sourceoverview}、\GCmd{\sourcechapter}}{章节标题与目录}
 \GIndex{book}{\GCmd{\sourcelevelone}、\GCmd{\sourceleveltwo} 等}{教材式层级}
 \GIndex{cover}{\GCmd{\title}、\GCmd{\subtitle}、\GCmd{\MathCraftCoverEnglish}}{定制封面}
