@@ -12,9 +12,8 @@
 \BeforeBeginEnvironment{example}{\par\addvspace{\baselineskip}\Needspace{4\baselineskip}\begin{samepage}}
 \AfterEndEnvironment{example}{\end{samepage}}
 \allowdisplaybreaks[1]
-\newcounter{sourceformula}
-\BeforeBeginEnvironment{equation}{\stepcounter{sourceformula}}
-\renewcommand{\theHequation}{source.\arabic{sourceformula}}
+% align 等环境逐行推进 equation。链接跟随实际公式号，章锚点已区分各篇。
+\renewcommand{\theHequation}{\theHchapter.\arabic{equation}}
 % Keep the approach below lim in both inline and display math.
 \let\OriginalLim\lim
 \renewcommand{\lim}{\OriginalLim\limits}

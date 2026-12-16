@@ -6,6 +6,19 @@
 % 在使用题目时读取版本，允许导言区的 \MathCraftOutput 切换空白版与解析版。
 \newif\ifHandoutBlank
 \RequirePackage{MathCraft-space}
+% 随题干发页时写入实际页码和纵坐标，供双版检查提取 PDF 中的题干与选项。
+% 练习模式下 exercise、problem 本身就会调用 example，避免重复记录。
+\newcommand{\HO@questionMark}[1]{%
+  \par\pdfsavepos
+  \write-1{MATHCRAFT-STEM: #1 \the\ReadonlyShipoutCounter\space\the\pdflastypos}}
+\newcommand{\HO@trackQuestion}[1]{%
+  \AtBeginEnvironment{#1}{\HO@questionMark{start}}%
+  \AtEndEnvironment{#1}{\HO@questionMark{end}}}
+\HO@trackQuestion{example}
+\ifMathCraftPractice\else
+  \HO@trackQuestion{exercise}
+  \HO@trackQuestion{problem}
+\fi
 % 一题一组。选项在 sourcekeep 的盒子内，标记需跨过该盒子的局部分组。
 \newif\ifHO@hasChoice
 \newdimen\HO@choiceHeight
@@ -48,15 +61,29 @@
   \par\addvspace{\HandoutAnalysisGap}\endgroup}
 
 \NewEnvironmentCopy{EBOriginalSolution}{solution}
+% 只读取分页选项，其余设置原样交给 tcolorbox。unbreakable 和 breakable=false 仍整框排版。
+\newif\ifHO@flowAnalysis
+\pgfkeys{/mathcraft/analysis/.cd,
+  breakable/.default=true,
+  breakable/.code={\ifstrequal{#1}{false}{\HO@flowAnalysisfalse}{\HO@flowAnalysistrue}},
+  unbreakable/.code=\HO@flowAnalysisfalse,
+  .unknown/.code={}}
 % 分析或独立公式开头的解答：只将“解”与首块装在一起，余下步骤自然分页。
 \NewDocumentCommand{\HO@leadAnalysis}{O{} +m}{%
   \ifHO@hasChoice
     \ifstrempty{#1}{\HO@choiceAnalysis{#2}}{\sourceanalysis[#1]{#2}}%
   \else
-  \begin{sourcekeep}
-    \vspace{.42\baselineskip}%
-    \begin{EBOriginalSolution}\sourceanalysis[#1]{#2}\end{EBOriginalSolution}
-  \end{sourcekeep}%
+    % 可分页的分析必须直接在正文中排版，外层 vbox 会使分页失去当前页余量。
+    \pgfqkeys{/mathcraft/analysis}{#1}%
+    \ifHO@flowAnalysis
+      \par\Needspace{8\baselineskip}\vspace{.42\baselineskip}%
+      \begin{EBOriginalSolution}\par\nobreak\sourceanalysis[#1]{#2}\end{EBOriginalSolution}%
+    \else
+      \begin{sourcekeep}
+        \vspace{.42\baselineskip}%
+        \begin{EBOriginalSolution}\sourceanalysis[#1]{#2}\end{EBOriginalSolution}
+      \end{sourcekeep}%
+    \fi
   \fi\ignorespaces}
 \def\HO@takeAnalysis\sourceanalysis{\HO@leadAnalysis}
 \newcommand{\HO@leadDisplay}[2]{%

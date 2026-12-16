@@ -70,12 +70,10 @@ def check_map(pg, loc, issues):
             break
     return len(frame)
 
-def check_slots(pg, blank, loc, issues):
+def check_slots(pg, spans, blank, loc, issues):
     """Find detached right-aligned parentheses without treating formulas as answers."""
-    spans = [sp for block in pg.get_text("dict")["blocks"]
-             for line in block.get("lines", []) for sp in line["spans"]
-             if 62 < sp["bbox"][1] < pg.rect.height - 62]
     found = 0
+    answer_ids = set()
     for op in spans:
         x, _, u, _ = op["bbox"]
         if op["text"].strip() != "(" or x < pg.rect.width * .72:
@@ -98,7 +96,29 @@ def check_slots(pg, blank, loc, issues):
             issues.append(loc + "空白版选择题括号内出现答案。")
         if not blank and (not letters or any(a["color"] != 0xff0000 for a in inside)):
             issues.append(loc + "选择题答案缺失或颜色异常。")
-    return found
+        if not blank:
+            answer_ids.update(id(a) for a in inside)
+    return found, answer_ids
+
+def question_regions(doc, texlog):
+    """Group the shipped question ranges by PDF page, including split questions."""
+    marks = re.findall(r"^MATHCRAFT-STEM: (start|end) (\d+) (-?\d+)", texlog, re.M)
+    regions = {}
+    if len(marks) % 2:
+        raise ValueError("题干位置记录不完整，请重新编译。")
+    for i in range(0, len(marks), 2):
+        (start, p, top), (end, q, bottom) = marks[i:i+2]
+        p, q = int(p), int(q)
+        if (start, end) != ("start", "end") or not 1 <= p <= q <= len(doc):
+            raise ValueError("题干位置记录异常，请检查题目环境和 PDF 对应的日志。")
+        # XeTeX records scaled points from the bottom. PyMuPDF uses bp from the top.
+        scale = 72 / (72.27 * 65536)
+        for page in range(p, q + 1):
+            height = doc[page-1].rect.height
+            lo = height - int(top) * scale if page == p else 0
+            hi = height - int(bottom) * scale if page == q else height
+            regions.setdefault(page, []).append((i // 2, lo, hi))
+    return regions, [""] * (len(marks) // 2)
 
 def inspect(base, expected, details, issues):
     texlog = read(base.with_suffix(".log"))
@@ -122,7 +142,8 @@ def inspect(base, expected, details, issues):
     with pdf.open(base.with_suffix(".pdf")) as doc:
         toc = doc.get_toc()
         first = check_toc(doc, toc, base, texlog, issues) if toc or mode == "book" else 1
-        pages = {p for _, t, p in toc if compact(t) == "知识结构网络图"}
+        pages = set(map(int, re.findall(r"^MATHCRAFT-MAP: (\d+)", texlog, re.M)))
+        regions, stems = question_regions(doc, texlog)
         # The outline level of a chapter depends on whether a part precedes it.
         # Hyperref destination names are stable in both layouts.
         outline = doc.get_toc(simple=False)
@@ -165,8 +186,17 @@ def inspect(base, expected, details, issues):
             # Ignore running heads and folios. Coordinates are for the handout's A4 geometry.
             blocks = [b for b in pg.get_text("blocks") if 62 < b[1] < pg.rect.height - 62]
             body = "\n".join(b[4] for b in blocks)
-            if mode != "book" or "例题" in body:
-                slots += check_slots(pg, edition == "blank", loc, issues)
+            if mode != "book" or k in regions or "例题" in body:
+                lines = [line for block in pg.get_text("dict")["blocks"] for line in block.get("lines", [])]
+                spans = [sp for line in lines for sp in line["spans"]
+                         if 62 < sp["bbox"][1] < pg.rect.height - 62]
+                count, answer_ids = check_slots(pg, spans, edition == "blank", loc, issues)
+                slots += count
+                for index, lo, hi in regions.get(k, []):
+                    # Ignore layout spaces and the full edition's answer letters only.
+                    stems[index] += "".join(
+                        sp["text"].replace(" ", "") for sp in spans
+                        if id(sp) not in answer_ids and lo <= (sp["bbox"][1] + sp["bbox"][3]) / 2 < hi)
                 if re.search(r"(?m)^解\s*(?:因此，?)?(?:应(?:该)?)?选\s*[(（]?\s*[A-D]\s*[)）]?[。．.，,]", body):
                     issues.append(loc + "检查与题干括号重复的答案行。")
             if not blocks:
@@ -188,14 +218,13 @@ def inspect(base, expected, details, issues):
                 issues.append(loc + "疑似含有单题分析或答案，请核实。")
             if mode == "practice":
                 # 题号独占版心左端的数字字形，避开解答中的缩进列表。
-                for block in pg.get_text("dict")["blocks"]:
-                    for line in block.get("lines", []):
-                        if not line["spans"]:
-                            continue
-                        sp = line["spans"][0]
-                        if (abs(sp["bbox"][0] - 56.7) < 1 and
-                                re.fullmatch(r"\d+[.．]", sp["text"].strip())):
-                            numbers.append(sp["text"].strip()[:-1])
+                for line in lines:
+                    if not line["spans"]:
+                        continue
+                    sp = line["spans"][0]
+                    if (abs(sp["bbox"][0] - 56.7) < 1 and
+                            re.fullmatch(r"\d+[.．]", sp["text"].strip())):
+                        numbers.append(sp["text"].strip()[:-1])
                 if edition == "blank" and re.search(r"(?m)^(?:评注|解题思路|方法总结)", body):
                     issues.append(loc + "习题学生版疑似包含提示。")
                 continue
@@ -224,7 +253,7 @@ def inspect(base, expected, details, issues):
         details.append(f"{label} ({mode})  {len(doc)} 页，{chapter_count}{len(numbers)} 道{kind}，{slots} 个选择题答题位置，"
                        f"{len(toc)} 个书签，{len(pages)} 幅导图，{node_count} 个节点，"
                        f"{summaries} 处方法总结。")
-        return numbers, [(level, title) for level, title, _ in toc], summaries, slot_ids, mode
+        return (numbers, [(level, title) for level, title, _ in toc], summaries, slot_ids, mode), stems
 
 def run(editions):
     results, details, issues = {}, [], []
@@ -235,10 +264,20 @@ def run(editions):
         except Exception as exc:
             issues.append(f"{base.name}  检查未完成  {exc}")
     if results.get("blank") and results.get("full"):
-        for a, b, label in zip(results["blank"], results["full"],
+        blank, blank_stems = results["blank"]
+        full, full_stems = results["full"]
+        for a, b, label in zip(blank, full,
                               ["题号或顺序", "目录书签", "方法总结数量", "选择题答题位置或题号", "文档模式"]):
             if a != b:
                 issues.append("两版的" + label + "不一致。")
+        for edition, info, stems in (("学生版", blank, blank_stems), ("解析版", full, full_stems)):
+            if len(stems) < len(info[0]) or any(not s for s in stems):
+                issues.append(edition + "  题干提取不完整，请用当前模板重新编译并核对日志。")
+        if len(blank_stems) != len(full_stems):
+            issues.append("两版的题干数量不一致。")
+        for i, (a, b) in enumerate(zip(blank_stems, full_stems), 1):
+            if a != b:
+                issues.append(f"按全卷顺序第 {i} 题，两版的题干或选项不一致。")
     name = JOB_NAME if editions else f"{JOB_NAME}-preview"
     path = OUTPUT / "build" / (name + "-check.txt")
     path.parent.mkdir(parents=True, exist_ok=True)

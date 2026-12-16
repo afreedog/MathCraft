@@ -34,6 +34,8 @@
 \newcommand{\HMHeading}[1]{%
   \par\vspace{-1.8mm}\nointerlineskip
   \noindent\phantomsection\addcontentsline{toc}{section}{#1}%
+  % 随标题发页时记录 PDF 实际页码，检查不依赖标题文字或印刷页码。
+  \write-1{MATHCRAFT-MAP: \the\ReadonlyShipoutCounter}%
   \begin{tikzpicture}[baseline=0pt,inner sep=0pt,outer sep=0pt]
     \node[anchor=west,rounded corners=1.1mm,fill=MapHeadingFill,
           inner xsep=4.4mm,inner ysep=2.1mm,text=MapHeadingText,
