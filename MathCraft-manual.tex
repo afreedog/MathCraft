@@ -62,7 +62,7 @@
 \GuideSection{准备项目}
 安装包含中文支持的完整 TeX Live 和 TeXstudio。解压整个项目，在根目录找到 \MCfile{mathcraft.cls}、\MCfile{MathCraft.tex} 和 \MCfile{template/}。先打开 \MCfile{MathCraft.tex}，将默认编译器设为 XeLaTeX，保存后按 \MCfile{F6}。\par
 \GGap
-预览文件是同目录下的 \MCfile{MathCraft.pdf}。仓库示例从“矩阵的零乘积”开始，若本机保留了三科样章，会看到合订本。两种结果都说明已读到正文。
+打开同目录下的 \MCfile{MathCraft.pdf}。默认示例是“矩阵的零乘积”，即使本机另有三科样章，预览也只会排出主文件中引用的内容。
 \GuideSection{新建一个独立示例}
 在根目录新建 \MCfile{demo.tex}，原样粘贴下面的代码。将它作为主文件编译，得到 \MCfile{demo.pdf}。这一步不会覆盖原讲义。\GGap
 \begingroup\renewcommand{\MCcodeskip}{-1.5pt}
@@ -119,7 +119,7 @@
 
 \GuideTitle{files}{PROJECT FILES}{整理主文件与正文}
 \begingroup\GCompact
-主文件负责标题、版本与授课顺序。知识点和题目分开保存，备课时便于复用。\par
+打开 \MCfile{MathCraft.tex}，在第 01 区选模式和版本，第 02 区改标题，第 03 区按需调整版式，第 04 区按授课顺序引用正文。\par
 \GuideSection{找到要改的文件}
 \begin{GTable}[1.12]{K{72mm}G}
 \GT{路径} & \GT{日常用途}\\\midrule
@@ -132,7 +132,7 @@
 \GRow{output/}{两份发放版及其辅助文件。}
 \end{GTable}
 \GuideSection{从一份讲义提取课后题}
-选一行放在 \GCmd{\maketitle} 后。若同时启用两行，题目会重复出现。\GGap
+第 04 区的两行示例只启用一行。只取课后题时，注释第一行并取消第二行的注释。\GGap
 \begin{CodeExample}
 \input{content/zero-product}             % 专题讲解
 % \input{content/zero-product-questions} % 只取两道题
@@ -681,7 +681,7 @@
 \GSub{只需模板和公开样例}
 复制整个项目或重新获取仓库。确认根目录有文档类、主文件和三个子目录。手册与讲义分别编译。若要使用双版命令，按\GPage{export}重新设置。
 \GSub{还要本机三科样章和私人资料}
-另行复制 \MCfile{content/} 中的三份正文和 \MCfile{content/mindmaps/} 中的同名导图，并带上 \MCfile{content/local/} 和使用的插图。三份正文的文件名如下。\par\smallskip
+另行复制 \MCfile{content/} 中的三份正文、\MCfile{content/mindmaps/} 中的同名导图、\MCfile{content/local/} 和插图。按\GPage{parts}在主文件中引用以下三份正文。\par\smallskip
 {\MCsize{10}{13}\raggedright
 \MCfile{calculus-chapter01.tex}\quad\MCfile{linear-algebra-chapter01.tex}\quad
 \MCfile{probability-chapter01.tex}\par}
@@ -760,8 +760,8 @@ python -B -X utf8 template/MathCraft-check.py MathCraft
 \GSub{无法写入 PDF}
 先关闭锁定文件的阅读器，再检查输出目录、写入权限和主文件名。若切换模式后旧辅助文件报错，先备份工程，只清理该入口生成的辅助文件，然后重新编译两遍。
 \GuideSection{内容与预期不同}
-\GSub{换电脑后只看到矩阵专题，或提示某一科文件缺失}
-默认入口检测 \MCfile{content/calculus-chapter01.tex}。有它就尝试读三科，无它则使用矩阵专题。要编排自己的讲义，直接采用\GPage{book}或\GPage{topic}的入口即可。
+\GSub{已复制三科样章，为什么仍显示矩阵专题？}
+在 \MCfile{MathCraft.tex} 第 02 区改好书名和副标题，再按\GPage{parts}用目录、分篇和各章的 \GCmd{\input} 替换第 04 区的 \GCmd{\mainmatter} 和矩阵专题引用。
 \GSub{定义不编号、专题报错或目录右栏为空}
 书籍中先进入正文并建立章。专题环境只在 \MCfile{handout} 下可用，且不能嵌套。目录先排满左栏，短目录右侧留白属正常现象。
 \GSub{学生版仍有提示，或解析版选项没有答案}

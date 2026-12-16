@@ -1,29 +1,36 @@
 % !TeX program = xelatex
 % !TeX encoding = UTF-8
+
+% 01. 文档模式与输出版本 -----------------------------------------
+% book 书籍，handout 讲义，practice 习题
 \documentclass[book,font=auto]{mathcraft}
+% full 解析版，blank 学生版。此处只控制日常预览。
 \MathCraftOutput{full}
-% \MathCraftSetup{body-size=10.5pt, line-spread=1.28, answer-space=4cm}
 
-% 两份示例共用入口。自编讲义时可直接保留书名和需要的章节。
-\IfFileExists{content/calculus-chapter01.tex}{
-  \title{考研数学}
-  \subtitle{高等数学\quad 线性代数\quad 概率论}
-  \newcommand{\SampleContent}{
-    \MathCraftContents
-    \MathCraftPart{高等数学}
-    \input{content/calculus-chapter01}
-    \MathCraftPart{线性代数}
-    \input{content/linear-algebra-chapter01}
-    \MathCraftPart{概率论}
-    \input{content/probability-chapter01}
-  }
-}{
-  \title{线性代数}
-  \subtitle{矩阵的零乘积\quad 专题讲义}
-  \newcommand{\SampleContent}{\mainmatter\input{content/zero-product}}
-}
+% 02. 文档基本信息 -----------------------------------------------
+\title{线性代数}
+\subtitle{矩阵的零乘积\quad 专题讲义}
 
+% 03. 排版参数 ---------------------------------------------------
+% 按需取消下方整段注释，只保留要调整的参数。
+% \MathCraftSetup{
+%   body-size=10.5pt,
+%   line-spread=1.28,
+%   answer-space=4cm,
+%   mindmap=true,
+%   method-summary=true
+% }
+
+% 04. 正文编排 ---------------------------------------------------
 \begin{document}
 \maketitle
-\SampleContent
+
+\ifMathCraftBook
+  \mainmatter % 需要双栏目录时，将 \mainmatter 换成 \MathCraftContents
+\fi
+
+% 按授课顺序列出正文文件。下列示例二选一，避免重复排题。
+\input{content/zero-product}            % 完整专题
+% \input{content/zero-product-questions} % 只取两道题，适合 practice
+
 \end{document}

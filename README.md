@@ -23,7 +23,18 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 3. 在 TeXstudio 打开 [MathCraft.tex](MathCraft.tex)。仓库默认编译 `book` 模式的[《矩阵的零乘积》](content/zero-product.tex)，包括封面、章节导图、定理、两道例题和方法总结。
 4. 保存后按 **F6**，查看根目录下的 `MathCraft.pdf`。若编译器提示重跑，或目录、书签与交叉引用尚未更新，再按一次 **F6**。等效命令为 `xelatex MathCraft.tex`。
 
-本机三科样章单独保存。主文件检测到 `content/calculus-chapter01.tex` 时，改为编译三科合订本，每科 4 道例题，篇内单独编号。换电脑时，如需这份合订本，请一并复制 `content/` 下三份第一章正文及 `content/mindmaps/` 下的三份同名导图。仓库不含这些教材节选。
+### 在一个主文件里编排讲义
+
+日常预览和双版导出共用 [MathCraft.tex](MathCraft.tex)。按文件中的四个分区编辑即可。
+
+| 分区 | 常用操作 |
+| --- | --- |
+| 01 文档模式与输出版本 | 选择书籍、讲义或习题模式，设置日常预览的版本 |
+| 02 文档基本信息 | 填写标题和可选的副标题 |
+| 03 排版参数 | 使用默认版式时保留注释。需要调整时，取消整段注释并保留要修改的参数 |
+| 04 正文编排 | 按授课顺序列出 `\input`。完整专题已包含两道例题，单独复练时只启用题目文件那一行 |
+
+**正文由第 04 区的引用决定。** 把样章放进 `content/` 不会自动切换到合订本。需要编排三科时，参照[多篇合订本](#多篇合订本)设置标题和正文。
 
 ### 调整字号、行距和留白
 
@@ -79,7 +90,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 ## 用一个文档类切换三种模式
 
-在 [MathCraft.tex](MathCraft.tex) 的 `\documentclass` 中选择一种模式。模式决定版式，`\MathCraftOutput` 决定版本。标题和正文由 `\title` 与 `\input` 指定，切换模式时保持原样。省略模式时按 `book` 排版。
+在 [MathCraft.tex](MathCraft.tex) 的 `\documentclass` 中选择一种模式，省略时按 `book` 排版。`\MathCraftOutput` 决定预览版本。若同一份主文件要切换模式，把书籍专用的命令放在 `\ifMathCraftBook` 与 `\fi` 之间，并检查第 04 区引用的正文是否适合当前模式。
 
 | 选项 | 适用场景 | 首页和编号 |
 | --- | --- | --- |
@@ -97,7 +108,9 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 \subtitle{矩阵的零乘积\quad 专题讲义}
 \begin{document}
 \maketitle
-\mainmatter % 需要双栏目录时，将这一行换成 \MathCraftContents
+\ifMathCraftBook
+  \mainmatter % 需要双栏目录时，将这一行换成 \MathCraftContents
+\fi
 \input{content/zero-product}
 \end{document}
 ~~~
@@ -113,7 +126,9 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 ### 多篇合订本
 
-自编讲义可直接使用下面的入口，按授课顺序替换文件名。这里的三份正文和各章同名导图需自行准备。仓库示例中的 `\IfFileExists` 和 `\SampleContent` 只负责选择样章。
+下面是完整的书籍模式示例。沿用现有主文件时，在第 02 区修改标题和副标题，再将第 04 区 `\maketitle` 与 `\end{document}` 之间的内容替换为下面对应的目录、分篇和正文命令。
+
+仓库不含三科教材节选。迁移本机样章时，请一并复制 `content/` 下三份第一章正文及 `content/mindmaps/` 下的三份同名导图。
 
 ~~~latex
 \documentclass[book,font=auto]{mathcraft}
