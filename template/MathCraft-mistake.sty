@@ -38,7 +38,7 @@
         \seq_if_empty:NF \l__mc_source_parts_seq
           {
             \seq_put_right:Nn \l__mc_mistake_fields_seq
-              { \textcolor{black!62}{〔\seq_use:Nn \l__mc_source_parts_seq {\,·\,}〕} }
+              { \textcolor{\MC@ink{black!62}}{〔\seq_use:Nn \l__mc_source_parts_seq {\,·\,}〕} }
           }
       }
     \bool_if:NT \l__mc_show_knowledge_bool
@@ -55,14 +55,14 @@
       }
   }
 \cs_new_protected:Npn \__mc_mistake_label:nn #1#2
-  { \mbox{\color{#1}\heiti #2}\nobreak\hspace{.65em} }
+  { \mbox{\color{\MC@ink{#1}}\heiti #2}\nobreak\hspace{.65em} }
 % 只在可见字段之间画分隔线。在分隔处换行时省去竖线。
 \cs_new_protected:Npn \MC@mistakeHeading
   {
     \seq_if_empty:NF \l__mc_mistake_fields_seq
       {
         \group_begin:
-          \normalfont\fontsize{9pt}{11pt}\selectfont\color{black!78}
+          \normalfont\fontsize{9pt}{11pt}\selectfont\color{\MC@ink{black!78}}
           \raggedright\hangindent=1.8em\relax
           \seq_use:Nn \l__mc_mistake_fields_seq
             { \discretionary{}{}{\hbox{\hspace{1em}\textcolor{black!28}

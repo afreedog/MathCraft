@@ -19,6 +19,9 @@
 \newcommand*\MC@collectionPeriod{}
 % 习题首页可用本地标志替换模板名，未指定文件时沿用原样。
 \newcommand*\MC@practiceLogo{}
+% 错题本只改变文字颜色，图形、分隔线和底色沿用原配色。
+\newif\ifMC@mistakeBook
+\newcommand*\MC@ink[1]{\ifMC@mistakeBook black\else#1\fi}
 % 0 自动分栏。单题可用 [columns=2] 等覆盖。
 \newcommand{\HandoutChoiceColumns}{0}
 \newcommand{\HandoutChoiceWidth}{2.4em}
@@ -99,6 +102,9 @@
     student-info / false .code:n = \HandoutStudentInfofalse,
     student-name .code:n = \def\MC@studentName{#1},
     collection-period .code:n = \def\MC@collectionPeriod{#1},
+    mistake-book .choice:,
+    mistake-book / true .code:n = \ifMathCraftPractice \MC@mistakeBooktrue \fi,
+    mistake-book / false .code:n = \MC@mistakeBookfalse,
     logo .code:n = \def\MC@practiceLogo{#1},
     logo-width .code:n = { \__mc_size:Nnn \MC@logoWidthPt {logo-width}{#1} },
     logo-width .initial:n = 30mm

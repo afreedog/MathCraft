@@ -66,6 +66,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
   mindmap=true, method-summary=true,
   header=true, edition-mark=true,
   student-info=false, student-name={}, collection-period={},
+  mistake-book=false,
   logo={}, logo-width=30mm,
   mistake-source=true, mistake-knowledge=true, mistake-error=true
 }
@@ -215,6 +216,12 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 - 导出格式见 [共用题目示例](content/zero-product-questions.tex)。每道题用 `answerblock` 包住题干和 `solution`，题干写在 `example` 中。习题模式也接受 `exercise`、`problem`，三者共用题号。题目按文件顺序直接排版，无需数据库或选题脚本。
 - 只导出正文片段，省去文档类、封面和手写题号。可用 `\section{选择题}` 等标题分组。每题写全条件，便于单独抽取。
 - 学生版留出作答区，解析版在题后显示解答。习题模式两版都跳过 `ChapterMap` 和 `methodsummary`，学生版另隐藏 `\sourceguide` 和 `\sourceremark`。普通正文会照常排出，请将答案和提示放进 `solution`。
+
+### 使用错题本版式
+
+[错题本样例](sample-mistakes.tex) 已启用 `\MathCraftSetup{mistake-book=true}`。该设置仅在 `practice` 模式生效。主标题使用 20 pt 汉仪大宋简，汉字间距增加 1 pt，章名保持 10.5 pt。未安装汉仪大宋简时，主标题使用 Fandol 粗宋体。
+
+错题本的题干、题内公式和选项使用 11.5 pt，解答和分析沿用正文字号（默认 10.5 pt）。学生版和解析版的文字均为黑色，标志、分隔线和解析框保留原色。普通习题默认关闭此设置。
 
 ### 在错题题号后显示出处、知识点和原错因
 

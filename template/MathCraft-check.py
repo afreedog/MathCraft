@@ -70,7 +70,7 @@ def check_map(pg, loc, issues):
             break
     return len(frame)
 
-def check_slots(pg, spans, blank, loc, issues):
+def check_slots(pg, spans, blank, loc, issues, answer_color=0xff0000):
     """Find detached right-aligned parentheses without treating formulas as answers."""
     found = 0
     answer_ids = set()
@@ -94,7 +94,7 @@ def check_slots(pg, spans, blank, loc, issues):
             issues.append(loc + "检查单独占行的选择题括号。")
         if blank and letters:
             issues.append(loc + "空白版选择题括号内出现答案。")
-        if not blank and (not letters or any(a["color"] != 0xff0000 for a in inside)):
+        if not blank and (not letters or any(a["color"] != answer_color for a in inside)):
             issues.append(loc + "选择题答案缺失或颜色异常。")
         if not blank:
             answer_ids.update(id(a) for a in inside)
@@ -130,6 +130,8 @@ def inspect(base, expected, details, issues):
         raise ValueError("文件名与编译日志记录的版本不一致。")
     mode_line = re.search(r"^MATHCRAFT-MODE: (\w+)", texlog, re.M)
     mode = mode_line[1] if mode_line else "book"
+    mistake_book = mode == "practice" and "MATHCRAFT-MISTAKE-BOOK: true" in texlog.splitlines()
+    answer_color = 0x000000 if mistake_book else 0xff0000
     label = "学生版" if edition == "blank" else "解析版"
     for line in texlog.splitlines():
         if re.search(r"Overfull \\[hv]box|Missing character:|Question too tall|^! |"
@@ -190,7 +192,7 @@ def inspect(base, expected, details, issues):
                 lines = [line for block in pg.get_text("dict")["blocks"] for line in block.get("lines", [])]
                 spans = [sp for line in lines for sp in line["spans"]
                          if 62 < sp["bbox"][1] < pg.rect.height - 62]
-                count, answer_ids = check_slots(pg, spans, edition == "blank", loc, issues)
+                count, answer_ids = check_slots(pg, spans, edition == "blank", loc, issues, answer_color)
                 slots += count
                 for index, lo, hi in regions.get(k, []):
                     # Ignore layout spaces and the full edition's answer letters only.

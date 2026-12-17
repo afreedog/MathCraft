@@ -101,6 +101,7 @@
   {\ifHandoutBlank
       \HandoutAnswerSpace{#1}%
     \else
+      \ifMC@mistakeBook\colorlet{main}{black}\fi
       \par\clubpenalty=10000\relax
       \ifcsname sourcekeep\endcsname
         \HO@solutionStart #2\par
@@ -176,7 +177,7 @@
   {
     \group_begin:
       \hbox_set:Nn \l__ebhandout_answer_box
-        { \ifHandoutBlank \else \normalfont\bfseries\color{red}#1\fi }
+        { \ifHandoutBlank \else \normalfont\bfseries\color{\MC@ink{red}}#1\fi }
       \__ebhandout_print_slot:
     \group_end:
   }

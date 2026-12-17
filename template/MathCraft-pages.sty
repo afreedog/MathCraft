@@ -19,15 +19,15 @@
   \HO@chaptermark{#1}\HandoutRunningTitle{\xchaptertitle\quad #1}}
 \newcommand{\HO@headtext}[1]{%
   \if@mainmatter\ifHandoutHeader
-    {\normalfont\fontsize{8.5pt}{10pt}\selectfont\color{structurecolor!68!black}#1}%
+    {\normalfont\fontsize{8.5pt}{10pt}\selectfont\color{\MC@ink{structurecolor!68!black}}#1}%
   \fi\fi}
 \newcommand{\HO@edition}{%
   \ifHandoutEditionMark
-    {\normalfont\fontsize{8pt}{10pt}\selectfont\color{black!54}%
+    {\normalfont\fontsize{8pt}{10pt}\selectfont\color{\MC@ink{black!54}}%
      \ifHandoutBlank 学生版\else 解析版\fi}%
   \fi}
 \newcommand{\HO@foot}{%
-  \fancyfoot[C]{\color{structurecolor}\small\thepage}%
+  \fancyfoot[C]{\color{\MC@ink{structurecolor}}\small\thepage}%
   \fancyfoot[R]{\HO@edition}}
 \let\MC@headrule\headrule
 \renewcommand{\headrule}{\ifHandoutHeader\MC@headrule\fi}
