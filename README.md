@@ -254,7 +254,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 ### 在错题本首页和内页放置机构标志
 
-将横版标志放在 `local/logo.pdf`，在 `practice` 模式的导言区加入以下设置。
+项目已附带[华研考研横版标志](local/logo.pdf)。[错题本样例](sample-mistakes.tex) 已配置好标志，换机后拉取项目即可使用。其他题单可在 `practice` 模式的导言区加入以下设置。
 
 ~~~latex
 \MathCraftSetup{logo={local/logo.pdf}, logo-width=30mm}
@@ -262,7 +262,7 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 学生版和解析版都会用标志替换首页左上角的模板名，右侧细线与标志垂直居中。`logo-width` 只设置首页宽度，默认为 `30mm`。内页页眉左侧显示同一标志，宽度固定为 `21mm`，关闭页眉时一同隐藏。省略 `logo` 时保留原版式。书籍和讲义不受影响。
 
-[错题本样例](sample-mistakes.tex) 会先检查标志文件是否存在，缺少文件时仍可编译。Git 默认忽略 `local/`，换机时请单独复制标志。
+样例会先检查标志文件是否存在，缺少文件时仍可编译。`local/` 目录中只有 `logo.pdf` 随项目同步，其他文件仍由 Git 忽略。
 
 ### 给讲义添加专题
 

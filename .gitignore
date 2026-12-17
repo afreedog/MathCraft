@@ -24,7 +24,7 @@ Thumbs.db
 desktop.ini
 
 # Keep real teaching materials, PDFs and installed fonts outside the template
-/local/
+/local/*
 /content/local/
 /content/calculus-chapter01.tex
 /content/linear-algebra-chapter01.tex
@@ -33,6 +33,7 @@ desktop.ini
 /content/mindmaps/probability-chapter01.tex
 /content/probability-chapter01.tex
 *.pdf
+!/local/logo.pdf
 *.otf
 *.ttc
 *.ttf
