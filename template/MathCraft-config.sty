@@ -17,6 +17,8 @@
 \newif\ifHandoutStudentInfo  \HandoutStudentInfofalse
 \newcommand*\MC@studentName{}
 \newcommand*\MC@collectionPeriod{}
+% 习题首页可用本地标志替换模板名，未指定文件时沿用原样。
+\newcommand*\MC@practiceLogo{}
 % 0 自动分栏。单题可用 [columns=2] 等覆盖。
 \newcommand{\HandoutChoiceColumns}{0}
 \newcommand{\HandoutChoiceWidth}{2.4em}
@@ -96,7 +98,10 @@
     student-info / true .code:n = \HandoutStudentInfotrue,
     student-info / false .code:n = \HandoutStudentInfofalse,
     student-name .code:n = \def\MC@studentName{#1},
-    collection-period .code:n = \def\MC@collectionPeriod{#1}
+    collection-period .code:n = \def\MC@collectionPeriod{#1},
+    logo .code:n = \def\MC@practiceLogo{#1},
+    logo-width .code:n = { \__mc_size:Nnn \MC@logoWidthPt {logo-width}{#1} },
+    logo-width .initial:n = 30mm
   }
 \NewDocumentCommand \MathCraftSetup {m} { \keys_set:nn {mathcraft/setup} {#1} }
 \@onlypreamble\MathCraftSetup

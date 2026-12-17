@@ -66,6 +66,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
   mindmap=true, method-summary=true,
   header=true, edition-mark=true,
   student-info=false, student-name={}, collection-period={},
+  logo={}, logo-width=30mm,
   mistake-source=true, mistake-knowledge=true, mistake-error=true
 }
 ~~~
@@ -250,6 +251,18 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 ~~~
 
 学生版和解析版都只在首页标题下显示一行。姓名和收录时间留空时会显示手写横线，题数自动统计，复练日期留空手写。首次开启或增删题目后，预览需运行两遍 XeLaTeX 才能显示最新题数。双版导出已包含这两遍编译。
+
+### 在错题本首页和内页放置机构标志
+
+将横版标志放在 `local/logo.pdf`，在 `practice` 模式的导言区加入以下设置。
+
+~~~latex
+\MathCraftSetup{logo={local/logo.pdf}, logo-width=30mm}
+~~~
+
+学生版和解析版都会用标志替换首页左上角的模板名，右侧细线与标志垂直居中。`logo-width` 只设置首页宽度，默认为 `30mm`。内页页眉左侧显示同一标志，宽度固定为 `21mm`，关闭页眉时一同隐藏。省略 `logo` 时保留原版式。书籍和讲义不受影响。
+
+[错题本样例](sample-mistakes.tex) 会先检查标志文件是否存在，缺少文件时仍可编译。Git 默认忽略 `local/`，换机时请单独复制标志。
 
 ### 给讲义添加专题
 

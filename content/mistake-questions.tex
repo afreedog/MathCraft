@@ -1,0 +1,226 @@
+% !TeX root = ../sample-mistakes.tex
+% !TeX encoding = UTF-8
+% 每个 mistake 包含一道题和对应解答。题头中的原题号与本卷连续题号相互独立。
+\section{无穷小与极限计算}
+
+\begin{mistake}[
+  source={随堂练习}, source-number={第 3 题},
+  knowledge={等价无穷小}, error={漏掉根式展开的系数}
+]
+  \begin{sourcekeep}
+    \begin{exercise}
+      当 $x\to0$ 时，与 $\sqrt{1+6x^2}-1$ 等价的无穷小是
+      \begin{choices}
+        \item $3x$
+        \item $6x^2$
+        \item* $3x^2$
+        \item $9x^4$
+      \end{choices}
+    \end{exercise}
+  \end{sourcekeep}
+  \begin{solution}[choice]
+    \sourceanalysis{有理化后，$\displaystyle \sqrt{1+6x^2}-1=\frac{6x^2}{\sqrt{1+6x^2}+1}\sim 3x^2$，因为分母趋于 $2$。}
+  \end{solution}
+\end{mistake}
+
+\begin{mistake}[
+  source={单元小测}, source-number={第 2 题},
+  knowledge={左右极限}, error={开平方时漏写绝对值}
+]
+  \begin{sourcekeep}
+    \begin{exercise}
+      极限 $\displaystyle\lim_{x\to0}\frac{\sqrt{1-\cos 2x}}{x}$
+      \begin{choices}
+        \item 等于 $0$
+        \item 等于 $\sqrt{2}$
+        \item 等于 $-\sqrt{2}$
+        \item* 不存在
+      \end{choices}
+    \end{exercise}
+  \end{sourcekeep}
+  \begin{solution}[choice]
+    \sourceanalysis{由 $1-\cos 2x=2\sin^2x$，分子等于 $\sqrt{2}\,|\sin x|$。
+      当 $x\to0$ 时，$\displaystyle\frac{|\sin x|}{|x|}\to1$，
+      而 $\displaystyle\frac{|x|}{x}$ 在原点两侧符号相反。
+      左极限为 $-\sqrt{2}$，右极限为 $\sqrt{2}$，所以双侧极限不存在。}
+  \end{solution}
+\end{mistake}
+
+\begin{mistake}[
+  source={课后作业}, source-number={第 6 题},
+  knowledge={幂指函数极限}, error={只看底数，忽略指数的变化}
+]
+  \begin{exercise}
+    $\displaystyle\lim_{x\to0}\left(\frac{1+2x}{1-x}\right)^{\frac{1}{\sin x}}=$
+    \underline{\hspace{23mm}}。
+  \end{exercise}
+  \begin{solution}[4cm]
+    当 $x$ 充分接近 $0$ 时，底数为正。记原式中求极限的函数为 $y$，取对数得
+    \[
+      \ln y=\frac{\ln(1+2x)-\ln(1-x)}{\sin x}
+      =\left(\frac{\ln(1+2x)}{x}-\frac{\ln(1-x)}{x}\right)
+       \frac{x}{\sin x}\longrightarrow [2-(-1)]\cdot 1=3.
+    \]
+    由指数函数的连续性，所求极限为 $\boxed{e^3}$。
+    \sourceremark{取对数后得到的 $3$ 是 $\ln y$ 的极限。最后要回到原式，求 $y$ 的极限。}
+  \end{solution}
+\end{mistake}
+
+% 两版按专题分页，便于复练后按页核对。
+\newpage
+\section{极限的存在与函数的连续性}
+
+\begin{mistake}[
+  source={单元小测}, source-number={第 9 题},
+  knowledge={泰勒公式}, error={低阶项抵消后没有继续展开}
+]
+  \begin{exercise}
+    已知 $\displaystyle\lim_{x\to0}\frac{\ln(1+x)-a\sin x-bx^2}{x^3}$
+    存在且有限，求实数 $a,b$ 及该极限。
+  \end{exercise}
+  \begin{solution}[5cm]
+    分母是 $x^3$，将分子中的两个函数都展开到三阶。由
+    \[
+      \ln(1+x)=x-\frac{x^2}{2}+\frac{x^3}{3}+o(x^3),\qquad
+      \sin x=x-\frac{x^3}{6}+o(x^3),
+    \]
+    得
+    \[
+      \ln(1+x)-a\sin x-bx^2
+      =(1-a)x-\left(\frac12+b\right)x^2
+       +\left(\frac13+\frac a6\right)x^3+o(x^3).
+    \]
+    要使商趋于有限值，一次项和二次项的系数都必须为零。
+    因此 $\boxed{a=1,\ b=-\tfrac12}$，所求极限为
+    $\displaystyle\frac13+\frac16=\boxed{\frac12}$。
+  \end{solution}
+\end{mistake}
+
+\begin{mistake}[
+  source={随堂练习}, source-number={第 8 题},
+  knowledge={间断点分类}, error={把点值当作极限值}
+]
+  \begin{sourcekeep}
+    \begin{exercise}
+      \begin{minipage}[c]{.57\linewidth}
+        右图是函数 $y=f(x)$ 的局部图像。实心点表示函数在该处的取值，空心点不属于图像。
+        \smallskip
+
+        分别判断 $x=1$ 和 $x=3$ 是哪一类间断点。能否只改变该点的函数值，使函数在该处连续？说明理由。
+      \end{minipage}\hfill
+      \begin{tikzpicture}[x=1.08cm,y=.88cm,baseline=(current bounding box.center),
+                          every node/.style={font=\small,inner sep=2pt}]
+        \draw[->,black!75] (-.6,0) -- (4.58,0) node[right] {$x$};
+        \draw[->,black!75] (0,-.25) -- (0,3.56) node[above] {$y$};
+        \node[below left] at (0,0) {$O$};
+        \draw[black!35,densely dashed] (0,1) -- (3,1) -- (3,0)
+          (0,2) -- (3,2) -- (3,1) (0,3) -- (1,3) -- (1,0);
+        \foreach \x in {1,3} \node[below] at (\x,0) {$\x$};
+        \foreach \y in {1,2,3} \node[left] at (0,\y) {$\y$};
+        \draw[MethodTitle,line width=1.05pt,domain=-.53:3,samples=65]
+          plot (\x,{2-(\x-1)^2/4});
+        \draw[MethodTitle,line width=1.05pt] (3,2) -- (4.28,2.96);
+        \foreach \p in {(1,2),(3,2)}
+          \draw[MethodTitle,fill=white,line width=.9pt] \p circle[radius=2.2pt];
+        \foreach \p in {(1,3),(3,1)}
+          \fill[MethodTitle] \p circle[radius=2.25pt];
+      \end{tikzpicture}\hspace{2mm}
+    \end{exercise}
+  \end{sourcekeep}
+  \begin{solution}[3cm]
+    在 $x=1$ 处，左、右极限都等于 $2$，而 $f(1)=3$。
+    这是可去间断点，把 $f(1)$ 改为 $2$ 即可使函数在此处连续。
+
+    在 $x=3$ 处，左极限为 $1$，右极限为 $2$。这是跳跃间断点。
+    改变 $f(3)$ 不会改变左、右极限，因而无法使函数在此处连续。
+  \end{solution}
+\end{mistake}
+
+\begin{mistake}[
+  source={课后作业}, source-number={第 12 题},
+  knowledge={分段函数的连续性}, error={只比较左右极限，漏检点值}
+]
+  \begin{exercise}
+    若函数 $\displaystyle f(x)=
+    \begin{cases}
+      \dfrac{e^{ax}-1}{2x}, & x<0,\\[4pt]
+      b, & x=0,\\[2pt]
+      \dfrac{1-\cos 2x}{x^2}, & x>0
+    \end{cases}$\quad
+    在 $x=0$ 处连续，则 $a=$ \underline{\hspace{12mm}}，$b=$ \underline{\hspace{12mm}}。
+  \end{exercise}
+  \begin{solution}[3.4cm]
+    由 $e^{ax}=1+ax+o(x)$ 及 $1-\cos 2x=2\sin^2x$，分别得到
+    \[
+      \lim_{x\to0^-}f(x)=\frac a2,\qquad
+      \lim_{x\to0^+}f(x)=\lim_{x\to0^+}2\left(\frac{\sin x}{x}\right)^2=2.
+    \]
+    连续要求左右极限与 $f(0)$ 三者相等，即 $\frac a2=2=b$，故 $\boxed{a=4,\ b=2}$。
+  \end{solution}
+\end{mistake}
+
+\newpage
+\section{零点定理与辅助函数}
+
+\begin{mistake}[
+  source={随堂练习}, source-number={第 11 题},
+  knowledge={零点定理}, error={混淆零点的存在性与唯一性}
+]
+  \begin{exercise}
+    设 $f$ 在 $[0,1]$ 上连续。判断下列命题的真假，正确的给出证明，错误的举出反例。
+
+    \noindent （1）若 $f(0)f(1)>0$，则 $f$ 在 $(0,1)$ 内没有零点。
+
+    \noindent （2）若 $f(0)f(1)<0$，则 $f$ 在 $(0,1)$ 内恰有一个零点。
+
+    \noindent （3）若 $f(0)f(1)<0$，且 $f$ 在 $[0,1]$ 上严格单调，则 $f$ 在 $(0,1)$ 内恰有一个零点。
+  \end{exercise}
+  \begin{solution}[6.8cm]
+    （1）\textbf{错误。}取 $f(x)=(x-\tfrac12)^2$，则 $f(0)=f(1)=\tfrac14>0$，
+    但 $f(\tfrac12)=0$。图像与横轴相切时，零点两侧的函数值可以同号。
+
+    \noindent （2）\textbf{错误。}取
+    \[
+      f(x)=\left(x-\frac14\right)\left(x-\frac12\right)\left(x-\frac34\right).
+    \]
+    此时 $f(0)=-\tfrac{3}{32}$，$f(1)=\tfrac{3}{32}$，而区间内有 $\tfrac14,\tfrac12,\tfrac34$ 三个零点。
+
+    \noindent （3）\textbf{正确。}由连续性和端点异号，零点定理保证区间内至少有一个零点。
+    若有两个不同的零点 $x_1<x_2$，则 $f(x_1)=f(x_2)=0$，与严格单调性矛盾，故零点唯一。
+  \end{solution}
+\end{mistake}
+
+\begin{mistake}[
+  source={单元小测}, source-number={第 15 题},
+  knowledge={辅助函数与零点定理}, error={漏掉端点取零的情形}
+]
+  \begin{exercise}
+    设 $f$ 在 $[0,1]$ 上连续，且 $f(0)=f(1)$。
+
+    \noindent （1）证明存在 $\xi\in[0,\tfrac12]$，使得 $f(\xi)=f(\xi+\tfrac12)$。
+
+    \noindent （2）推广到任意整数 $n\ge 2$，证明存在 $\xi\in[0,1-\tfrac1n]$，使得 $f(\xi)=f(\xi+\tfrac1n)$。
+  \end{exercise}
+  \begin{solution}[8.5cm]
+    （1）令 $g(x)=f(x+\tfrac12)-f(x)$，则 $g$ 在 $[0,\tfrac12]$ 上连续。
+    由 $f(0)=f(1)$ 得
+    \[
+      g(0)=f(\tfrac12)-f(0),\qquad
+      g(\tfrac12)=f(1)-f(\tfrac12)=-g(0).
+    \]
+    若 $g(0)=0$，取 $\xi=0$ 即可。若 $g(0)\ne0$，则 $g(0)g(\tfrac12)<0$，
+    由零点定理，存在 $\xi\in(0,\tfrac12)$ 使 $g(\xi)=0$。
+    两种情形均满足要求。
+
+    \noindent （2）令 $h(x)=f(x+\tfrac1n)-f(x)$，则 $h$ 在 $[0,1-\tfrac1n]$ 上连续。
+    在等分点处依次取值并求和，相邻两项中的函数值恰好抵消，得到
+    \[
+      \sum_{k=0}^{n-1} h\left(\frac{k}{n}\right)
+      =\sum_{k=0}^{n-1}\left[f\left(\frac{k+1}{n}\right)-f\left(\frac{k}{n}\right)\right]
+      = f(1)-f(0)=0.
+    \]
+    若某项为零，取对应的等分点为 $\xi$。若每项都非零，由于总和为零，必有一项为正、
+    一项为负。在这两个等分点之间应用零点定理，即得 $h(\xi)=0$，故 $f(\xi)=f(\xi+\tfrac1n)$。
+    \sourceremark{第（1）问只需比较两个端点。第（2）问中，两个端点未必异号，关键是利用所有等分点处的差值之和。}
+  \end{solution}
+\end{mistake}

@@ -1,0 +1,24 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% 错题本独立样例。在此文件所在目录用 XeLaTeX 编译两遍，更新题数和书签。
+% 姓名、收录时间、题目出处和原错因均为演示数据。
+\documentclass[practice,font=auto]{mathcraft}
+\MathCraftOutput{blank} % blank 学生版，full 解析版
+
+\title{高等数学错题本}
+\subtitle{第一章\quad 函数、极限与连续}
+% 本地标志仅用于这份错题本。无标志文件时仍可编译样例。
+\IfFileExists{local/logo.pdf}{\MathCraftSetup{logo={local/logo.pdf},logo-width=30mm}}{}
+\MathCraftSetup{
+  student-info=true,
+  student-name={张三},
+  collection-period={2026.12.01\,--\,12.16},
+  mistake-source=true,
+  mistake-knowledge=true,
+  mistake-error=true
+}
+
+\begin{document}
+\maketitle
+\input{content/mistake-questions}
+\end{document}

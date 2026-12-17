@@ -29,15 +29,33 @@
 \else
   \newcommand*\MC@subtitleSize{\small}
 \fi
+\newcommand*\MC@titleBrand{%
+  \textbf{\MathCraftName}%
+  \quad{\color{MethodEdge!55}\leaders\hrule height .45ex depth -.36ex\hfill}\par
+  \vspace{10pt}}
+\ifMathCraftPractice
+  \newsavebox{\MC@logoBox}
+  \newcommand*\MC@titleLogo{%
+    \sbox{\MC@logoBox}{\includegraphics[width=\MC@logoWidthPt pt]{\MC@practiceLogo}}%
+    \noindent\usebox{\MC@logoBox}\hspace{4mm}%
+    % 细线随图像高度居中，保持原图比例。
+    {\color{MethodEdge!55}\leaders\hrule
+      height\dimexpr.5\ht\MC@logoBox+.21pt\relax
+      depth\dimexpr-.5\ht\MC@logoBox+.21pt\relax\hfill}\par
+    \vspace{1pt}}
+  \AtBeginDocument{%
+    \ifdefempty{\MC@practiceLogo}{}{%
+      \let\MC@titleBrand\MC@titleLogo
+      % 首页使用 mcfirst，内页标志跟随现有页眉开关。
+      \fancyhead[L]{\HO@headtext{\includegraphics[width=21mm]{\MC@practiceLogo}}}}}
+\fi
 \renewcommand{\maketitle}{%
   \thispagestyle{mcfirst}%
   \HandoutRunningTitle{\@title}%
   \pdfbookmark[0]{\@title}{mathcraft.title}%
   \begingroup
     \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
-    \small\color{MethodTitle}\textbf{\MathCraftName}%
-    \quad{\color{MethodEdge!55}\leaders\hrule height .45ex depth -.36ex\hfill}\par
-    \vspace{10pt}%
+    \small\color{MethodTitle}\MC@titleBrand
     \centering\HandoutChapterSize\bfseries\@title\par
     \ifdefvoid{\@subtitle}{}{\smallskip\normalfont\MC@subtitleSize\@subtitle\par}%
   \endgroup
