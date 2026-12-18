@@ -1,0 +1,335 @@
+﻿# Called by TeXstudio with the selected master. Its F6 preview is independent.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory, Position=0)]
+    [ValidateSet('blank', 'full', 'both', 'check')]
+    [string]$Edition,
+    [Parameter(Mandatory, Position=1)]
+    [string]$RootFile
+)
+
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$project = Split-Path -Parent $PSScriptRoot
+$source = Get-Item -LiteralPath $RootFile
+if ($source.DirectoryName -ne $project -or $source.Extension -ne '.tex' -or
+    $source.BaseName -match '[%#{}^~$]|[. ]$' -or -not $source.BaseName) {
+    throw '请选择与 mathcraft.cls 同目录的 .tex 主文件，文件名不要含 TeX 特殊字符。'
+}
+$text = [IO.File]::ReadAllText($source.FullName) -replace '(?m)%.*$', ''
+if ($text -notmatch '\\documentclass\s*(\[[^\]]*\]\s*)?\{\s*mathcraft\s*\}' -or
+    $text -match '\\usepackage\s*\{template/MathCraft-manual\}' -or $source.Name -eq 'MathCraft-manual.tex') {
+    throw '请选择 MathCraft 讲义主文件。手册只需用 F6 编译。'
+}
+
+# The basic checks use only Windows PowerShell and the XeLaTeX recorder.
+function Get-ContentDigest([string]$value) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($value))).Replace('-', '')
+    } finally { $sha.Dispose() }
+}
+
+function Get-SourceDigest([string]$file) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $data = [IO.File]::OpenRead($file)
+    try { return [BitConverter]::ToString($sha.ComputeHash($data)).Replace('-', '') }
+    finally { $data.Dispose(); $sha.Dispose() }
+}
+
+function Get-InputDigests([string]$base) {
+    $result = @{}
+    $prefix = $project + '\'
+    $seen = @{}
+    foreach ($line in [IO.File]::ReadLines("$base.fls")) {
+        if (-not $line.StartsWith('INPUT ')) { continue }
+        $file = $line.Substring(6)
+        if ($seen.ContainsKey($file)) { continue }
+        $seen[$file] = $true
+        if (-not [IO.Path]::IsPathRooted($file)) { $file = Join-Path $project $file }
+        $file = [IO.Path]::GetFullPath($file)
+        if (-not $file.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $rel = $file.Substring($prefix.Length).Replace('\','/')
+        if ($rel -like 'output/*' -or $result.ContainsKey($rel)) { continue }
+        $result[$rel] = (Get-SourceDigest $file)
+    }
+    if (-not $result.ContainsKey($source.Name) -or -not $result.ContainsKey('mathcraft.cls')) {
+        throw '未获取完整的 XeLaTeX 输入记录。'
+    }
+    return $result
+}
+
+function Test-InputsCurrent($inputsMap) {
+    foreach ($entry in $inputsMap.PSObject.Properties) {
+        $file = [IO.Path]::GetFullPath((Join-Path $project $entry.Name))
+        if (-not $file.StartsWith(($project+'\'), [StringComparison]::OrdinalIgnoreCase) -or
+            -not [IO.File]::Exists($file) -or (Get-SourceDigest $file) -ne $entry.Value) {
+            return $false
+        }
+    }
+    return $true
+}
+
+# Resolve simple inline edition switches as text, never run user macros while checking.
+function Get-EditionText([string]$s, [string]$ed) {
+    $branch = if ($ed -eq 'blank') { '$1' } else { '$2' }
+    return ($s -creplace '\\ifHandoutBlank\b\s*((?:(?!\\(?:if\w*|else|fi)\b).)*?)(?:\\else\b\s*((?:(?!\\(?:if\w*|else|fi)\b).)*?))?\\fi\b', $branch).Trim()
+}
+
+function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
+    $fields = [ordered]@{}
+    $questions = [Collections.Generic.List[object]]::new()
+    $question = $null
+    $complete = $false
+    foreach ($line in [IO.File]::ReadLines("$base.mca")) {
+        if ($line -cnotmatch '^([A-Za-z]+)=(.*)$') { throw "记录损坏，检查 $base.mca" }
+        $key = $Matches[1]
+        $value = Get-EditionText $Matches[2] $ed
+        switch -CaseSensitive ($key) {
+            'done'     { $complete = $value -eq 'yes' }
+            'question' {
+                $question = [ordered]@{kind=$value; choices=''; solution='missing'}
+                $questions.Add($question)
+            }
+            'stem'     {
+                # Options get their own fingerprint and diagnostic.
+                $question.stem = Get-ContentDigest ($value -creplace '\\begin\s*\{choices\}.*?\\end\s*\{choices\}', '')
+                $question.manualAnswer = $value.Contains('\HandoutChoiceAnswer')
+            }
+            'choices'  { if ($question) { $question.choices += Get-ContentDigest $value
+                         if ($value -cnotmatch '\\item\s*\*') { $question.unmarked = $true } } }
+            'solution' { if ($question) { $question.solution = $value } }
+            'grouped'  { $question.grouped = $value }
+            'number'   { $question.number = $value }
+            'location' { $question.location = $value }
+            default    {
+                if ($key -in 'source','sourceChapter','sourceNumber','sourcePage','knowledge','error') {
+                    $question[$key] = $value
+                } else { $fields[$key] = $value }
+            }
+        }
+    }
+    if ($fields.mode -eq 'practice' -and $fields.studentInfo -eq 'yes' -and
+        (-not $fields.Contains('name') -or -not $fields.Contains('period'))) { throw '首页学生信息记录不完整。' }
+    if ($fields.mode -eq 'practice') {
+        foreach ($key in 'sourcePolicy','knowledgePolicy','errorPolicy') {
+            if ($fields[$key] -cnotin 'true','false','full') { throw "$ed 错题题头显示规则缺失或无效。" }
+        }
+    }
+    if (-not $complete -or $fields.edition -cne $ed -or $fields.mode -notin 'book','handout','practice') {
+        throw "$ed 版本或编译记录不完整。"
+    }
+    $fields.Remove('edition')
+    $marks = [regex]::Matches($log, '(?m)^MATHCRAFT-STEM: (start|end) (\d+) ')
+    if ($marks.Count -ne 2*$questions.Count) { throw "$ed 题干位置数量与题目数量不符。" }
+    if ($fields.studentInfo -eq 'yes' -and $fields.printedTotal -cne [string]$questions.Count) {
+        throw "$ed 首页题数为 $($fields.printedTotal)，实际为 $($questions.Count)。"
+    }
+    for ($i=0; $i -lt $questions.Count; $i++) {
+        $q = $questions[$i]
+        $first = $marks[2*$i].Groups
+        $last = $marks[2*$i+1].Groups
+        $q.page = [int]$first[2].Value
+        $q.endPage = [int]$last[2].Value
+        $label = "$ed 第 $($i+1) 题（PDF 第 $($q.page) 页）"
+        if (-not $q.number -or -not $q.stem -or $first[1].Value -ne 'start' -or
+            $last[1].Value -ne 'end' -or $q.page -lt 1 -or $q.page -gt $q.endPage) { throw "$label 题号或题干记录不完整。" }
+        if ($fields.mode -eq 'practice' -and $q.number -ne [string]($i+1)) { throw "$label 题号不连续。" }
+        if ($ed -eq 'full') {
+            if ($q.solution -eq 'empty' -or ($q.grouped -eq 'yes' -and $q.solution -eq 'missing')) {
+                throw "$label 缺少非空的 solution 解答。"
+            }
+            if ($q.unmarked -and -not $q.manualAnswer) {
+                $warnings.Add("$label 选项中未识别到正确项标记，请核对。")
+            }
+        }
+    }
+    $sections = foreach ($line in [IO.File]::ReadLines("$base.aux")) {
+        if ($line -match '^\\@writefile\{toc\}\{\\contentsline\s*(\{(?:part|chapter|section|subsection)\}\{.*\})\{[^{}]*\}\{[^{}]*\}') { $Matches[1] }
+    }
+    $fields.structure = Get-ContentDigest ($sections -join [char]10)
+    $fields.slots = ([regex]::Matches($log,'(?m)^HANDOUT-SLOT: (\S+)') | ForEach-Object { $_.Groups[1].Value }) -join ','
+    $hashes = [ordered]@{}
+    foreach ($ext in 'pdf','log','aux','toc') {
+        if ([IO.File]::Exists("$base.$ext")) { $hashes[$ext]=(Get-SourceDigest "$base.$ext") }
+    }
+    return [pscustomobject]@{
+        schema=1; job=$stem; version=$ed; run=$runId; time=[DateTime]::UtcNow.ToString('o')
+        template=(Get-SourceDigest "$project/mathcraft.cls")
+        fields=[pscustomobject]$fields; count=$questions.Count
+        questions=@($questions | ForEach-Object { [pscustomobject]$_ })
+        inputs=[pscustomobject](Get-InputDigests $base); hashes=[pscustomobject]$hashes
+    }
+}
+
+function Compare-EditionRecords($student, $teacher) {
+    $head = [ordered]@{ mode='文档模式'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
+        sourcePolicy='出处显示规则'; knowledgePolicy='知识点显示规则'; errorPolicy='原错因显示规则'
+        title='主标题'; subtitle='副标题'; name='学生姓名'; period='收录时间'; printedTotal='首页题数' }
+    foreach ($k in $head.Keys) {
+        if ($student.fields.$k -cne $teacher.fields.$k) { return "$($head[$k])不一致。" }
+    }
+    if ($student.count -ne $teacher.count) { return "学生版 $($student.count) 题，解析版 $($teacher.count) 题。" }
+    $props = [ordered]@{ kind='题目环境'; number='题号'; location='所属章节或专题'; source='题目出处'
+        sourceChapter='来源章节'; sourceNumber='原题号'; sourcePage='出处页码'; knowledge='知识点'
+        error='原错因'; choices='选项或正确项标记'; stem='题干或顺序' }
+    for ($i=0; $i -lt $student.count; $i++) {
+        $a=$student.questions[$i]
+        $b=$teacher.questions[$i]
+        foreach ($k in $props.Keys) {
+            if ($a.$k -cne $b.$k) {
+                return "第 $($i+1) 题的$($props[$k])不一致（学生版第 $($a.page) 页，解析版第 $($b.page) 页）。"
+            }
+        }
+    }
+    if ($student.fields.slots -cne $teacher.fields.slots) { return '选择题答题位置或题号不一致。' }
+    if ($student.fields.structure -cne $teacher.fields.structure) { return '篇章目录不一致。' }
+}
+
+function Get-OtherEditionStatus($current) {
+    $ed = if ($current.version -eq 'blank') { 'full' } else { 'blank' }
+    $base = "$build/$ed/document"
+    $target = "$project/output/$ed/$stem.pdf"
+    if (-not [IO.File]::Exists($target)) { return "另一版（$ed）尚未导出。" }
+    try {
+        if ([IO.File]::Exists("$base.pending")) { throw '上次导出未完成' }
+        $other = [IO.File]::ReadAllText("$base.json") | ConvertFrom-Json
+        if ($other.schema -ne 1 -or $other.job -ne $stem -or $other.version -ne $ed -or
+            $other.hashes.pdf -ne (Get-SourceDigest $target) -or
+            -not $other.inputs -or -not (Test-InputsCurrent $other.inputs)) { throw '源文件或 PDF 已变化' }
+        $diff = if ($ed -eq 'full') { Compare-EditionRecords $current $other }
+                else { Compare-EditionRecords $other $current }
+        if ($diff) { throw $diff }
+    } catch { return "另一版（$ed）过期或无法核实，请重新导出。$($_.Exception.Message)" }
+}
+
+$engine = (Get-Command xelatex -CommandType Application | Select-Object -First 1).Source
+$versions = if ($Edition -eq 'both') { 'blank', 'full' } else { $Edition.ToLowerInvariant() }
+$runId = [guid]::NewGuid().ToString('N')
+$warnings = [Collections.Generic.List[string]]::new()
+$stem = $source.BaseName
+$build = Join-Path $project "output/build/$stem"
+[void][IO.Directory]::CreateDirectory($build)
+# Avoid two jobs publishing the same document at once.
+$lock = [IO.FileStream]::new("$build/export.lock", [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
+Push-Location -LiteralPath $project
+$report="$build/basic-check.txt"
+$fullReport="$project/output/build/$stem-check.txt"
+$utf8 = [Text.UTF8Encoding]::new($true)
+$heading="MathCraft   $stem   $Edition   $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+try {
+    if ($Edition -eq 'check') {
+        [IO.File]::WriteAllText($fullReport,"$heading   完整检查未完成，请检查 Python 3 和 PyMuPDF。",$utf8)
+        if (-not (Get-Command python -CommandType Application -ErrorAction SilentlyContinue)) {
+            throw '未找到 Python 3，完整检查未完成。正常导出不受影响。'
+        }
+        & python -B -X utf8 template/MathCraft-check.py $source.Name
+        if ($LASTEXITCODE -ne 0) { throw "完整检查有待处理项，详见 $fullReport" }
+        return
+    }
+    [IO.File]::WriteAllText($report,"$heading   基础检查未完成。",$utf8)
+    [IO.File]::WriteAllText($fullReport,"$heading   完整检查未完成。请确认导出成功后重新运行检查。",$utf8)
+    $files = foreach ($version in $versions) {
+        $folder = Join-Path $build $version
+        $base = Join-Path $folder 'document'
+        # Some Windows TeX Live builds corrupt non-ASCII -output-directory values.
+        $work = "output/build/.mc-$runId-$version"
+        $temp = Join-Path $project $work
+        $dest = Join-Path $project "output/$version"
+        [void][IO.Directory]::CreateDirectory($dest)
+        [void][IO.Directory]::CreateDirectory($folder)
+        # Do not check yesterday's PDF against today's incomplete build.
+        [IO.File]::WriteAllText("$base.pending", 'Export incomplete')
+        $inputLine = "\def\MathCraftAudit{1}\def\HandoutEdition{$version}\input{./$($source.Name)}"
+        [void][IO.Directory]::CreateDirectory($temp)
+        try {
+            # Carry forward cross references when a long book needs more passes.
+            foreach ($ext in 'aux','out','toc') {
+                if ([IO.File]::Exists("$base.$ext")) { [IO.File]::Copy("$base.$ext","$temp/document.$ext") }
+            }
+            foreach ($pass in 1,2) {
+                Write-Host "MathCraft | $($source.Name) | $version | XeLaTeX $pass/2"
+                & $engine -interaction=batchmode -halt-on-error -no-shell-escape -recorder -jobname=document "-output-directory=$work" $inputLine | Out-Host
+                if ($LASTEXITCODE -ne 0) {
+                    throw "XeLaTeX 编译失败。请检查 $base.log"
+                }
+                if ($pass -eq 1) { $initial = [pscustomobject](Get-InputDigests "$temp/document") }
+            }
+        } finally {
+            # Archive this run's own files. Keep diagnostic logs on compilation errors.
+            foreach ($f in [IO.Directory]::EnumerateFiles($temp)) {
+                $to = Join-Path $folder ([IO.Path]::GetFileName($f))
+                [IO.File]::Copy($f,$to,$true)
+                [IO.File]::Delete($f)
+            }
+            [IO.Directory]::Delete($temp,$false)
+        }
+        $log = [IO.File]::ReadAllText("$base.log")
+        if ($log -notmatch "(?m)^MATHCRAFT-OUTPUT: $version\r?$" -or
+            $log -notmatch 'Output written on ' -or -not [IO.File]::Exists("$base.pdf")) {
+            throw "未生成预期的 $version 版本。请检查 $base.log"
+        }
+        if (-not (Test-InputsCurrent $initial)) { throw '两遍编译之间源文件有改动，请保存后重试。' }
+        try { $record = Read-EditionRecord $base $version $log }
+        finally { [IO.File]::Delete("$base.mca") }
+        [pscustomobject]@{
+            Record = $record
+            Base = $base
+            Target = Join-Path $dest "$stem.pdf"
+            Backup = "$base.$([guid]::NewGuid()).bak"
+        }
+    }
+
+    if ($Edition -eq 'both') {
+        $diff = Compare-EditionRecords $files[0].Record $files[1].Record
+        if ($diff) { throw $diff }
+    } else {
+        $status = Get-OtherEditionStatus $files.Record
+        if ($status) { $warnings.Add($status) }
+    }
+    foreach ($item in $files) {
+        if (-not (Test-InputsCurrent $item.Record.inputs)) { throw '导出期间源文件有改动，请保存后重试。' }
+        [IO.File]::WriteAllText("$($item.Base).json",($item.Record | ConvertTo-Json -Depth 8),$utf8)
+    }
+    # Publish only after every requested edition has passed both runs.
+    $published = @()
+    try {
+        foreach ($item in $files) {
+            if ([IO.File]::Exists($item.Target)) {
+                [IO.File]::Replace("$($item.Base).pdf", $item.Target, $item.Backup)
+            } else {
+                [IO.File]::Move("$($item.Base).pdf", $item.Target)
+            }
+            $published += $item
+        }
+    } catch {
+        foreach ($item in $published) {
+            if ([IO.File]::Exists($item.Backup)) {
+                [IO.File]::Replace($item.Backup, $item.Target, "$($item.Base).pdf")
+            } else {
+                [IO.File]::Move($item.Target, "$($item.Base).pdf")
+            }
+        }
+        throw "发布失败，请关闭占用目标 PDF 的程序后重试。$($_.Exception.Message)"
+    }
+    foreach ($item in $files) {
+        [IO.File]::Delete($item.Backup)
+        [IO.File]::Delete("$($item.Base).pending")
+        Write-Host "MathCraft OK | $($item.Target)"
+    }
+    $lines = @("$heading   基础检查通过")
+    foreach ($item in $files) { $lines += "$($item.Record.version)  $($item.Record.fields.mode)  $($item.Record.count) 题" }
+    foreach ($msg in $warnings) { $lines += "提示  $msg"; Write-Warning $msg }
+    $lines += "导出编号  $runId"
+    $lines += '已核验编译记录和文件指纹。PDF 显示与答案外露请另做完整检查。'
+    [IO.File]::WriteAllLines($report,[string[]]$lines,$utf8)
+    Write-Host "基础检查通过。$report"
+} catch {
+    if ($Edition -ne 'check') {
+        [IO.File]::WriteAllText($report,"$heading   导出失败  $($_.Exception.Message)",$utf8)
+    }
+    throw
+} finally {
+    Pop-Location
+    $lock.Dispose()
+}

@@ -98,7 +98,8 @@
         \par\Needspace{3.5\baselineskip}\noindent
         \textbf{\color{main}\solutionname}\ \ignorespaces}}}}
 \RenewDocumentEnvironment{solution}{O{\HandoutSpace} +b}
-  {\ifHandoutBlank
+  {\ifdefined\MathCraftAudit\MC@record{solution}{\ifblank{#2}{empty}{present}}\fi
+    \ifHandoutBlank
       \HandoutAnswerSpace{#1}%
     \else
       \ifMC@mistakeBook\colorlet{main}{black}\fi
@@ -219,6 +220,7 @@
   }
 \RenewDocumentEnvironment{choices}{ O{} +b }
   {
+    \ifdefined\MathCraftAudit \MC@record{choices}{\detokenize{#2}}\fi
     \keys_set_known:nnN { ebhandout/forward } {#1} \l__ebhandout_options_tl
     \int_compare:nNnTF {\l__ebhandout_max_columns_int} > {0}
       { \tl_put_right:Nx \l__ebhandout_options_tl

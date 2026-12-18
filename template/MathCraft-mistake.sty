@@ -3,15 +3,25 @@
 \ProvidesPackage{MathCraft-mistake}[2026/12/16 Practice question metadata]
 \RequirePackage{MathCraft-space}
 \ExplSyntaxOn
-% 题库按题传入字段。整份题单的显示开关与首页学生信息栏相互独立。
-\keys_define:nn {mathcraft/setup}
+% 保存规则，排题时再读取当前版本。保留旧写法中省略取值等同于 true 的行为。
+\clist_map_inline:nn {source,knowledge,error}
   {
-    mistake-source    .bool_set:N = \l__mc_show_source_bool,
-    mistake-source    .initial:n = true,
-    mistake-knowledge .bool_set:N = \l__mc_show_knowledge_bool,
-    mistake-knowledge .initial:n = true,
-    mistake-error     .bool_set:N = \l__mc_show_error_bool,
-    mistake-error     .initial:n = true
+    \tl_new:c {l__mc_show_#1_tl}
+    \keys_define:nn {mathcraft/setup}
+      {
+        mistake-#1 .choices:nn = {true,false,full}
+          { \tl_set_eq:cN {l__mc_show_#1_tl} \l_keys_choice_tl },
+        mistake-#1 .default:n = true,
+        mistake-#1 .initial:n = true
+      }
+  }
+\cs_new_protected:Npn \__mc_if_visible:NT #1#2
+  {
+    \str_case:Vn #1
+      {
+        {true} {#2}
+        {full} {\ifHandoutBlank\else #2\fi}
+      }
   }
 \keys_define:nn {mathcraft/mistake}
   {
@@ -28,7 +38,7 @@
   { \tl_if_blank:VF #1 { \seq_put_right:NV \l__mc_source_parts_seq #1 } }
 \cs_new_protected:Npn \__mc_mistake_fields:
   {
-    \bool_if:NT \l__mc_show_source_bool
+    \__mc_if_visible:NT \l__mc_show_source_tl
       {
         \__mc_source_part:N \l__mc_source_tl
         \__mc_source_part:N \l__mc_source_chapter_tl
@@ -41,13 +51,13 @@
               { \textcolor{\MC@ink{black!62}}{〔\seq_use:Nn \l__mc_source_parts_seq {\,·\,}〕} }
           }
       }
-    \bool_if:NT \l__mc_show_knowledge_bool
+    \__mc_if_visible:NT \l__mc_show_knowledge_tl
       {
         \tl_if_blank:VF \l__mc_knowledge_tl
           { \seq_put_right:Nn \l__mc_mistake_fields_seq
               { \__mc_mistake_label:nn {MethodTitle}{知识点} \l__mc_knowledge_tl } }
       }
-    \bool_if:NT \l__mc_show_error_bool
+    \__mc_if_visible:NT \l__mc_show_error_tl
       {
         \tl_if_blank:VF \l__mc_error_tl
           { \seq_put_right:Nn \l__mc_mistake_fields_seq
@@ -69,6 +79,7 @@
                 {\rule[-.18em]{.4pt}{.95em}}\hspace{1em}}} }
           \par
         \group_end:
+        \ifdefined\MathCraftAudit \HO@questionMark{heading}\fi
         \nobreak\noindent
       }
   }

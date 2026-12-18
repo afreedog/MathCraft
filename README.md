@@ -14,7 +14,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | --- | --- |
 | [content/](content/) | 保存各章正文和题目。在 [MathCraft.tex](MathCraft.tex) 中按授课顺序写入 `\MathCraftChapter{content/章名}` |
 | [template/](template/) | 调整版式、字号、题记和封面，维护第三方组件及检查脚本 |
-| [output/](output/) | 存放双版导出的 PDF 和辅助文件，可选的检查报告在 `output/build/` |
+| [output/](output/) | 学生版放在 `blank/`，解析版放在 `full/`，辅助文件和检查报告放在 `build/` |
 
 ## 用 XeLaTeX 直接编译
 
@@ -25,7 +25,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 ### 在一个主文件里编排讲义
 
-日常预览和双版导出共用 [MathCraft.tex](MathCraft.tex)。按文件中的四个分区编辑即可。
+以 [MathCraft.tex](MathCraft.tex) 为例，按文件中的四个分区编辑。为不同学生备课时，可在同一目录另存多份主文件，共用文档类、章节和题目。
 
 | 分区 | 常用操作 |
 | --- | --- |
@@ -56,7 +56,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 ### 调整字号、行距和留白
 
-在 `\documentclass` 和 `\begin{document}` 之间调用 `\MathCraftSetup`。下面列出书籍和讲义模式的默认值。习题模式的 `chapter-size` 默认为 `16pt`，副标题为 `10.5pt`。实际只写需要调整的项即可。多次调用时，后写的同名设置生效。
+在 `\documentclass` 和 `\begin{document}` 之间调用 `\MathCraftSetup`。下面列出书籍和讲义模式的默认值。普通习题的主标题默认为 `16pt`，错题本为 `20pt`，两者的副标题均为 `10.5pt`。实际只写需要调整的项即可。多次调用时，后写的同名设置生效。
 
 ~~~latex
 \MathCraftSetup{
@@ -73,6 +73,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 ~~~
 
 - 字号依次控制正文、章标题（讲义和习题的首页主标题）、题型标题、例题编号和注释。字号写成带单位的长度，行距倍数只写数字。
+- `question-size` 单独控制题干、题内公式和选项。省略时，书籍、讲义和普通习题跟随正文字号，错题本默认使用 `11.5pt`。题号和解析保持各自的字号。
 - `answer-space` 是未指定档位时的作答高度。题目自带的 `[medium]`、`[proof]` 和 `[7cm]` 等设置优先。`choice-columns=0` 表示自动分栏。
 - `mindmap`、`method-summary`、`header` 和 `edition-mark` 分别控制章节导图、方法总结、页眉和页脚版本标记。可取 `true` 或 `false`。习题模式始终省略导图和方法总结。
 - 例如只想去掉导图并增加普通题的留白，写 `\MathCraftSetup{mindmap=false,answer-space=5cm}`。原有 `\Handout...` 命令仍可使用。
@@ -81,34 +82,60 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 在 `\documentclass` 后、`\begin{document}` 前设置 `\MathCraftOutput`。书籍、讲义和习题模式都使用这个开关。
 
-| 全局命令 | `MathCraft.pdf` 中的内容 |
+| 全局命令 | 同名预览 PDF 中的内容 |
 | --- | --- |
 | `\MathCraftOutput{blank}` | 学生空白版，隐藏解答、分析和选择题答案，保留作答区 |
 | `\MathCraftOutput{full}` | 解析版，标红选择题答案，保留解答、分析和评注。省略命令时使用此版本 |
 
 切换版本会覆盖同一个预览文件。**F6 不更新 `output/` 中的两份发放文件。** 旧入口中的 `both` 请改成 `blank` 或 `full`。
 
-### 在 TeXstudio 一键导出两版
+### 在 TeXstudio 导出当前讲义
 
-先保存 `MathCraft.tex` 和正文，再从 **工具 → 用户 → MathCraft 双版导出** 运行。两个入口分别指定版本，共用主文件中的模式、标题和正文。每版运行两遍 XeLaTeX，导出期间无需修改预览开关。如果长文档仍提示更新交叉引用，可再次运行。
+在 Windows 上，打开与 `mathcraft.cls` 同目录的讲义主文件并保存全部文件。选择 **工具 → 用户** 下的 **MathCraft · 导出学生版**、**MathCraft · 导出解析版** 或 **MathCraft · 导出双版本**。书籍、讲义、习题都用这三条命令，包括 [sample-mistakes.tex](sample-mistakes.tex)。手册单独按 F6 编译。
 
-| 发放文件 | 用途 |
+以 `张三-复习.tex` 为例，主文件名可以含中文、空格和英文句点。建议只用汉字、字母、数字、空格、短横线及下划线，避免 TeX 特殊字符。
+
+| 操作 | 文件 |
 | --- | --- |
-| `output/MathCraft-blank.pdf` | 学生空白版 |
-| `output/MathCraft-full.pdf` | 教师解析版 |
+| F6 预览 | `张三-复习.pdf`，由 `\MathCraftOutput` 选择版本 |
+| 导出学生版 | `output/blank/张三-复习.pdf` |
+| 导出解析版 | `output/full/张三-复习.pdf` |
+| 导出双版本 | 同时更新上述两份发放文件 |
+| 查看编译记录 | `output/build/张三-复习/blank/document.log` 或同级 `full/document.log` |
 
-双版命令保存在本机 TeXstudio 的用户设置中。换电脑后，若只编译预览，直接按 F6 即可。如需双版导出，打开 **选项 → 设置 TeXstudio → 构建 → 用户命令**，新增 `mathcraftboth:MathCraft 双版导出`，将下面的一整行填入命令栏。请保留 `output/` 目录。
+每版自动运行两遍 XeLaTeX。双版全部编译并通过基础检查后才替换发放文件。单版不会更新另一版，正式导出也不会覆盖 F6 预览。若目标 PDF 被占用，请关闭阅读器后重新导出。**发放前请核对导出成功提示、版本目录、姓名和时间**。旧的 `output/MathCraft-blank.pdf` 和 `output/MathCraft-full.pdf` 不再更新。
 
-~~~text
-xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-blank.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-blank.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-full.tex | xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-full.tex
+**从章节导出**　[TeXstudio 的主文件](https://texstudio-org.github.io/background.html#root-document)决定整份讲义的内容。若 `content/本周复习.tex` 只属于这一份讲义，可在它的首行写入以下指令。
+
+~~~latex
+% !TeX root = ../张三-复习.tex
 ~~~
 
-竖线将各次编译串联起来，供 [TeXstudio 用户命令](https://texstudio-org.github.io/configuration.html#configuring-the-build-system) 使用。只导出一版时，可在项目根目录运行下面对应的命令，必要时重复一次。
+多份讲义共用的章节不要绑定某个学生。在 TeXstudio 中把本次讲义明确设为主文件，或直接切换到讲义入口再导出。换学生时先取消或更改原来的显式主文件设置。新建的个人主文件位于根目录，Git 不会自动忽略它，请勿提交学生资料。
 
-~~~sh
-xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-blank.tex
-xelatex -interaction=nonstopmode -halt-on-error -output-directory=output template/MathCraft-full.tex
-~~~
+#### 发放前检查
+
+1. 保存所有源文件，选择 **MathCraft · 导出双版本**。基础检查会在发布前核对标题、副标题、已启用的学生信息、实际题数、题号、题序、题干和选项的源码记录、错题属性和篇章目录。每个 `answerblock` 或 `mistake` 应含一题及非空的 `solution`。发现明确错误时保留原 PDF。此步骤无需 Python，F6 预览不加载导出检查模块。
+2. 只导出一版时，另一版不会被改写。另一版缺失、过期或记录无法核实时会给出提示。两版可以分次导出，判断依据包括引用文件的内容和两版记录，导出时间可以不同。
+3. 发放前选择 **工具 → 用户 → MathCraft · 检查双版本**。需要 Python 3 和 PyMuPDF，命令只读已导出的 PDF 和编译记录。检查首页信息、学生版疑似答案、解析版解答标签、选择题括号、题目内容、书签、导图和分页。两版允许分页、答案和作答区不同。
+4. 出现“错误”时暂停发放，按报告定位后重新导出。“警告”需要人工复核。“未完成”表示缺少记录、依赖或提取失败，不能当作通过。旧版工程先重新导出双版本。每次导出都会将上次完整检查的状态重置为待检查。
+
+以 `张三-复习.tex` 为例，基础报告在 `output/build/张三-复习/basic-check.txt`，完整报告在 `output/build/张三-复习-check.txt`。两版子目录各自的 `document.json` 保存导出编号、时间、版别、题目记录及项目内引用文件、PDF 和辅助文件的 SHA-256 指纹。记录可能含学生信息，请仅发放 `output/blank/` 下的对应 PDF。
+
+检查范围限于模板支持的环境和项目内由 XeLaTeX 记录的输入。复杂宏、公式、插图和解答的数学正确性仍需人工复核。两版都写错同一个名字时，程序也无法判断实际收件人。
+
+#### 在另一台 Windows 电脑配置一次
+
+使用 Windows PowerShell 5.1 和能从 PATH 调用的 XeLaTeX。打开 **选项 → 设置 TeXstudio → 构建 → 用户命令**，添加以下四行。已有 `mathcraftboth` 时替换原命令。每个命令栏只粘贴右列的一整行。
+
+| 标识与显示名称 | 命令 |
+| --- | --- |
+| `mathcraftblank:MathCraft · 导出学生版` | `powershell.exe -NoProfile -NonInteractive -File template/MathCraft-export.ps1 blank "?ame)"` |
+| `mathcraftfull:MathCraft · 导出解析版` | `powershell.exe -NoProfile -NonInteractive -File template/MathCraft-export.ps1 full "?ame)"` |
+| `mathcraftboth:MathCraft · 导出双版本` | `powershell.exe -NoProfile -NonInteractive -File template/MathCraft-export.ps1 both "?ame)"` |
+| `mathcraftcheck:MathCraft · 检查双版本` | `powershell.exe -NoProfile -NonInteractive -File template/MathCraft-export.ps1 check "?ame)"` |
+
+保留 `"?ame)"` 的双引号与右括号。这个 [TeXstudio 占位符](https://texstudio-org.github.io/configuration.html#command-syntax-in-detail)传入主文件绝对路径。导出仅在可信的 MathCraft 工程中使用。如果本机禁止执行脚本，请先确认本机策略和脚本来源，F6 预览仍可独立使用。
 
 ## 用一个文档类切换三种模式
 
@@ -221,7 +248,13 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 
 [错题本样例](sample-mistakes.tex) 已启用 `\MathCraftSetup{mistake-book=true}`。该设置仅在 `practice` 模式生效。主标题使用 20 pt 汉仪大宋简，汉字间距增加 1 pt，章名保持 10.5 pt。未安装汉仪大宋简时，主标题使用 Fandol 粗宋体。
 
-错题本的题干、题内公式和选项使用 11.5 pt，解答和分析沿用正文字号（默认 10.5 pt）。学生版和解析版的文字均为黑色，标志、分隔线和解析框保留原色。普通习题默认关闭此设置。
+错题本的题干、题内公式和选项默认使用 11.5 pt，解答和分析沿用正文字号（默认 10.5 pt）。学生版和解析版的文字均为黑色，标志、分隔线和解析框保留原色。普通习题默认关闭此设置。
+
+下面的设置将错题本主标题缩到 18 pt，题目放大到 12 pt，解析字号保持不变。
+
+~~~latex
+\MathCraftSetup{mistake-book=true, chapter-size=18pt, question-size=12pt}
+~~~
 
 ### 在错题题号后显示出处、知识点和原错因
 
@@ -241,9 +274,26 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 \end{mistake}
 ~~~
 
-`practice` 模式的学生版和解析版均在题号后显示题头，题干另起一行。字段由题库提供或手工填写，均可省略。出处按资料名 `source`、原章节 `source-chapter`、原题号 `source-number`、页码 `source-page` 的顺序拼接。页码只填数字。多项知识点可写为 `knowledge={等价无穷小、泰勒公式}`。
+`practice` 模式默认在两版的题号后显示题头，题干另起一行。字段由题库提供或手工填写，均可省略。出处按资料名 `source`、原章节 `source-chapter`、原题号 `source-number`、页码 `source-page` 的顺序拼接。页码只填数字。多项知识点可写为 `knowledge={等价无穷小、泰勒公式}`。
 
-在 `MathCraft.tex` 第 03 区用 `mistake-source`、`mistake-knowledge`、`mistake-error` 分别控制三项。默认显示已填写的内容。例如，`\MathCraftSetup{mistake-error=false}` 会在两版中隐藏原错因。空项及多余分隔线自动省略，长题头可以换行。没有可见字段时按普通习题排版。错题与普通题共用编号和作答区规则，在书籍和讲义中只排普通题。
+三个参数都接受 `true`（默认，两版显示）、`full`（仅解析版显示）和 `false`（两版隐藏）。在主文件的 `\MathCraftSetup` 中按需设置即可，无需改动每道题。下表中的场景仅为配置示例。
+
+| 用途 | 出处 `mistake-source` | 知识点 `mistake-knowledge` | 原错因 `mistake-error` |
+|---|---|---|---|
+| 错题订正 | `true` | `true` | `true` |
+| 专项巩固 | `true` | `true` | `full` |
+| 独立复测 | `true` | `full` | `full` |
+| 综合检测 | `full` | `full` | `full` |
+
+例如，复测时学生只看到出处，解析版保留全部信息。
+
+~~~latex
+\MathCraftSetup{mistake-source=true, mistake-knowledge=full, mistake-error=full}
+~~~
+
+空项和多余分隔线自动省略，长题头可以换行。没有可见字段时按普通习题排版。错题与普通题共用编号和作答区规则，在书籍和讲义中只排普通题。上述开关仅控制题头，章节标题和手写在题干中的提示仍会显示。
+
+导出时会核对两版的原始字段及显示规则，完整检查再按版本核对实际题头和题干。`output/build` 的本地检查记录包含隐藏字段，发给学生时只需提供 `output/blank` 中的 PDF。
 
 ### 在习题首页显示学生信息栏
 
@@ -323,8 +373,9 @@ xelatex -interaction=nonstopmode -halt-on-error -output-directory=output templat
 | [template/MathCraft-topic.sty](template/MathCraft-topic.sty) | 讲义专题标题、核心问题、专题内编号与书签 |
 | [template/MathCraft-config.sty](template/MathCraft-config.sty) | 字号、行距、选择题、作答高度、导图和页眉开关 |
 | [template/figure/](template/figure/) | 可选的封面图片与标志，保留旧版素材。正文插图可放在 `content/` 中 |
-| [template/MathCraft-blank.tex](template/MathCraft-blank.tex) 和 [template/MathCraft-full.tex](template/MathCraft-full.tex) | 分别设置学生版和解析版，共用根目录的 `MathCraft.tex` |
-| [template/MathCraft-check.py](template/MathCraft-check.py) | 按需运行的排版检查脚本 |
+| [template/MathCraft-export.ps1](template/MathCraft-export.ps1) | 按主文件名和版别调用 XeLaTeX，发布单版或双版 PDF |
+| [template/MathCraft-audit.sty](template/MathCraft-audit.sty) | 仅在正式导出时记录讲义信息、题干、选项和解答状态 |
+| [template/MathCraft-check.py](template/MathCraft-check.py) | 按需核对已发布的 PDF、编译记录和引用文件 |
 
 Git 保留 `output/.gitignore`，生成的 PDF、SyncTeX 同步文件和编译缓存仅保存在本地。
 
@@ -342,14 +393,14 @@ Git 保留 `output/.gitignore`，生成的 PDF、SyncTeX 同步文件和编译�
 - 可在编译日志中搜索 `MATHCRAFT-FONT:` 查看实际选择。自动检测会试读 MTPro2 的宏包、核心字形及度量，字体映射仍须在本机正确安装。若出现映射错误，可先改用 `font=portable`。
 - 旧稿如 `\documentclass[book,mtpro2]{mathcraft}` 仍按原设置加载。不要把 `font=...` 和旧的 `mtpro2`、`cm`、`newtx` 或 `math=...` 选项混用。仓库不含字体文件。
 
-排版和双版导出只需 XeLaTeX。需要检查输出时，可安装 Python 3 和 PyMuPDF。以下两条命令分别检查当前预览和已导出的两版。
+预览用 XeLaTeX，Windows 导出命令由 PowerShell 调用 XeLaTeX。可选的排版检查需要 Python 3 和 PyMuPDF。以下两条命令分别检查 `MathCraft.pdf` 预览和该主文件的两份正式版。
 
 ~~~sh
 python -B -X utf8 template/MathCraft-check.py
 python -B -X utf8 template/MathCraft-check.py MathCraft
 ~~~
 
-报告分别保存为 `output/build/MathCraft-preview-check.txt` 和 `output/build/MathCraft-check.txt`。检查前请保留对应 PDF 旁的日志和辅助文件。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
+两条命令的报告分别保存为 `output/build/MathCraft-preview-check.txt` 和 `output/build/MathCraft-check.txt`。检查其他讲义时，将第二行最后的 `MathCraft` 换成主文件名，例如 `sample-mistakes` 或 `"张三 复习.tex"`，可再加 `preview`、`blank` 或 `full` 只检查一个版本。检查前请保留预览旁的日志和 `output/build/` 中相应的辅助文件。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
 
 ## 组件来源
 

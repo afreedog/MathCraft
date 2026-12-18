@@ -1,0 +1,66 @@
+% !TeX encoding = UTF-8
+% 仅由正式导出加载。立即写入独立文本流，不在页面中新增节点。
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-audit}[2026/12/18 Edition records]
+\newwrite\MC@stream
+\newif\ifMC@grouped
+\AtBeginEnvironment{answerblock}{\MC@groupedtrue}
+\newcommand\MC@record[2]{%
+  \begingroup\newlinechar=-1\relax
+  \immediate\write\MC@stream{#1=#2}\endgroup}
+% 不执行题干中的命令。字段只取保存的令牌，正文由导出脚本计算指纹。
+\newcommand*\MC@field[2]{%
+  \ifdefvoid{#2}{\MC@record{#1}{}}{\MC@record{#1}{\expandafter\detokenize\expandafter{#2}}}}
+\AtBeginDocument{%
+  \immediate\openout\MC@stream=\jobname.mca\relax
+  \MC@record{mode}{\MathCraftMode}%
+  \MC@record{edition}{\MC@output}%
+  \MC@record{mistakeBook}{\ifMC@mistakeBook yes\else no\fi}%
+  \MC@record{studentInfo}{\ifMathCraftPractice\ifHandoutStudentInfo yes\else no\fi\else no\fi}}
+\AddToHook{cmd/maketitle/before}{%
+  \MC@field{title}{\@title}\MC@field{subtitle}{\@subtitle}}
+\ifMathCraftPractice
+  \pretocmd{\MC@studentBar}{%
+    \MC@field{name}{\MC@studentName}\MC@field{period}{\MC@collectionPeriod}%
+    \MC@record{printedTotal}{\MC@questionTotal}}{}{\PackageError{MathCraft-audit}{Student bar hook failed}{}}
+\fi
+\ExplSyntaxOn
+\ifMathCraftPractice
+  \AtBeginDocument{
+    \MC@record{sourcePolicy}{\l__mc_show_source_tl}
+    \MC@record{knowledgePolicy}{\l__mc_show_knowledge_tl}
+    \MC@record{errorPolicy}{\l__mc_show_error_tl}}
+\fi
+% 两版始终核对全部原始字段，纸面是否显示由上面的规则单独决定。
+\cs_new_protected:Npn \MC@recordFields
+  {
+    \MC@field{source}{\l__mc_source_tl}
+    \MC@field{sourceChapter}{\l__mc_source_chapter_tl}
+    \MC@field{sourceNumber}{\l__mc_source_number_tl}
+    \MC@field{sourcePage}{\l__mc_source_page_tl}
+    \MC@field{knowledge}{\l__mc_knowledge_tl}
+    \MC@field{error}{\l__mc_error_tl}
+  }
+\ExplSyntaxOff
+\newcommand\MC@trackBody[2]{%
+  \MC@record{question}{#1}%
+  \MC@record{grouped}{\ifMC@grouped yes\else no\fi}%
+  \MC@record{location}{\arabic{part}.\arabic{chapter}.\arabic{section}.\arabic{subsection}\ifcsname c@topic\endcsname.\arabic{topic}\fi}%
+  \ifMathCraftPractice\MC@recordFields\fi
+  \MC@record{stem}{\detokenize{#2}}}
+% 保留原环境的可选参数、首尾空格和所有分页钩子。练习的三个入口只记录一次。
+\newcommand*\MC@wrap[2]{%
+  \NewEnvironmentCopy{MCsaved#1}{#1}%
+  \RenewDocumentEnvironment{#1}{+!b}
+    {\MC@trackBody{#1}{##1}\csname MCsaved#1\endcsname##1}
+    {\MC@record{number}{#2}\csname endMCsaved#1\endcsname}}
+\MC@wrap{example}{\theexam}
+\ifMathCraftPractice
+  \RenewDocumentEnvironment{exercise}{+!b}{\begin{example}#1\end{example}}{}
+  \RenewDocumentEnvironment{problem}{+!b}{\begin{example}#1\end{example}}{}
+\else
+  \MC@wrap{exercise}{\theexer}
+  \MC@wrap{problem}{\theprob}
+\fi
+\AtEndDocument{\MC@record{done}{yes}\immediate\closeout\MC@stream}
+\endinput

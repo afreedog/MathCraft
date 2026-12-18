@@ -25,15 +25,13 @@
 \newcommand*\MC@titleFace{\bfseries}
 % 普通习题沿用原有标题。只在错题本中加载专用字体。
 \ifMathCraftPractice
-  \renewcommand{\HandoutChapterPt}{16}
+  % 只提供默认值。显式 chapter-size 直接覆盖此定义，与设置顺序无关。
+  \renewcommand{\HandoutChapterPt}{\ifMC@mistakeBook 20\else 16\fi}
   \newcommand*\MC@subtitleSize{\fontsize{10.5pt}{12.6pt}\selectfont}
   \AtEndPreamble{%
     \ifMC@mistakeBook
       \typeout{MATHCRAFT-MISTAKE-BOOK: true}%
       \setchoices{answer-color=black}%
-      % 题内公式跟随 11.5 pt 题干，上下标沿用正文的 70% 和 55% 比例。
-      \DeclareMathSizes{11.5}{11.5}{8.05}{6.325}%
-      \renewcommand*\HandoutChapterPt{20}%
       \IfFontExistsTF{HYDaSongJ}
         {\newCJKfontfamily\MC@mistakeFace{HYDaSongJ}}
         {\newCJKfontfamily\MC@mistakeFace{FandolSong-Bold.otf}%
@@ -147,7 +145,7 @@
     {\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\theexam.}\enspace
     \MC@mistakeHeading
     % 题干和选项共用这一字号，离开题目环境后恢复正文大小。
-    \ifMC@mistakeBook\fontsize{11.5pt}{13.8pt}\selectfont\fi
+    \MC@questionSize
     \ifblank{#1}{}{\textbf{#1}\enspace}\ignorespaces
   }{\par\ignorespacesafterend}
   \renewenvironment{exercise}[1][]{\begin{example}[#1]}{\end{example}}

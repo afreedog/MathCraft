@@ -85,7 +85,7 @@
 \endgroup
 \GuideSection{验证学生版}
 先看题后是否有解答，再将 \MCfile{full} 改成 \MCfile{blank} 并重新编译。若解答消失且留下作答区，版本切换已生效。新一次编译会覆盖同名 PDF。
-\GNote{如需同时保留两版，请将定稿内容接入 \MCfile{MathCraft.tex}，按\GPage{export}操作。编译本手册时，主文件应选 \MCfile{MathCraft-manual.tex}。}
+\GNote{如需同时保留两版，保存讲义主文件后按\GPage{export}操作。本手册单独用 F6 编译，主文件选 \MCfile{MathCraft-manual.tex}。}
 
 \GuideTitle{modes}{MODES AND EDITIONS}{选择模式与版本}
 同一组矩阵题可以编入教材、用于专题讲解，也能单独抽出来复练。先选页面结构，再决定是否展示解答。\par
@@ -123,13 +123,13 @@
 \GuideSection{找到要改的文件}
 \begin{GTable}[1.12]{K{72mm}G}
 \GT{路径} & \GT{日常用途}\\\midrule
-\GRow{MathCraft.tex}{正式入口。双版导出始终从这里读取内容。}
+\GRow{MathCraft.tex}{示例主文件。可在同目录另存为新讲义。}
 \GRow{mathcraft.cls}{文档类，保留在根目录。}
 \GRow{content/zero-product.tex}{矩阵专题。书籍模式下还含章标题与导图。}
 \GRow{content/zero-product-questions.tex}{两道共用题，已由专题文件引入。}
 \GRow{content/local/}{自建的课堂资料目录，Git 默认忽略。}
-\GRow{template/}{公共样式、随附组件、双版入口与检查脚本。}
-\GRow{output/}{两份发放版及其辅助文件。}
+\GRow{template/}{公共样式、随附组件、导出与检查脚本。}
+\GRow{output/}{分开保存学生版、解析版和辅助文件。}
 \end{GTable}
 \GuideSection{按章自动引用题目}
 第 04 区每章写一行，省略 \MCfile{.tex}。书籍和讲义读取完整章节。第 01 区改为 \MCfile{practice} 后，自动按原顺序读取同目录下的 \MCfile{章名-questions.tex}，题号跨章连续。\GGap
@@ -145,7 +145,7 @@
 \ifMathCraftHandout  \section{核心方法} \fi
 \ifMathCraftPractice \section{错题复练} \fi
 \end{CodeExample}
-\GNote{子文件只写正文。在 \MCfile{limits.tex} 首行写入下方指令，即可关联主文件。\par\smallskip\MCfile{\% !TeX root = ../../MathCraft.tex}}
+\GNote{专用子文件可在首行指定主文件。多份讲义共用时，在编辑器中选定主文件。\par\smallskip\MCfile{\% !TeX root = ../../MathCraft.tex}}
 \endgroup
 
 \GuideTitle{book}{BOOK MODE}{书籍与章节层级}
@@ -267,7 +267,7 @@
 \endgroup
 
 \GuideTitle{practice}{PRACTICE MODE}{错题复练与专项训练}
-在 \MCfile{practice} 模式下，首页主标题默认 16pt，副标题为 10.5pt。下面的章节引用会自动读取 \MCfile{content/zero-product-questions.tex} 中的两道矩阵题。示例还开启了默认关闭的学生信息栏。两版首页的姓名和收录时间都可留空，复练日期留给学生手写。首次开启或增删题目后，编译两遍即可更新题数。\par
+普通习题的主标题默认 16pt，副标题 10.5pt。下面从 \MCfile{content/zero-product-questions.tex} 读取两道矩阵题，再加一道变式。姓名和收录时间可留空，复练日期由学生手写。首次开启信息栏或增删题目后，编译两遍即可更新题数。\par
 \GuideSection{从课堂原题到一道变式}
 \begingroup\GCompact
 \begin{CodeExample}
@@ -275,6 +275,7 @@
 \MathCraftOutput{blank}
 \MathCraftSetup{student-info=true, student-name={张三},
                 collection-period={2026.11.01\,--\,11.30}}
+\MathCraftSetup{mistake-knowledge=full, mistake-error=full}
 \title{矩阵的零乘积专项训练}
 \begin{document}
 \maketitle
@@ -296,8 +297,8 @@
 \endgroup
 \GuideSection{检查题号与答案}
 原题显示为第 1、2 题，变式接着排第 3 题。习题模式中 \MCfile{example}、\MCfile{exercise} 和 \MCfile{problem} 共用一套题号。换节或换文件都不会重新编号。把 \MCfile{blank} 改成 \MCfile{full} 后，每道题后紧跟解析。
-\GuideSection{从题库导入错题}
-普通题用 \MCfile{answerblock}，错题将外层换成 \MCfile{mistake}。两版都在题号后显示出处、知识点和原错因，空项自动省略。主文件第 03 区的 \MCfile{mistake-source}、\MCfile{mistake-knowledge}、\MCfile{mistake-error} 分别控制这三项，默认开启。题库只需导出题目片段，题号由模板生成。
+\GuideSection{控制错题提示}
+\MCfile{mistake-source}、\MCfile{mistake-knowledge}、\MCfile{mistake-error} 分别控制出处、知识点和原错因。默认 \MCfile{true} 两版都显示，\MCfile{full} 仅解析版显示，\MCfile{false} 两版都隐藏。上例中，学生版的第 3 题只标出处，解析版保留三项。空项自动省略。
 \GWarn{缺少配套题目文件时，编译会报出文件名。独立题单可用 \GCmd{\input} 直接引用。题单中的普通正文和定理仍会显示，请把答案放入 \MCfile{solution}。}
 
 \GuideTitle{theory}{ENVIRONMENTS}{定义与定理}
@@ -633,20 +634,21 @@
 \GNote{图形较多时，可将绘图代码单独保存在 \MCfile{content/figure/}，用 \GCmd{\input} 引入。若图形给出了解题提示，应将它放在 \MCfile{solution} 内，避免出现在学生版。}
 
 \GuideTitle{setup}{GLOBAL SETTINGS}{全局参数速查}
-在 \GCmd{\documentclass} 之后、\MCcode{\begin{document}} 之前使用 \GCmd{\MathCraftSetup}。只需填写要改的项。多次设置同一个参数时，最后一次生效。\par
+在导言区用 \GCmd{\MathCraftSetup} 只写要改的项。同一参数以最后一次设置为准。\par
 \GuideSection{一份适合课堂书写的设置}
-这份设置会放大正文、增加行距并隐藏导图。单独指定的作答档位仍然生效。\GGap
+这份设置将题干放大到 12pt，正文和解析使用 11pt。单独指定的作答档位仍然生效。\GGap
 \begin{CodeExample}
 \MathCraftSetup{
-  body-size=11pt, line-spread=1.35,
+  body-size=11pt, question-size=12pt, line-spread=1.35,
   answer-space=5cm, mindmap=false
 }
 \end{CodeExample}
 \GuideSection{参数与默认值}
 \begin{GTable}[1.00]{K{43mm}K{26mm}G}
 \GT{参数} & \GT{默认值} & \GT{控制范围}\\\midrule
-\MCfile{body-size} & 10.5pt & 正文基本字号\\
-\MCfile{chapter-size} & 18pt / 16pt & 书籍章标题和讲义主标题 18pt，习题主标题 16pt\\
+\MCfile{body-size} & 10.5pt & 正文和解析的基本字号\\
+\MCfile{question-size} & 跟随正文 & 题干、题内公式和选项，错题本默认 11.5pt\\
+\MCfile{chapter-size} & 18pt & 章标题或主标题。普通习题默认 16pt，错题本 20pt\\
 \MCfile{topic-size} & 15pt & 书籍题型标题、短文档节标题\\
 \MCfile{example-size} & 11pt & 例题编号或练习题号\\
 \MCfile{note-size} & 10pt & 注和评注的文字\\
@@ -684,7 +686,7 @@
 上面一行替换原文档类声明。编译后在日志中搜索 \MCfile{MATHCRAFT-FONT}，其中 \MCfile{CJK} 表示中文方案，\MCfile{math} 表示数学方案。若需要复现原电脑的分页，请比较两台电脑的实际字体和 TeX 版本。
 \GuideSection{迁移时带上哪些文件}
 \GSub{只需模板和公开样例}
-复制整个项目或重新获取仓库。确认根目录有文档类、主文件和三个子目录。手册与讲义分别编译。若要使用双版命令，按\GPage{export}重新设置。
+复制整个项目或重新获取仓库。确认根目录有文档类、主文件和三个子目录。手册与讲义分别编译。若要使用 Windows 导出命令，按\GPage{export}重新设置。
 \GSub{还要本机三科样章和私人资料}
 另行复制 \MCfile{content/} 中的三份正文、\MCfile{content/mindmaps/} 中的同名导图、\MCfile{content/local/} 和插图。按\GPage{parts}在主文件中引用以下三份正文。\par\smallskip
 {\MCsize{10}{13}\raggedright
@@ -693,67 +695,58 @@
 \GWarn{不要把 \MCfile{font=...} 与旧稿的 \MCfile{mtpro2}、\MCfile{cm}、\MCfile{newtx} 或 \MCfile{math=...} 混用。若字体不齐，先用 \MCfile{portable} 验证，再按需恢复原字体。}
 
 \GuideTitle{export}{TEXSTUDIO}{在 TeXstudio 导出两版}
-日常用 F6 核对当前版本。需要同时留存学生版和解析版时，把定稿放进 \MCfile{MathCraft.tex}，保存所有子文件，再运行双版导出。\par
-\GuideSection{第一次配置用户命令}
-在“选项 → 设置 TeXstudio → 构建 → 用户命令”中新增一项。本项目使用以下标识和显示名称。名称栏按最后一行填写。\GGap
-\begin{GTable}[1.12]{K{44mm}G}
-标识 & \MCfile{mathcraftboth}\\
-显示名称 & MathCraft 双版导出\\
-合并填写 & \MCfile{mathcraftboth:MathCraft 双版导出}\\
+将讲义主文件与 \MCfile{mathcraft.cls} 放在同一目录。F6 预览由 \MCfile{\textbackslash MathCraftOutput} 控制。正式导出时，保存所有文件，在“工具 → 用户”选择要生成的版本。\par
+\GuideSection{一次配置，所有讲义共用}
+在 Windows 的“选项 → 设置 TeXstudio → 构建 → 用户命令”中添加下列四项。已有 \MCfile{mathcraftboth} 时更新原命令。可从 \MCfile{README.md} 直接复制四条命令。\GGap
+\begin{GTable}[1.14]{K{94mm}G}
+\GT{标识与显示名称} & \GT{版本参数}\\\midrule
+\MCfile{mathcraftblank:}MathCraft · 导出学生版 & \MCfile{blank}\\
+\MCfile{mathcraftfull:}MathCraft · 导出解析版 & \MCfile{full}\\
+\MCfile{mathcraftboth:}MathCraft · 导出双版本 & \MCfile{both}\\
+\MCfile{mathcraftcheck:}MathCraft · 检查双版本 & \MCfile{check}\\
 \end{GTable}
 \GGap
-在项目的 \MCfile{README.md} 中找到“在 TeXstudio 一键导出两版”，复制那一整行到命令栏。下方分行展示，便于检查每一次编译的入口。\GGap
-\begingroup\GCompact
+下面以双版本为例。填写时合成一行，中间保留空格。其他命令只替换 \MCfile{both}。\GGap
 \begin{CodeExample}
-xelatex -interaction=nonstopmode -halt-on-error
-  -output-directory=output template/MathCraft-blank.tex |
-xelatex -interaction=nonstopmode -halt-on-error
-  -output-directory=output template/MathCraft-blank.tex |
-xelatex -interaction=nonstopmode -halt-on-error
-  -output-directory=output template/MathCraft-full.tex |
-xelatex -interaction=nonstopmode -halt-on-error
-  -output-directory=output template/MathCraft-full.tex
+powershell.exe -NoProfile -NonInteractive -File
+  template/MathCraft-export.ps1 both "?ame)"
 \end{CodeExample}
-\endgroup
-\GCaption{实际填写时合为一行，换行处保留一个空格。三个竖线供 TeXstudio 串联命令。}
-\GuideSection{以后每次发放}
-打开并选中根目录的 \MCfile{MathCraft.tex}，确认 \MCfile{output/} 存在。选择“工具 → 用户 → MathCraft 双版导出”，等待两版各完成两遍 XeLaTeX。两份入口各自指定版本，无需手动切换预览开关。\GGap
-\begin{GTable}{K{78mm}G}
-\GT{操作与文件} & \GT{检查要点}\\\midrule
-\GRow{MathCraft.pdf}{F6 预览。文件名不随所选版本改变。}
-\GRow{output/MathCraft-blank.pdf}{发给学生。检查括号、答案和作答区。}
-\GRow{output/MathCraft-full.pdf}{教师留用。确认解析紧跟各题。}
+\GCaption{保留英文双引号和右括号。TeXstudio 会传入主文件的完整路径，支持中文和空格。}
+\GuideSection{先确认导出的是哪一份}
+编辑专用章节时，可在首行指定主文件，例如 \MCfile{\% !TeX root = ../张三-复习.tex}。共用章节请在 TeXstudio 中明确选定主文件。切换学生时，记得更改或取消原来的主文件设置。\par
+\GuideSection{以张三的讲义为例}
+\begin{GTable}[1.15]{K{75mm}G}
+\GT{路径} & \GT{用途}\\\midrule
+\GRow{张三-复习.pdf}{F6 预览，保存于主文件旁。}
+\GRow{output/blank/张三-复习.pdf}{发给学生。检查答案是否隐藏。}
+\GRow{output/full/张三-复习.pdf}{教师留用。确认题后有解析。}
+\GRow{output/build/张三-复习/}{按版本保存日志和辅助文件。}
 \end{GTable}
-\GWarn{两个导出入口都固定读取 \MCfile{MathCraft.tex}。在其他示例文件里按 F6 只更新该示例的 PDF。发放前核对两份文件的修改时间，避免误用旧版。}
+\GWarn{每版自动运行两遍 XeLaTeX。基础检查发现错误时保留原 PDF。单独导出时，若另一版已过期，请在发放前重新导出双版本。}
 
 \GuideTitle{check}{QUALITY CHECK}{发放前检查}
-先看学生版，再用解析版核对题号。两版页数可以不同，但题干、选项顺序和题号应一致。碰到不同页码时，优先按题号核对。\par
-\GuideSection{先做一次人工抽查}
-\begin{GTable}[1.35]{K{38mm}G}
-\GT{位置} & \GT{需要确认的内容}\\\midrule
-第一道选择题 & 学生版括号为空，解析版标记与实际正确项相符。\\
-最后一道题 & 两版都有这道题，解答完整，不缺题尾或末页。\\
-跨页题目 & 题头未孤立，作答区够用，分析框没有遮挡。\\
-公式密集页 & 分数、根号、上下标、极限方向和矩阵维数无误。\\
-导图与图形 & 连线和节点不重叠，坐标、曲线及标注与题意一致。\\
-目录或书签 & 抽查首章、末章及跨篇同号章节的跳转。\\
+保存主文件和正文。在“工具 → 用户”中选择“MathCraft · 导出双版本”。两版按题号对应，页数和换页位置可以不同。\par
+\GuideSection{导出时自动检查}
+正式导出会记录标题、启用的学生信息、题数、题干、选项、错题属性和引用文件。双版核对通过后才替换原 PDF。单独导出时只更新所选版本，并提示另一版是否过期。F6 只做预览。\par
+\GuideSection{发放前运行完整检查}
+安装 Python 3 和 PyMuPDF 后，选择“工具 → 用户 → MathCraft · 检查双版本”。命令读取已导出的 PDF，核对文件、首页和题目，筛查答案外露及排版问题，不会重新编译。\GGap
+\begin{GTable}[1.18]{K{30mm}G}
+\GT{报告} & \GT{以 MathCraft.tex 为例}\\\midrule
+基础检查 & \MCfile{output/build/MathCraft/basic-check.txt}\\
+完整检查 & \MCfile{output/build/MathCraft-check.txt}\\
 \end{GTable}
-\GuideSection{可选的自动检查}
-已安装 Python 3 和 PyMuPDF 时，可以在项目根目录运行下列命令。第一行检查刚编译的讲义预览，第二行对比正式导出的两版。选用与本次编译对应的一行即可。\GGap
-\begin{CodeExample}
-python -B -X utf8 template/MathCraft-check.py
-python -B -X utf8 template/MathCraft-check.py MathCraft
-\end{CodeExample}
-\GGap
-检查时保留 PDF 旁的日志与辅助文件。报告中的页码按 PDF 实际页数计算，包含封面和前置页。\GGap
-\begin{GTable}{K{32mm}G}
-\GT{检查对象} & \GT{报告路径}\\\midrule
-讲义预览 & \MCfile{output/build/MathCraft-preview-check.txt}\\
-正式双版 & \MCfile{output/build/MathCraft-check.txt}\\
+\GCaption{保留两版的编译记录和辅助文件。换主文件后，报告也随主文件更名。}
+\GuideSection{读懂检查结果}
+\begin{GTable}[1.22]{K{30mm}G}
+\GT{结果} & \GT{建议操作}\\\midrule
+错误 & 暂停发放。按题号和两版页码定位差异，修改后重新导出。\\
+警告 & 人工复查提示的页面，例如孤立标题、疑似答案或溢出。\\
+未完成 & 检查依赖和文件。缺少记录时重新导出，再做完整检查。\\
+通过 & 核对学生姓名、收录时间及发放目录，抽查首题和末题。\\
 \end{GTable}
-\GuideSection{如何处理待复核项}
-按报告打开对应页面。若发现答案外露，先检查解答是否在 \MCfile{solution} 中。若题号不同，检查两版是否使用相同的输入文件。修正源码后，重新导出并再检查一次。
-\GNote{自动检查只筛查排版和版本差异。解题过程、数值、图形和结论仍需逐题复核。正常编译与双版导出均无需 Python。}
+\GuideSection{最后再看一眼}
+检查学生版选择题的括号是否留空、作答区是否够用，解析版是否有对应解答。检查分数、根号、上下标、极限方向和图形，确认末页没有缺失。
+\GNote{自动检查不能判断公式与解答的数学正误。请只发放 \MCfile{blank/} 中对应学生的 PDF，编译记录中可能含有学生信息。}
 
 \GuideTitle{errors}{TROUBLESHOOTING}{常见问题}
 先看日志中第一条报错，再检查正在编译的主文件。后续大量错误可能由同一个缺失文件或未闭合的环境引起。\par
@@ -772,7 +765,7 @@ python -B -X utf8 template/MathCraft-check.py MathCraft
 \GSub{学生版仍有提示，或解析版选项没有答案}
 把提示放进 \MCfile{solution}。核对正确选项前的 \MCfile{\string\item*}，删掉手写空括号，检查日志里 \MCfile{MATHCRAFT-OUTPUT} 的值，再确认打开的是刚生成的文件。
 \GSub{双版导出后仍是昨天的题目}
-先保存所有文件。确认正在改的题目已被 \MCfile{MathCraft.tex} 引入，再检查用户命令是否执行完四次编译。F6 不更新 \MCfile{output/} 里的发放文件。
+保存所有文件，检查主文件和引入的题目。确认新命令已执行成功，按版本查看 \MCfile{blank/} 或 \MCfile{full/} 下的同名 PDF。F6 只更新预览。
 \GWarn{不要将 \MCfile{both} 传给 \GCmd{\MathCraftOutput}。单次预览只接受 \MCfile{blank} 或 \MCfile{full}。同时生成两版请使用\GPage{export}的用户命令。}
 
 \GuideTitle{index}{QUICK REFERENCE}{命令索引}

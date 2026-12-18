@@ -117,7 +117,7 @@
 % 只有书籍模式显示英文题名。切换模式时可保留这项设置。
 \newcommand{\MathCraftCoverEnglish}[1]{\def\MC@english{#1}}
 
-% 普通入口在导言区选择版本。独立发放两版时，两个入口各自指定版本。
+% F6 预览采用导言区选择的版本。导出时由公共脚本指定版本。
 \NewDocumentCommand{\MathCraftOutput}{m}{%
   \ifdefined\HandoutEdition
     \edef\MC@output{\HandoutEdition}%
@@ -159,5 +159,8 @@
     \renewcommand{\theHchapter}{\arabic{part}.\arabic{chapter}}}
 \else
   \RequirePackage{MathCraft-modes}
+\fi
+\ifdefined\MathCraftAudit
+  \MC@module{audit}\RequirePackage{MathCraft-audit}
 \fi
 \endinput

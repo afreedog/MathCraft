@@ -48,14 +48,22 @@
   }{\HandoutFontLookup}%
 }
 \typeout{MATHCRAFT-FONT: \MathCraftFontProfile; CJK=\MC@cjk; math=\ELEGANT@math}
-% 正文、题干及解答 10.5 pt；数学公式与上下标同步。行距系数沿用公共版式。
+% 正文和题干共用数学字号比例。行距系数沿用公共版式。
 \let\HandoutBaseNormalSize\normalsize
 \renewcommand{\normalsize}{\HandoutBaseNormalSize\fontsize{\HandoutBodyPt pt}{\fpeval{1.2*\HandoutBodyPt}pt}\selectfont}
-\newcommand{\MC@applysize}{%
-  \expanded{\noexpand\DeclareMathSizes{\HandoutBodyPt}{\HandoutBodyPt}%
-    {\fpeval{0.7*\HandoutBodyPt}}{\fpeval{0.55*\HandoutBodyPt}}}%
-  \normalsize}
+\newcommand*\MC@mathSizes[1]{%
+  \expanded{\noexpand\DeclareMathSizes{#1}{#1}{\fpeval{0.7*#1}}{\fpeval{0.55*#1}}}}
+\newcommand{\MC@applysize}{\MC@mathSizes{\HandoutBodyPt}\normalsize}
 \MC@applysize
+% 仅错题本有独立的默认题干字号。等导言区设置完成后再决定是否切换。
+\newcommand*\MC@questionSize{}
+\AtEndPreamble{%
+  \ifMC@mistakeBook\providecommand*\MC@questionPt{11.5}\fi
+  \ifdefined\MC@questionPt
+    \MC@mathSizes{\MC@questionPt}%
+    \renewcommand*\MC@questionSize{%
+      \fontsize{\MC@questionPt pt}{\fpeval{1.2*\MC@questionPt}pt}\selectfont}%
+  \fi}
 \newcommand{\HandoutChapterSize}{\fontsize{\HandoutChapterPt pt}{\fpeval{11/9*\HandoutChapterPt}pt}\selectfont}
 \newcommand{\HandoutTopicSize}{\fontsize{\HandoutTopicPt pt}{\fpeval{1.2*\HandoutTopicPt}pt}\selectfont}
 \newcommand{\HandoutExampleSize}{\fontsize{\HandoutExamplePt pt}{\fpeval{1.2*\HandoutExamplePt}pt}\selectfont}
@@ -67,6 +75,13 @@
 \expandafter\patchcmd\csname\string\example\endcsname
   {\color{main}{\examplename}}{\HandoutExampleSize\color{main}{\examplename}}{}{%
    \PackageError{MathCraft-fonts}{Cannot style the example number}{Check the example environment in elegantbook.cls.}}
+% 书籍和讲义在原环境排完题号后切换字号。习题模式有自己的题头。
+\ifMathCraftPractice\else
+  \newcommand*\MC@styleQuestion[1]{%
+    \expandafter\apptocmd\csname\string#1\endcsname{\MC@questionSize}{}{%
+      \PackageError{MathCraft-fonts}{Cannot style \string#1}{Check the question environment in elegantbook.cls.}}}
+  \forcsvlist{\MC@styleQuestion}{\example,\exercise,\problem}
+\fi
 \tcbset{common/.append style={fontupper=\normalfont\normalsize}}
 \AtBeginEnvironment{solution}{\let\citshape\rmfamily}
 \endinput
