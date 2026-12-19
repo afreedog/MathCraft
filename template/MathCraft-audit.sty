@@ -15,6 +15,10 @@
   \immediate\openout\MC@stream=\jobname.mca\relax
   \MC@record{mode}{\MathCraftMode}%
   \MC@record{edition}{\MC@output}%
+  % 与 \pdflastypos 相同，从纸张底端起算，单位为 sp。
+  \ifHandoutBlank
+    \MC@record{bodyBottom}{\number\dimexpr\paperheight-1in-\voffset-\topmargin-\headheight-\headsep-\textheight\relax}%
+  \fi
   \MC@record{mistakeBook}{\ifMC@mistakeBook yes\else no\fi}%
   \MC@record{studentInfo}{\ifMathCraftPractice\ifHandoutStudentInfo yes\else no\fi\else no\fi}}
 \AddToHook{cmd/maketitle/before}{%

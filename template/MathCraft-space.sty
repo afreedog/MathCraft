@@ -44,7 +44,10 @@
 \newcommand{\HandoutAnswerSpace}[1]{%
   \ifHandoutBlank
     \HO@read{#1}%
-    \ifHO@collect\else
+    \ifHO@collect
+      % 只有实际请求作答区才记录。none 和 0cm 是明确选择，区别于漏写。
+      \ifdefined\MathCraftAudit\MC@record{spaceMin}{\number\HO@minimum}\fi
+    \else
       % 独立 solution 的兼容写法。新题请用 answerblock 一并测量。
       \ifdim\HO@target>0pt\par\nobreak\vspace*{\HO@target}\fi
     \fi
@@ -95,6 +98,7 @@
       \global\advance\HO@extra by \dimen@
       \nobreak\vskip\HO@target plus \dimen@\relax
       \hrule height0pt width0pt\relax
+      \ifdefined\MathCraftAudit\HO@questionMark{space}\fi
     \fi
     \penalty\z@
   \fi}

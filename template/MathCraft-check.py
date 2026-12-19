@@ -30,6 +30,38 @@ def read(path):
 def compact(s):
     return "".join(s.split())
 
+# Match labels at a line or sentence boundary. A question can legitimately
+# mention an answer, ask to solve an equation, or leave the answer blank.
+ANSWER_LINE = re.compile(
+    r"(?:^|[。；;！？!?])(?:\d+[.．、])?"
+    r"(?:(?:参考|正确|标准)?答案(?:为|是(?!否)|选|如下|[：:=])"
+    r"|(?:故|所以|应|因此|∴)[，,]?选(?=[（(]?[A-Z])|答[：:])"
+    r"|[【\[〔](?:参考|正确|标准)?答案[】\]〕]"
+)
+EMPTY_ANSWER = re.compile(r"[（()）_＿…?？。．.]+|(?:多少|什么|哪[个项一]).*")
+SOLUTION_LINE = re.compile(
+    r"^(?:\d+[.．、]\s*)?(?:【|\[|〔)?"
+    r"(?:分析(?:与求解|与解答)?|解析|解答|解|参考答案|答案)(?:[】\]〕：:]|\s|$)"
+)
+
+def check_student_text(body, loc, issues, warnings):
+    suspect = False
+    for line in body.splitlines():
+        raw = line.strip()
+        text = compact(raw)
+        match = ANSWER_LINE.search(text)
+        if match:
+            value = text[match.end():].lstrip("：:为是=")
+            if value and not EMPTY_ANSWER.fullmatch(value):
+                issues.append(loc + "检测到已填写的答案，请核对学生版并将答案放入 solution。")
+                return
+            if not value:
+                suspect = True
+        elif SOLUTION_LINE.match(raw):
+            suspect = True
+    if suspect:
+        warnings.append(loc + "疑似含有单题分析或答案，请核实。")
+
 def check_toc(doc, toc, base, texlog, issues):
     if not toc:
         issues.append("书签为空。")
@@ -237,6 +269,11 @@ def check_question_fields(stems, headings, record, label, issues, warnings):
         raise ValueError(label + "  题干提取不完整，请核对 PDF 和编译记录。")
     for i, q in enumerate(record["questions"], 1):
         loc = f"{label} 第 {i} 题（PDF 第 {q['page']} 页）  "
+        if label == "学生版" and q["grouped"] == "yes":
+            if "spaceMin" not in q and q["solution"] == "missing":
+                issues.append(loc + "未找到作答区，请检查题组内的留白设置。")
+            if q["page"] != q["endPage"]:
+                issues.append(loc + "题干跨页，请调整分页。")
         if label == "解析版":
             if q["solution"] == "empty" or (q["solution"] == "missing" and q["grouped"] == "yes"):
                 issues.append(loc + "解答缺失。")
@@ -301,11 +338,22 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
     mistake_book = mode == "practice" and "MATHCRAFT-MISTAKE-BOOK: true" in texlog.splitlines()
     answer_color = 0x000000 if mistake_book else 0xff0000
     label = "学生版" if edition == "blank" else "解析版"
+    undefined = False
     for line in texlog.splitlines():
+        if re.match(r"^LaTeX Warning: (?:Reference|Hyper reference) .*\bundefined\b", line):
+            undefined = True
+            issues.append(label + "  存在未定义的交叉引用  " + line[:140])
+            continue
+        if line.startswith("LaTeX Warning: There were undefined references."):
+            if not undefined:
+                issues.append(label + "  存在未定义的交叉引用，请检查编译日志。")
+            continue
         if re.search(r"Overfull \\[hv]box|Missing character:|Question too tall|^! |"
                      r"^LaTeX Font Warning:|^Package (?:MathCraft-\S+|fancyhdr|hyperref) Warning:"
                      r"|^LaTeX Warning:.*(?:undefined|multiply defined)", line):
-            target = issues if line.startswith(("!", "Missing character:")) else warnings
+            target = issues if line.startswith((
+                "!", "Missing character:", "Package MathCraft-space Warning: Question too tall"
+            )) else warnings
             target.append(label + "  " + line.strip()[:140])
     if pdf is None:
         raise RuntimeError("未找到 PyMuPDF，无法检查 PDF。请安装 pymupdf。")
@@ -397,9 +445,8 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
                   r"（[一二三四五六七八九十]+）|[一二三四五六七八九十]+、|考核知识要点讲解|常考题型及其解题方法)", tail)
             ):
                 warnings.append(loc + "检查页末孤立标题或标签 " + tail[:28])
-            if edition == "blank" and re.search(
-                    r"(?m)^(?:分析(?:与求解|与解答)?|参考答案|答案|解)(?:\s|[：:])", body):
-                warnings.append(loc + "疑似含有单题分析或答案，请核实。")
+            if edition == "blank":
+                check_student_text(body, loc, issues, warnings)
             if mode == "practice":
                 # 题号独占版心左端的数字字形，避开解答中的缩进列表。
                 for line in lines:
@@ -480,7 +527,10 @@ def run(job, editions):
                 q = records["full"]["questions"][i-1]["page"]
                 issues.append(f"第 {i} 题的 PDF 文字有差异（学生版第 {p} 页，解析版第 {q} 页）。")
     name = job if editions else f"{job}-preview"
-    path = OUTPUT / "build" / (name + "-check.txt")
+    if len(editions) == 1:
+        path = OUTPUT / "build" / job / editions[0] / "check.txt"
+    else:
+        path = OUTPUT / "build" / (name + "-check.txt")
     path.parent.mkdir(parents=True, exist_ok=True)
     status = ("未完成" if incomplete else "有错误" if issues else "待复核" if warnings else "检查通过")
     scope = {"blank": "仅学生版", "full": "仅解析版"}.get(editions[0], "") if len(editions)==1 else (

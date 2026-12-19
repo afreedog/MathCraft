@@ -727,19 +727,19 @@ powershell.exe -NoProfile -NonInteractive -File
 \GuideTitle{check}{QUALITY CHECK}{发放前检查}
 保存主文件和正文。在“工具 → 用户”中选择“MathCraft · 导出双版本”。两版按题号对应，页数和换页位置可以不同。\par
 \GuideSection{导出时自动检查}
-正式导出会记录标题、启用的学生信息、题数、题干、选项、错题属性和引用文件。双版核对通过后才替换原 PDF。单独导出时只更新所选版本，并提示另一版是否过期。F6 只做预览。\par
+正式导出会核对题目和首页信息。第二遍编译仍有未定义引用、学生版题组漏设作答区或留白跨页时，保留原 PDF。无需留白可用 \MCfile{[none]} 或 \MCfile{[0cm]}。F6 只做预览。\par
 \GuideSection{发放前运行完整检查}
 安装 Python 3 和 PyMuPDF 后，选择“工具 → 用户 → MathCraft · 检查双版本”。命令读取已导出的 PDF，核对文件、首页和题目，筛查答案外露及排版问题，不会重新编译。\GGap
 \begin{GTable}[1.18]{K{30mm}G}
 \GT{报告} & \GT{以 MathCraft.tex 为例}\\\midrule
-基础检查 & \MCfile{output/build/MathCraft/basic-check.txt}\\
-完整检查 & \MCfile{output/build/MathCraft-check.txt}\\
+双版基础检查 & \MCfile{output/build/MathCraft/basic-check.txt}\\
+双版完整检查 & \MCfile{output/build/MathCraft-check.txt}\\
 \end{GTable}
-\GCaption{保留两版的编译记录和辅助文件。换主文件后，报告也随主文件更名。}
+\GCaption{单版报告在 \MCfile{output/build/MathCraft/} 下对应的 \MCfile{blank/} 或 \MCfile{full/} 目录，文件名为 \MCfile{basic-check.txt} 和 \MCfile{check.txt}。请保留编译记录。}
 \GuideSection{读懂检查结果}
 \begin{GTable}[1.22]{K{30mm}G}
 \GT{结果} & \GT{建议操作}\\\midrule
-错误 & 暂停发放。按题号和两版页码定位差异，修改后重新导出。\\
+错误 & 暂停发放。核对学生版外露的答案或两版差异，修改后重新导出。\\
 警告 & 人工复查提示的页面，例如孤立标题、疑似答案或溢出。\\
 未完成 & 检查依赖和文件。缺少记录时重新导出，再做完整检查。\\
 通过 & 核对学生姓名、收录时间及发放目录，抽查首题和末题。\\

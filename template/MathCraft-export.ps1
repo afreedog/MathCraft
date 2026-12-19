@@ -77,6 +77,13 @@ function Get-EditionText([string]$s, [string]$ed) {
 }
 
 function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
+    # Only the second pass is authoritative. Long reference names may wrap in the log.
+    if ($log -match '(?m)^LaTeX Warning: (?:There were undefined references\.|(?:Reference|Hyper reference) [^\r\n]*\bundefined\b[^\r\n]*)') {
+        throw "$ed 仍有未定义的交叉引用。$($Matches[0]) 请检查 $base.log"
+    }
+    if ($ed -eq 'blank' -and $log -match '(?m)^Package MathCraft-space Warning: Question too tall[^\r\n]*') {
+        throw "学生版题干和最小作答区超过一页，请拆分题目或调整留白。$($Matches[0])"
+    }
     $fields = [ordered]@{}
     $questions = [Collections.Generic.List[object]]::new()
     $question = $null
@@ -99,6 +106,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
             'choices'  { if ($question) { $question.choices += Get-ContentDigest $value
                          if ($value -cnotmatch '\\item\s*\*') { $question.unmarked = $true } } }
             'solution' { if ($question) { $question.solution = $value } }
+            'spaceMin' { if ($question) { $question.spaceMin = [int]$value } }
             'grouped'  { $question.grouped = $value }
             'number'   { $question.number = $value }
             'location' { $question.location = $value }
@@ -120,21 +128,38 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
         throw "$ed 版本或编译记录不完整。"
     }
     $fields.Remove('edition')
-    $marks = [regex]::Matches($log, '(?m)^MATHCRAFT-STEM: (start|end) (\d+) ')
-    if ($marks.Count -ne 2*$questions.Count) { throw "$ed 题干位置数量与题目数量不符。" }
+    $marks = [regex]::Matches($log, '(?m)^MATHCRAFT-STEM: (start|end|space) (\d+) (-?\d+)')
+    $pos = 0
     if ($fields.studentInfo -eq 'yes' -and $fields.printedTotal -cne [string]$questions.Count) {
         throw "$ed 首页题数为 $($fields.printedTotal)，实际为 $($questions.Count)。"
     }
     for ($i=0; $i -lt $questions.Count; $i++) {
         $q = $questions[$i]
-        $first = $marks[2*$i].Groups
-        $last = $marks[2*$i+1].Groups
+        if ($pos+1 -ge $marks.Count) { throw "$ed 题干位置记录不完整。" }
+        $first = $marks[$pos].Groups
+        $last = $marks[$pos+1].Groups
+        $pos += 2
         $q.page = [int]$first[2].Value
         $q.endPage = [int]$last[2].Value
         $label = "$ed 第 $($i+1) 题（PDF 第 $($q.page) 页）"
         if (-not $q.number -or -not $q.stem -or $first[1].Value -ne 'start' -or
             $last[1].Value -ne 'end' -or $q.page -lt 1 -or $q.page -gt $q.endPage) { throw "$label 题号或题干记录不完整。" }
         if ($fields.mode -eq 'practice' -and $q.number -ne [string]($i+1)) { throw "$label 题号不连续。" }
+        if ($ed -eq 'blank' -and $q.grouped -eq 'yes') {
+            if (-not $q.Contains('spaceMin')) {
+                throw "$label 缺少作答区。请在题组内指定 solution 或 \HandoutAnswerSpace，无需留白可用 [none]。"
+            }
+            if ($q.page -ne $q.endPage) { throw "$label 题干跨页，请调整分页。" }
+            if ($pos -lt $marks.Count -and $marks[$pos].Groups[1].Value -eq 'space') {
+                $end = $marks[$pos].Groups
+                $pos++
+                if ([int]$end[2].Value -ne $q.endPage) { throw "$label 作答区与题干分在不同页。" }
+                # Both coordinates are in scaled points from the paper bottom. Allow 1pt for rounding.
+                $bottom = [int]$end[3].Value
+                if ($bottom -lt [int]$fields.bodyBottom - 65536) { throw "$label 作答区超出版心下缘。" }
+                if ([int]$last[3].Value - $bottom -lt $q.spaceMin - 65536) { throw "$label 作答区不足设定的最小高度。" }
+            } elseif ($q.spaceMin -gt 0) { throw "$label 未找到作答区的结束位置。" }
+        }
         if ($ed -eq 'full') {
             if ($q.solution -eq 'empty' -or ($q.grouped -eq 'yes' -and $q.solution -eq 'missing')) {
                 throw "$label 缺少非空的 solution 解答。"
@@ -144,6 +169,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
             }
         }
     }
+    if ($pos -ne $marks.Count) { throw "$ed 题干或作答区位置数量与题目数量不符。" }
     $sections = foreach ($line in [IO.File]::ReadLines("$base.aux")) {
         if ($line -match '^\\@writefile\{toc\}\{\\contentsline\s*(\{(?:part|chapter|section|subsection)\}\{.*\})\{[^{}]*\}\{[^{}]*\}') { $Matches[1] }
     }
@@ -213,7 +239,7 @@ $build = Join-Path $project "output/build/$stem"
 # Avoid two jobs publishing the same document at once.
 $lock = [IO.FileStream]::new("$build/export.lock", [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
 Push-Location -LiteralPath $project
-$report="$build/basic-check.txt"
+$report = if ($Edition -in 'blank','full') { "$build/$versions/basic-check.txt" } else { "$build/basic-check.txt" }
 $fullReport="$project/output/build/$stem-check.txt"
 $utf8 = [Text.UTF8Encoding]::new($true)
 $heading="MathCraft   $stem   $Edition   $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
@@ -227,6 +253,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "完整检查有待处理项，详见 $fullReport" }
         return
     }
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($report))
     [IO.File]::WriteAllText($report,"$heading   基础检查未完成。",$utf8)
     [IO.File]::WriteAllText($fullReport,"$heading   完整检查未完成。请确认导出成功后重新运行检查。",$utf8)
     $files = foreach ($version in $versions) {
@@ -238,6 +265,10 @@ try {
         $dest = Join-Path $project "output/$version"
         [void][IO.Directory]::CreateDirectory($dest)
         [void][IO.Directory]::CreateDirectory($folder)
+        # Invalidate only checks that depend on the edition being rebuilt.
+        if ([IO.File]::Exists("$folder/check.txt")) {
+            [IO.File]::WriteAllText("$folder/check.txt","$heading   $version 单版检查未完成，请重新检查。",$utf8)
+        }
         # Do not check yesterday's PDF against today's incomplete build.
         [IO.File]::WriteAllText("$base.pending", 'Export incomplete')
         $inputLine = "\def\MathCraftAudit{1}\def\HandoutEdition{$version}\input{./$($source.Name)}"
