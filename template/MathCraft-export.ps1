@@ -5,7 +5,9 @@ param(
     [ValidateSet('blank', 'full', 'both', 'check')]
     [string]$Edition,
     [Parameter(Mandatory, Position=1)]
-    [string]$RootFile
+    [string]$RootFile,
+    # Use "both <master.tex> -Serial" when only one XeLaTeX process is available.
+    [switch]$Serial
 )
 
 $ErrorActionPreference = 'Stop'
@@ -229,6 +231,52 @@ function Get-OtherEditionStatus($current) {
     } catch { return "另一版（$ed）过期或无法核实，请重新导出。$($_.Exception.Message)" }
 }
 
+# Each edition has its own output directory. Finish both first passes before
+# starting the second passes, and leave all checks and publishing to the caller.
+function Invoke-MathCraftBuild([object[]]$Tasks) {
+    foreach ($pass in 1,2) {
+        $running = @{}
+        $exitCodes = @{}
+        try {
+            foreach ($task in $Tasks) {
+                $ed = $task.Version
+                Write-Host "MathCraft | $($source.Name) | $ed | XeLaTeX $pass/2"
+                $inputLine = "\def\MathCraftAudit{1}\def\HandoutEdition{$ed}\input{./$($source.Name)}"
+                $options = @('-interaction=batchmode','-halt-on-error','-no-shell-escape','-recorder',
+                             '-jobname=document',"-output-directory=$($task.Work)")
+                if ($Tasks.Count -eq 1) {
+                    & $engine @options $inputLine | Out-Host
+                    $exitCodes[$ed] = $LASTEXITCODE
+                } else {
+                    # Windows PowerShell 5.1 has no ProcessStartInfo.ArgumentList.
+                    # Only the last argument can contain spaces. Do not invoke a shell.
+                    $start = [Diagnostics.ProcessStartInfo]::new($engine)
+                    $start.WorkingDirectory = $project
+                    $start.UseShellExecute = $false
+                    $start.CreateNoWindow = $true
+                    $start.Arguments = ($options -join ' ') + ' "' + $inputLine + '"'
+                    $running[$ed] = [Diagnostics.Process]::Start($start)
+                }
+            }
+        } finally {
+            # A failed launch or compile must not leave a sibling writing during cleanup.
+            foreach ($ed in $running.Keys) {
+                $child = $running[$ed]
+                try {
+                    $child.WaitForExit()
+                    $exitCodes[$ed] = $child.ExitCode
+                } finally { $child.Dispose() }
+            }
+        }
+        foreach ($task in $Tasks) {
+            if ($exitCodes[$task.Version] -ne 0) {
+                throw "$($task.Version) XeLaTeX 第 $pass 遍编译失败。请检查 $($task.Base).log"
+            }
+            if ($pass -eq 1) { $task.Initial = [pscustomobject](Get-InputDigests "$($task.Temp)/document") }
+        }
+    }
+}
+
 $engine = (Get-Command xelatex -CommandType Application | Select-Object -First 1).Source
 $versions = if ($Edition -eq 'both') { 'blank', 'full' } else { $Edition.ToLowerInvariant() }
 $runId = [guid]::NewGuid().ToString('N')
@@ -243,6 +291,7 @@ $report = if ($Edition -in 'blank','full') { "$build/$versions/basic-check.txt" 
 $fullReport="$project/output/build/$stem-check.txt"
 $utf8 = [Text.UTF8Encoding]::new($true)
 $heading="MathCraft   $stem   $Edition   $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+$tasks = @()
 try {
     if ($Edition -eq 'check') {
         [IO.File]::WriteAllText($fullReport,"$heading   完整检查未完成，请检查 Python 3 和 PyMuPDF。",$utf8)
@@ -256,7 +305,7 @@ try {
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($report))
     [IO.File]::WriteAllText($report,"$heading   基础检查未完成。",$utf8)
     [IO.File]::WriteAllText($fullReport,"$heading   完整检查未完成。请确认导出成功后重新运行检查。",$utf8)
-    $files = foreach ($version in $versions) {
+    $tasks = foreach ($version in $versions) {
         $folder = Join-Path $build $version
         $base = Join-Path $folder 'document'
         # Some Windows TeX Live builds corrupt non-ASCII -output-directory values.
@@ -271,42 +320,51 @@ try {
         }
         # Do not check yesterday's PDF against today's incomplete build.
         [IO.File]::WriteAllText("$base.pending", 'Export incomplete')
-        $inputLine = "\def\MathCraftAudit{1}\def\HandoutEdition{$version}\input{./$($source.Name)}"
-        [void][IO.Directory]::CreateDirectory($temp)
-        try {
+        [pscustomobject]@{
+            Version=$version; Folder=$folder; Base=$base; Work=$work; Temp=$temp
+            Target=(Join-Path $dest "$stem.pdf"); Initial=$null
+        }
+    }
+    try {
+        foreach ($task in $tasks) {
+            [void][IO.Directory]::CreateDirectory($task.Temp)
             # Carry forward cross references when a long book needs more passes.
             foreach ($ext in 'aux','out','toc') {
-                if ([IO.File]::Exists("$base.$ext")) { [IO.File]::Copy("$base.$ext","$temp/document.$ext") }
+                $previous = "$($task.Base).$ext"
+                if ([IO.File]::Exists($previous)) { [IO.File]::Copy($previous,"$($task.Temp)/document.$ext") }
             }
-            foreach ($pass in 1,2) {
-                Write-Host "MathCraft | $($source.Name) | $version | XeLaTeX $pass/2"
-                & $engine -interaction=batchmode -halt-on-error -no-shell-escape -recorder -jobname=document "-output-directory=$work" $inputLine | Out-Host
-                if ($LASTEXITCODE -ne 0) {
-                    throw "XeLaTeX 编译失败。请检查 $base.log"
-                }
-                if ($pass -eq 1) { $initial = [pscustomobject](Get-InputDigests "$temp/document") }
-            }
-        } finally {
-            # Archive this run's own files. Keep diagnostic logs on compilation errors.
-            foreach ($f in [IO.Directory]::EnumerateFiles($temp)) {
-                $to = Join-Path $folder ([IO.Path]::GetFileName($f))
+        }
+        if ($Serial) {
+            foreach ($task in $tasks) { Invoke-MathCraftBuild $task }
+        } else {
+            Invoke-MathCraftBuild $tasks
+        }
+    } finally {
+        # Archive both runs, including diagnostic logs on compilation errors.
+        foreach ($task in $tasks) {
+            if (-not [IO.Directory]::Exists($task.Temp)) { continue }
+            foreach ($f in [IO.Directory]::EnumerateFiles($task.Temp)) {
+                $to = Join-Path $task.Folder ([IO.Path]::GetFileName($f))
                 [IO.File]::Copy($f,$to,$true)
                 [IO.File]::Delete($f)
             }
-            [IO.Directory]::Delete($temp,$false)
+            [IO.Directory]::Delete($task.Temp,$false)
         }
+    }
+    $files = foreach ($task in $tasks) {
+        $base = $task.Base
+        $version = $task.Version
         $log = [IO.File]::ReadAllText("$base.log")
         if ($log -notmatch "(?m)^MATHCRAFT-OUTPUT: $version\r?$" -or
             $log -notmatch 'Output written on ' -or -not [IO.File]::Exists("$base.pdf")) {
             throw "未生成预期的 $version 版本。请检查 $base.log"
         }
-        if (-not (Test-InputsCurrent $initial)) { throw '两遍编译之间源文件有改动，请保存后重试。' }
-        try { $record = Read-EditionRecord $base $version $log }
-        finally { [IO.File]::Delete("$base.mca") }
+        if (-not (Test-InputsCurrent $task.Initial)) { throw '两遍编译之间源文件有改动，请保存后重试。' }
+        $record = Read-EditionRecord $base $version $log
         [pscustomobject]@{
             Record = $record
             Base = $base
-            Target = Join-Path $dest "$stem.pdf"
+            Target = $task.Target
             Backup = "$base.$([guid]::NewGuid()).bak"
         }
     }
@@ -361,6 +419,11 @@ try {
     }
     throw
 } finally {
-    Pop-Location
-    $lock.Dispose()
+    try {
+        # One edition may have finished even if the other failed before validation.
+        foreach ($task in $tasks) { [IO.File]::Delete("$($task.Base).mca") }
+    } finally {
+        Pop-Location
+        $lock.Dispose()
+    }
 }
