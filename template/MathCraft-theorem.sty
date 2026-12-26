@@ -1,0 +1,92 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-theorem}[2026/12/27 Mathematical statements and proofs]
+\RequirePackage{xparse,manfnt}
+% 短讲义全篇连续，书中可按章或节计数。允许共用一条定理序列。
+\newcommand*\MC@statementCounter[1]{%
+  \ifMathCraftBook
+    \newcounter{#1}[\MC@thmwithin]%
+    \csdef{the#1}{\csuse{the\MC@thmwithin}.\arabic{#1}}%
+  \else
+    \newcounter{#1}%
+  \fi}
+\ifMC@shared\MC@statementCounter{mcstatement}\fi
+\tcbset{mc statement/.style={
+  enhanced,unbreakable,boxrule=.5pt,top=8pt,before skip=8pt,
+  colframe=#1,colbacktitle=#1,colback=#1!5,
+  fonttitle=\bfseries,fontupper=\normalfont\normalsize,
+  attach boxed title to top left={xshift=.15in,yshift=-.11in},
+  boxed title style={colframe=white,boxrule=0pt,arc=0pt,outer arc=0pt}}}
+\newcommand*\MC@statementMark[2]{%
+  \node[anchor=south east,outer sep=0pt,text=#1] at (frame.south east) {$#2$};}
+\newcommand*\MC@statementName[3]{%
+  #1\space#2\ifblank{#3}{\ifblank{#2}{\space}{}}{\space(#3)}}
+% 编号与链接都由盒子创建，避免链接节点在分页时把框前间距留在页顶。
+\newcommand*\MC@frame[4]{%
+  \newtcolorbox[use counter*=#2]{MCframe#1}[1]{%
+    mc statement=#3,title={\MC@statementName{\csuse{#1name}}{\thetcbcounter}{##1}},
+    phantom={\MC@statementLabel},
+    overlay unbroken and last={\MC@statementMark{#3}{#4}}}%
+  \newtcolorbox{MCframe#1*}[1]{%
+    mc statement=#3,title={\MC@statementName{\csuse{#1name}}{}{##1}},
+    overlay unbroken and last={\MC@statementMark{#3}{#4}}}}
+% 简洁版使用 amsthm 的行内标题。与框式共用计数器，证明仍沿用讲义样式。
+\ifdefstring{\MC@boxStyle}{simple}{%
+  \RequirePackage{amsthm}
+  \let\proof\relax\let\endproof\relax
+}{}
+\newcommand*\MC@plainFrame[3]{%
+  \newtheoremstyle{mc#1}{3pt}{3pt}{\kaishu}{\dimexpr .25em-3pt\relax}%
+    {\color{#3}\bfseries}{}{.5em}{\thmname{##1\space}\thmnumber{##2\space}\thmnote{(##3)}}%
+  \theoremstyle{mc#1}%
+  \newtheorem{MCinline#1}[#2]{\csuse{#1name}}%
+  \newtheorem*{MCinline#1*}{\csuse{#1name}\space}%
+  \newenvironment{MCframe#1}[1]{%
+    \begin{MCinline#1}[##1]\MC@statementLabel}{\end{MCinline#1}}%
+  \newenvironment{MCframe#1*}[1]{%
+    \begin{MCinline#1*}[##1]}{\end{MCinline#1*}}}
+\newcommand*\MC@initFrame[4]{%
+  \ifdefstring{\MC@boxStyle}{simple}{\MC@plainFrame{#1}{#2}{#3}}{\MC@frame{#1}{#2}{#3}{#4}}}
+% 旧讲义的 [标题] 和 {标题} 均可用。允许题名后接 \label 或简写的 {标签}。
+\newcommand*\MC@statement[5]{%
+  \csdef{#1name}{#2}%
+  \ifMC@shared
+    \MC@initFrame{#1}{mcstatement}{#4}{#5}%
+  \else
+    \MC@statementCounter{#1}\MC@initFrame{#1}{#1}{#4}{#5}%
+  \fi
+  \NewDocumentEnvironment{#1}{g O{} t\label g}{%
+    \def\MC@statementLabel{%
+      \IfValueT{##4}{\IfBooleanTF{##3}{\label{##4}}{\ifblank{##4}{}{\label{#3:##4}}}}}%
+    \IfNoValueTF{##1}{\begin{MCframe#1}{##2}}{\begin{MCframe#1}{##1}}%
+    \ignorespaces}{\end{MCframe#1}}%
+  \NewDocumentEnvironment{#1*}{g O{}}{%
+    \IfNoValueTF{##1}{\begin{MCframe#1*}{##2}}{\begin{MCframe#1*}{##1}}%
+    \ignorespaces}{\end{MCframe#1*}}}
+\MC@statement{definition}{定义}{def}{main}{\clubsuit}
+\MC@statement{theorem}{定理}{thm}{second}{\heartsuit}
+\MC@statement{lemma}{引理}{lem}{second}{\heartsuit}
+\MC@statement{corollary}{推论}{cor}{second}{\heartsuit}
+\MC@statement{postulate}{公设}{pos}{second}{\heartsuit}
+\MC@statement{axiom}{公理}{axi}{second}{\heartsuit}
+\MC@statement{proposition}{命题}{pro}{third}{\spadesuit}
+\providecommand{\proofname}{证明}
+\renewcommand{\proofname}{证明}
+\newenvironment{proof}{%
+  \par\noindent\textbf{\color{second}\proofname\;}\space\fangsong\color{black!90}\ignorespaces}{\par}
+% 页边笔记带有提示符，行内注释沿用正文的字体。
+\newcommand*\notename{笔记}
+\newcommand*\remarkname{注}
+\newenvironment{remark}{\noindent\textcolor{second}{\bfseries\remarkname}}{\par}
+\newenvironment{note}{%
+  \par\noindent\kern-3pt\llap{\scriptsize\color{red!90}\textdbend\quad}\space
+  \textcolor{second}{\bfseries\notename}\space\kaishu\ignorespaces}{\par}
+\newenvironment{custom}[1]{%
+  \par\noindent\textcolor{third}{\bfseries #1}\space\kaishu\ignorespaces}{\par}
+\newcommand*\MC@aside[2]{%
+  \csdef{#1name}{#2}%
+  \newenvironment{#1}{\begin{custom}{\csuse{#1name}}}{\end{custom}}}
+\MC@aside{property}{性质}
+\MC@aside{assumption}{假设}
+\MC@aside{conclusion}{结论}
+\endinput

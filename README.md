@@ -13,12 +13,12 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | 目录 | 用途 |
 | --- | --- |
 | [content/](content/) | 保存各章正文和题目。在 [MathCraft.tex](MathCraft.tex) 中按授课顺序写入 `\MathCraftChapter{content/章名}` |
-| [template/](template/) | 调整版式、字号、题记和封面，维护第三方组件及检查脚本 |
+| [template/](template/) | 调整版式、字号、题记和封面，维护数学环境、选项布局及检查脚本 |
 | [output/](output/) | 学生版放在 `blank/`，解析版放在 `full/`，辅助文件和检查报告放在 `build/` |
 
 ## 用 XeLaTeX 直接编译
 
-1. 保留根目录的 [mathcraft.cls](mathcraft.cls)、[MathCraft.tex](MathCraft.tex) 和三个子目录。安装带有 XeLaTeX 和中文支持的 TeX Live。文档类从 `template/` 加载随附的 ElegantBook、exam-zh 和排版模块。
+1. 保留根目录的 [mathcraft.cls](mathcraft.cls)、[MathCraft.tex](MathCraft.tex) 和三个子目录。安装带有 XeLaTeX 和中文支持的 TeX Live。MathCraft 2.0 直接加载 LaTeX 标准 `book` 类，章节、定理和选项由 `template/` 下的排版模块实现。
 2. 示例入口使用 `\documentclass[book,font=auto]{mathcraft}`。安装完整的 TeX Live 后即可试排。需要完全复现方正版式时，请看[字体和检查](#字体和检查)。
 3. 在 TeXstudio 打开 [MathCraft.tex](MathCraft.tex)。仓库默认编译 `book` 模式的[《矩阵的零乘积》](content/zero-product.tex)，包括封面、章节导图、定理、两道例题和方法总结。
 4. 保存后按 **F6**，查看根目录下的 `MathCraft.pdf`。若编译器提示重跑，或目录、书签与交叉引用尚未更新，再按一次 **F6**。等效命令为 `xelatex MathCraft.tex`。
@@ -360,7 +360,12 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | --- | --- |
 | [MathCraft.tex](MathCraft.tex) | 主入口。选择文档模式、输出版本，修改标题、封面和正文顺序 |
 | [mathcraft.cls](mathcraft.cls) | 文档类、模式和版本选择、模板名、标语与共同创作题记 |
-| [template/MathCraft-layout.sty](template/MathCraft-layout.sty) | 统一加载排版模块，设置公式、目录及标题样式 |
+| [template/MathCraft-base.sty](template/MathCraft-base.sty) | 版心、文档信息与基础宏包 |
+| [template/MathCraft-theme.sty](template/MathCraft-theme.sty) | 正文配色、列表和链接样式 |
+| [template/MathCraft-structure.sty](template/MathCraft-structure.sty) | 篇章标题、附录、双栏目录和书签 |
+| [template/MathCraft-theorem.sty](template/MathCraft-theorem.sty) | 定义、定理、证明、编号和引用 |
+| [template/MathCraft-choices.sty](template/MathCraft-choices.sty) | 选项解析、标签、测宽与分栏 |
+| [template/MathCraft-layout.sty](template/MathCraft-layout.sty) | 例题与习题、正文、公式和题组排版 |
 | [template/MathCraft-editions.sty](template/MathCraft-editions.sty) | 学生版与解析版的答案、解析及选择题显示规则 |
 | [template/MathCraft-space.sty](template/MathCraft-space.sty) | 题目分页与作答区高度 |
 | [template/MathCraft-fonts.sty](template/MathCraft-fonts.sty) | 字体设置 |
@@ -402,9 +407,27 @@ python -B -X utf8 template/MathCraft-check.py MathCraft
 
 两条命令的报告分别保存为 `output/build/MathCraft-preview-check.txt` 和 `output/build/MathCraft-check.txt`。检查其他讲义时，将第二行最后的 `MathCraft` 换成主文件名，例如 `sample-mistakes` 或 `"张三 复习.tex"`，可再加 `preview`、`blank` 或 `full` 只检查一个版本。检查前请保留预览旁的日志和 `output/build/` 中相应的辅助文件。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
 
-## 组件来源
+## 升级到 2.0
 
-- [ElegantBook 4.7](https://github.com/ElegantLaTeX/ElegantBook) 提供基础文档类。见 [ElegantBook 许可](template/elegantbook/LICENSE.txt)。
-- [exam-zh 0.3.8](https://github.com/xkwxdyy/exam-zh) 提供选择题、圈号和计数器模块。见 [exam-zh 许可](template/exam-zh/LICENSE.txt)。
+1. 同步更新根目录下的 `mathcraft.cls` 和整个 `template/`。保留自己的主文件、`content/`、`local/` 和 `output/`。若曾直接改过模板，先备份并核对这些改动。
+2. 原有的 `\documentclass`、`\MathCraftSetup`、题目写法、F6 预览和 TeXstudio 四条用户命令继续使用。旧版的两个组件目录可移出工程。自定义内容若直接调用其他模板的内部命令，需要单独核对。
+3. 先用 XeLaTeX 预览两遍，再按需导出双版本。正式检查会校验源文件指纹，升级前的 PDF 依然可以阅读，重新导出后才能用当前源码核对。
 
-两组第三方源码按原样保留。共同创作题记指本项目对一对一讲义模板的设计与实现。
+### 模板回归检查
+
+维护模板时，在项目根目录运行 [回归脚本](tests/regression.py)。脚本需要 PowerShell、XeLaTeX、Python 3 和 PyMuPDF。它把公开样例和模板复制到独立的 `output/build/regression-…/` 目录，不读取个人章节，不覆盖日常导出的 PDF。
+
+~~~sh
+python -B -X utf8 tests/regression.py
+python -B -X utf8 tests/regression.py --full
+~~~
+
+常规检查覆盖三种文档模式、错题本、长短选项、多选题、跨篇编号与引用，并读取 XeLaTeX 的文件清单来确认实际加载的文档类和模块。`--full` 还会检查便携字体和使用手册。要逐一验证错题题头的 27 种显示组合，可加 `--fields`，这会额外导出 54 份 PDF。
+
+保留一次成功运行所打印的测试目录，下次使用相同参数并加上 `--compare "上次的测试目录"`，即可逐页对比图像和书签。比较时应保持字体、TeX Live 和 PyMuPDF 版本相同。
+
+## 组件沿革
+
+早期版本使用了 ElegantLaTeX 的 [ElegantBook 4.7](https://github.com/ElegantLaTeX/ElegantBook) 和 Zeping Lee、Kangwei Xia 的 [exam-zh 0.3.8](https://github.com/xkwxdyy/exam-zh)。感谢两项工作的作者。历史版本 `462b877` 保留原始文件和版权声明。两份相同的许可文本合并保存在 [LPPL 1.3c](template/LPPL-1.3c.txt)。
+
+2.0 直接使用标准 `book` 和通用 LaTeX 宏包。MathCraft 自己实现中文篇章、目录、教学环境、计数和选择题排版，编译时不加载上述两个模板。旧版可选封面图片与标志仍放在 `template/figure/`。共同创作题记指本项目对一对一讲义模板的设计与实现。

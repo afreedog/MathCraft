@@ -1,0 +1,41 @@
+% !TeX program = xelatex
+% 旧字体写法、双面留白、页眉开关、简洁定理、定制选项与计数器。
+\documentclass[book,math=cm,twoside,simple,usesamecnt]{mathcraft}
+\MathCraftSetup{header=false,edition-mark=false}
+\newcounter{optionruns}
+\newcommand{\testnumber}[1]{\printnumber{\value{#1}}}
+\newcommand{\printnumber}[1]{\textbf{\number\numexpr #1+3\relax}}
+\AddChoicesCounter{\testnumber}{\printnumber}
+\begin{document}
+\mainmatter
+\chapter{连续性}
+\begin{definition}[连续函数]\label{d:first}
+若 $\lim_{x\to a} f(x)=f(a)$，则称 $f$ 在 $a$ 处连续。
+\end{definition}
+\begin{theorem}[连续函数的积]\label{t:next}
+若 $f$ 和 $g$ 在 $a$ 处连续，则 $fg$ 在 $a$ 处连续。
+\end{theorem}
+\begin{proof}利用定义 \ref{d:first} 及极限的乘法法则即可。\end{proof}
+\cleardoublepage
+\chapter{编号}
+\begin{enumerate}[label=\circlednumber*]
+  \item 整数 \circlednumber{1+2}。
+  \item 计数器 \tikzcirclednumber{enumi}。
+\end{enumerate}
+\begin{example}哪一项恒为正数
+  \begin{choices}[label={(\testnumber*)}]
+    \item \stepcounter{optionruns}$x$
+    \item* \stepcounter{optionruns}$x^2+1$
+    \item \stepcounter{optionruns}$\sin x$
+    \item \stepcounter{optionruns}$-x^2$
+  \end{choices}
+\end{example}
+\ifnum\value{optionruns}=4\else\PackageError{fixture}{Option body repeated}{}\fi
+\begin{example}下列哪些数是质数
+  \begin{choices}[index=2,label=(\alph*),max-columns=2]
+    \item* $2$ \item $4$ \item* $5$ \item $6$ \item $8$
+  \end{choices}
+\end{example}
+\newpage
+利用定理 \ref{t:next}，由 $f$ 连续可以推出 $f^2$ 连续。
+\end{document}

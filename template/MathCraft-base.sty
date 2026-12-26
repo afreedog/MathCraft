@@ -1,0 +1,32 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-base}[2026/12/27 Page, document metadata and common packages]
+\RequirePackage{setspace,csquotes}
+\RequirePackage{hyperref}
+\RequirePackage{geometry}
+\geometry{hmargin=20mm,vmargin=25.4mm,headheight=2.17cm,headsep=4mm,footskip=12mm}
+\RequirePackage{indentfirst,comment}
+
+% 正文排版前的基准行高为 14.4pt。段距在此处测算。
+\renewcommand{\baselinestretch}{1.2}
+\normalsize
+\setlength{\parskip}{.3\baselineskip}
+
+% 旧主文件直接使用 \title、\author 和 \date。省略时不输出缺省署名与当天日期。
+\author{}\date{}
+\newcommand*\MC@metadata[1]{\expandafter\newcommand\csname #1\endcsname[1]{\csgdef{@#1}{##1}}}
+\forcsvlist{\MC@metadata}{subtitle,version,institute,extrainfo,logo,cover}
+\newcommand{\bioinfo}[2]{\gdef\@bioinfo{{\kaishu #1}：#2}}
+
+\RequirePackage[table]{xcolor}
+\RequirePackage{graphicx,tabularx,multicol,multirow,makecell}
+\RequirePackage[shortlabels,inline]{enumitem}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,backgrounds,shadows,patterns,positioning}
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\RequirePackage{needspace}
+\RequirePackage{pifont,bbding}
+\RequirePackage[flushmargin,stable]{footmisc}
+\setlength{\footnotesep}{12pt}
+\endinput

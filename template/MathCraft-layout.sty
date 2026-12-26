@@ -1,13 +1,27 @@
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
 \ProvidesPackage{MathCraft-layout}[2026/12/04 Shared mathematics handout layout]
-% Load the edition and choice support before the common layout.
+\MC@applysize
+% 教材与讲义采用各自的题目序列。练习模式在 modes 中共用 exam。
+\newcommand{\examplename}{例题}
+\newcommand{\exercisename}{练习}
+\newcommand{\problemname}{问题}
+\newcommand{\solutionname}{解}
+\newcommand*\MC@questionCounter[1]{%
+  \newcounter{#1}[chapter]%
+  \csdef{the#1}{\thechapter.\arabic{#1}}}
+\forcsvlist{\MC@questionCounter}{exam,exer,prob}
+\newcommand*\MC@questionStart[4]{%
+  \refstepcounter{#1}\par\noindent
+  #2{\bfseries\color{main}#3\space\csuse{the#1}\ifblank{#4}{\space}{\space#4\hspace{.25em}}}%
+  \rmfamily\MC@questionSize\ignorespaces}
+\newenvironment{example}[1][]{%
+  \MC@questionStart{exam}{}{\HandoutExampleSize\examplename}{#1}}{\par\ignorespacesafterend}
+\newenvironment{exercise}[1][]{%
+  \MC@questionStart{exer}{\kern-3pt\llap{\scriptsize\color{red!90}\HandPencilLeft\quad}\space}{\exercisename}{#1}}%
+  {\par\ignorespacesafterend}
+\newenvironment{problem}[1][]{%
+  \MC@questionStart{prob}{}{\problemname}{#1}}{\par\ignorespacesafterend}
 \RequirePackage{MathCraft-editions}
-\RequirePackage{enumitem}
-\RequirePackage{needspace}
-\RequirePackage{tabularx}
-
-% Each current definition/theorem fits on one page.
-\tcbset{common/.append style={unbreakable}}
 % Leave a line between complete worked examples in both editions.
 \BeforeBeginEnvironment{example}{\par\addvspace{\baselineskip}\Needspace{4\baselineskip}\begin{samepage}}
 \AfterEndEnvironment{example}{\end{samepage}}
@@ -24,7 +38,7 @@
 \linespread{\HandoutLineSpread}
 \BeforeBeginEnvironment{proof}{\par\Needspace{3.5\baselineskip}}
 \AtBeginEnvironment{proof}{\clubpenalty=10000\relax}
-\setlength{\parskip}{0.3\baselineskip}
+
 \setlist[enumerate]{itemsep=0.5\baselineskip,topsep=0.55\baselineskip,parsep=0.15\baselineskip}
 \AtBeginDocument{
   % Keep clearance around tall inline fractions.
@@ -37,24 +51,6 @@
   \setlength{\abovedisplayshortskip}{7pt plus 2pt}
   \setlength{\belowdisplayshortskip}{9pt plus 2pt minus 2pt}
 }
-% Match the book's part/chapter/section/subsection outline.
-\renewcommand{\thepart}{第\zhnumber{\arabic{part}}篇}
-% Fill the left contents column before continuing in the right column.
-\makeatletter
-\renewcommand{\ELEGANT@toc}{twocol}
-\patchcmd{\tableofcontents}{\begin{multicols}{2}}{\begin{multicols*}{2}}{}{%
-  \PackageError{MathCraft-layout}{Unable to start sequential contents columns}{}}
-\patchcmd{\tableofcontents}{\end{multicols}}{\end{multicols*}}{}{%
-  \PackageError{MathCraft-layout}{Unable to end sequential contents columns}{}}
-% Keep each contents division with its first following entry.
-\apptocmd{\l@section}{\nopagebreak[4]}{}{%
-  \PackageError{MathCraft-layout}{Unable to keep contents headings with entries}{}}
-\makeatother
-\setlength{\cftsecindent}{1em}
-\setlength{\cftsubsecindent}{2em}
-\setcounter{tocdepth}{2}
-\hypersetup{bookmarksdepth=2}
-\pdfstringdefDisableCommands{\def\quad{ }}
 % Overview headings are siblings of the two main content divisions.
 \newcommand{\sourceoverview}[1]{%
   \sourcehead{\phantomsection\addcontentsline{toc}{section}{#1}#1}}
@@ -139,9 +135,7 @@
 \newcommand{\sourcechapter}[1]{\par\Needspace{18\baselineskip}\section*{\phantomsection\addcontentsline{toc}{section}{#1}#1}}
 \RequirePackage{MathCraft-mindmap}
 \RequirePackage{MathCraft-methodsummary}
-\RequirePackage{MathCraft-fonts}
 \RequirePackage{MathCraft-pages}
-\usetikzlibrary{patterns,positioning}
 % 等导言区的配置全部生效，避免提前移除环境。
 \AtEndPreamble{%
   \ifHandoutMindmap\else

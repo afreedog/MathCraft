@@ -1,0 +1,30 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-theme}[2026/12/27 Print palette and lists]
+% 兼容旧文档使用的颜色名，页眉、例题、定理和题记共用同一组色值。
+\newcommand*\MC@colors[4]{%
+  \definecolor{structurecolor}{HTML}{#1}\definecolor{main}{HTML}{#2}%
+  \definecolor{second}{HTML}{#3}\definecolor{third}{HTML}{#4}}
+\MC@colors{3C71B7}{00A652}{FF8618}{00AEF7}
+\ifdefstring{\MC@palette}{cyan}{\MC@colors{1FBABE}{3BB405}{AF9908}{F46966}}{}
+\ifdefstring{\MC@palette}{green}{\MC@colors{007802}{007802}{E65A07}{00A098}}{}
+\ifdefstring{\MC@palette}{gray}{\MC@colors{969696}{969696}{969696}{969696}}{}
+\ifdefstring{\MC@palette}{black}{\MC@colors{000000}{000000}{000000}{000000}}{}
+\colorlet{coverlinecolor}{second}
+\definecolor{winered}{rgb}{.5,0,0}
+\hypersetup{pdfkeywords={MathCraft},pdfstartview=FitH,bookmarksnumbered=true,
+  bookmarksopen=true,breaklinks=true,colorlinks=true,linktoc=page,
+  linkcolor=winered,urlcolor=winered,citecolor=winered}
+\RequirePackage[labelfont={bf,color=structurecolor}]{caption}
+\captionsetup[figure]{skip=3pt}
+\captionsetup[table]{skip=3pt}
+\setlist{nosep}
+\setlist[enumerate,1]{label=\color{structurecolor}\arabic*.}
+\setlist[enumerate,2]{label=\color{structurecolor}(\alph*).}
+\setlist[enumerate,3]{label=\color{structurecolor}\Roman*.}
+\setlist[enumerate,4]{label=\color{structurecolor}\Alph*.}
+\newcommand*\MC@bullet[1]{\tikz\fill[fill=structurecolor,#1] (0,0) circle[radius=2pt];}
+\setlist[itemize,1]{label={\tikz\shade[ball color=structurecolor] (0,0) circle[radius=2pt];}}
+\setlist[itemize,2]{label={\MC@bullet{circular drop shadow}}}
+\setlist[itemize,3]{label={\MC@bullet{}}}
+\endinput

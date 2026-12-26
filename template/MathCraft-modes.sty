@@ -5,11 +5,6 @@
 % 短文档不需要虚设第 0 章。编号及交叉引用均不随小节重置。
 \newcommand{\MC@detach}[1]{\counterwithout{#1}{chapter}}
 \forcsvlist{\MC@detach}{exam,exer,prob,equation,figure,table}
-% ElegantBook 彩框、简洁样式和共用编号分别使用不同的计数器。
-\newcommand{\MC@detachTheorem}[1]{%
-  \ifcsdef{c@tcb@cnt@#1}{\counterwithout{tcb@cnt@#1}{\ELEGANT@thmcnt}}{}%
-  \ifcsdef{c@#1}{\counterwithout{#1}{\ELEGANT@thmcnt}}{}}
-\forcsvlist{\MC@detachTheorem}{ELEGANT@samecnt,definition,theorem,lemma,corollary,proposition,postulate,axiom}
 \renewcommand{\thesection}{\zhnumber{\arabic{section}}、}
 \renewcommand{\thesubsection}{（\zhnumber{\arabic{subsection}}）}
 \renewcommand{\thesubsubsection}{\arabic{subsubsection}.}
@@ -32,7 +27,8 @@
     \ifMC@mistakeBook
       \typeout{MATHCRAFT-MISTAKE-BOOK: true}%
       \setchoices{answer-color=black}%
-      \IfFontExistsTF{HYDaSongJ}
+      % 明确指定汉字书写系统，缺字体时无需再尝试生成同名 TeX 度量文件。
+      \IfFontExistsTF{HYDaSongJ:script=hani}
         {\newCJKfontfamily\MC@mistakeFace{HYDaSongJ}}
         {\newCJKfontfamily\MC@mistakeFace{FandolSong-Bold.otf}%
          \PackageInfo{MathCraft-modes}{HYDaSongJ unavailable. Using FandolSong Bold}}%
