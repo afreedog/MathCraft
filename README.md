@@ -253,11 +253,22 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 如果原稿已经指定 `toc-columns=1` 或 `toc-columns=2`，该设置优先。删除这一项即可让栏数随样式切换。两种目录都能配合 `toc-return=true`，并且可以独立搭配 `fancy` 或 `simple` 正文。切换后用 XeLaTeX 连续编译两遍，或运行原来的导出命令。
 
+### 晨读封面
+
+在书籍主文件的导言区加入下面两行，即可使用[晨读透明主图](template/figure/cover.png)和[手写 M 标志](template/figure/logo-blue.png)。标志放在右下角，与左侧版本信息对齐。
+
+~~~latex
+\cover{cover.png}
+\logo{logo-blue.png}
+~~~
+
+两行可以单独使用。省略 `\cover` 时按书名选用几何主图，省略 `\logo` 时不显示标志。旧稿中的 `\cover{cover.jpg}` 仍可使用，模板会优先读取已有的同名 JPG，找不到时加载透明 PNG。
+
 ### 封面细节
 
 - 书名过长时自动缩小。其他书名沿用网格主图，默认省略英文行。可用 `\MathCraftCoverEnglish{CALCULUS}` 自定英文题名，或用 `\MathCraftCoverEnglish{}` 隐藏。
 - `\subtitle` 可省略。副标题中用 `\quad` 分隔的文字之间会显示一条金色竖线。
-- 要替换自动选择的主图，可在导言区写 `\cover{my-cover.jpg}`。如需右上角的标志，另写 `\logo{my-logo.png}`。自备图片可以放在 `template/figure/`。
+- 自备图片可放在 `template/figure/`，用 `\cover{my-cover.jpg}` 指定主图，或用 `\logo{my-logo.png}` 在右上角显示自备标志。
 - 封面默认不印标语和共同创作题记。需要题记时，可在扉页或封底的独立段落中写 `\MathCraftImprint`。
 
 ### 讲义与专题
@@ -469,7 +480,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | [template/MathCraft-mistake.sty](template/MathCraft-mistake.sty) | 错题环境、出处、知识点和原错因 |
 | [template/MathCraft-topic.sty](template/MathCraft-topic.sty) | 讲义专题标题、核心问题、专题内编号与书签 |
 | [template/MathCraft-config.sty](template/MathCraft-config.sty) | 字号、行距、选择题、作答高度、导图和页眉开关 |
-| [template/figure/](template/figure/) | 可选的封面图片与标志，保留旧版素材。正文插图可放在 `content/` 中 |
+| [template/figure/](template/figure/) | 晨读透明主图、手写 M 标志及[标志矢量源文件](template/figure/mathcraft-logo.tex)。正文插图可放在 `content/` 中 |
 | [template/MathCraft-export.ps1](template/MathCraft-export.ps1) | 按主文件名和版别调用 XeLaTeX，发布单版或双版 PDF |
 | [template/MathCraft-audit.sty](template/MathCraft-audit.sty) | 仅在正式导出时记录讲义信息、题干、选项和解答状态 |
 | [template/MathCraft-check.py](template/MathCraft-check.py) | 按需核对已发布的 PDF、编译记录和引用文件 |
@@ -527,4 +538,4 @@ python -B -X utf8 tests/regression.py --full
 
 早期版本使用了 ElegantLaTeX 的 [ElegantBook 4.7](https://github.com/ElegantLaTeX/ElegantBook) 和 Zeping Lee、Kangwei Xia 的 [exam-zh 0.3.8](https://github.com/xkwxdyy/exam-zh)。感谢两项工作的作者。历史版本 `462b877` 保留原始文件和版权声明。两份相同的许可文本合并保存在 [LPPL 1.3c](template/LPPL-1.3c.txt)。
 
-2.0 直接使用标准 `book` 和通用 LaTeX 宏包。MathCraft 自己实现中文篇章、目录、教学环境、计数和选择题排版，编译时不加载上述两个模板。旧版可选封面图片与标志仍放在 `template/figure/`。共同创作题记指本项目对一对一讲义模板的设计与实现。
+2.0 直接使用标准 `book` 和通用 LaTeX 宏包。MathCraft 自己实现中文篇章、目录、教学环境、计数和选择题排版，编译时不加载上述两个模板。可选的封面图片与标志已换为晨读主图和 MathCraft 手写 M。共同创作题记指本项目对一对一讲义模板的设计与实现。

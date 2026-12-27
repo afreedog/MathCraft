@@ -160,6 +160,33 @@
     \fill[MCInk,draw=MCPaper,line width=1.2pt] (0,0) circle[radius=1.85mm];
   \end{scope}}
 
+% 手写 M 与版本信息共用一行；其他标志沿用右上角的位置。
+\newcommand*\MC@placeCoverLogo{%
+  \def\MC@creditWidth{166mm}%
+  \def\MC@extraWidth{166mm}%
+  \ifdefvoid{\@logo}{}{%
+    \expandafter\filename@parse\expandafter{\@logo}%
+    \sbox{\MC@coverbox}{\includegraphics[width=30mm,height=15mm,keepaspectratio]{\@logo}}%
+    \ifboolexpr{test {\ifdefstring{\filename@base}{logo-blue}}
+             or test {\ifdefstring{\filename@base}{mathcraft-logo}}}{%
+      % 左侧信息与落款之间留 6 mm，居中的附加说明也避开落款。
+      \edef\MC@creditWidth{\the\dimexpr188.6mm-21.4mm-6mm-\wd\MC@coverbox\relax}%
+      \edef\MC@extraWidth{\the\dimexpr(188.6mm-105mm-6mm-\wd\MC@coverbox)*2\relax}%
+      \node[anchor=east] at (188.6,27) {\usebox{\MC@coverbox}};%
+    }{%
+      \node[anchor=north east] at (188.6,281) {\usebox{\MC@coverbox}};}}}
+
+% 旧稿用 cover.jpg。优先使用用户实际提供的同名文件，否则读取透明主图。
+\newcommand*\MC@coverPicture{%
+  \let\MC@pictureFile\@cover
+  \expandafter\filename@parse\expandafter{\@cover}%
+  \ifboolexpr{test {\ifdefstring{\filename@base}{cover}}
+           and test {\ifdefstring{\filename@ext}{jpg}}}{%
+    \let\input@path\Ginput@path
+    \edef\MC@pictureFallback{\filename@area cover.png}%
+    \IfFileExists{\@cover}{}{\let\MC@pictureFile\MC@pictureFallback}}{}%
+  \includegraphics[width=166mm,height=137.2mm,keepaspectratio]{\MC@pictureFile}}
+
 \newcommand{\MC@coverart}{%
   \MC@selectcover
   \node[anchor=west,text=MCSea] at (21.4,259)
@@ -171,21 +198,18 @@
     \node[anchor=west,text=MCInk] at (21.4,215)
       {\MC@fit{166mm}{\MC@subtitletext}};}
   \ifdefvoid{\@cover}{\MC@drawing}{%
-    \node at (105,108.6)
-      {\includegraphics[width=166mm,height=137.2mm,keepaspectratio]{\@cover}};}
-  \ifdefvoid{\@logo}{}{%
-    \node[anchor=north east] at (188.6,281)
-      {\includegraphics[width=30mm,height=15mm,keepaspectratio]{\@logo}};}
+    \node at (105,108.6) {\MC@coverPicture};}
+  \MC@placeCoverLogo
   % 仅显式填写的出版信息才出现，模板不再自动插入标语或署名。
   \node[anchor=west,text=MCInk] at (21.4,27) {%
-    \MC@fit{166mm}{\normalfont\small
+    \MC@fit{\MC@creditWidth}{\normalfont\small
       \ifdefvoid{\@author}{}{\@author\quad}%
       \ifdefvoid{\@institute}{}{\@institute\quad}%
       \ifdefvoid{\@date}{}{\@date\quad}%
       \ifdefvoid{\@version}{}{\@version\quad}%
       \ifdefvoid{\@bioinfo}{}{\@bioinfo}}};
   \ifdefvoid{\@extrainfo}{}{%
-    \node[align=center,text=MCInk,text width=166mm] at (105,14) {\@extrainfo};}}
+    \node[align=center,text=MCInk,text width=\MC@extraWidth] at (105,14) {\@extrainfo};}}
 
 % 从纸张左上角定位，首遍编译即可得到正确位置。非 A4 页面等比缩放。
 \newcommand{\MC@paintcover}{%

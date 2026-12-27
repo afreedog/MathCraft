@@ -1,0 +1,37 @@
+% !TeX program = xelatex
+% M 形笔迹。轮廓与文字分开排印，便于更换题字。
+\documentclass[tikz,border=.35mm]{standalone}
+\usepackage{fontspec}
+\usepackage{graphicx}
+\setmainfont{TeX Gyre Termes}[Ligatures=TeX]
+\definecolor{QuillInk}{HTML}{2476AD}
+\definecolor{Amber}{HTML}{DC8A24}
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm,inner sep=0pt,outer sep=0pt]
+% 钢笔起笔的回环
+\fill[QuillInk] (4.7,5.2)
+  .. controls (13.0,16.1) and (27.9,45.5) .. (38.9,62.8)
+  .. controls (44.6,71.8) and (48.6,74.1) .. (51.3,71.5)
+  .. controls (55.2,67.8) and (47.7,47.9) .. (44.7,35.9)
+  .. controls (43.0,29.1) and (41.8,23.6) .. (41.5,20.5)
+  .. controls (57.8,39.8) and (71.1,60.9) .. (81.8,68.7)
+  .. controls (88.7,73.7) and (92.0,70.9) .. (88.8,63.1)
+  .. controls (83.3,49.8) and (71.8,27.7) .. (69.7,17.9)
+  .. controls (68.6,12.8) and (69.7,10.4) .. (72.5,9.5)
+  .. controls (64.6,9.1) and (60.8,13.8) .. (62.7,22.9)
+  .. controls (65.7,36.8) and (75.0,52.1) .. (82.0,65.3)
+  .. controls (72.3,58.2) and (56.3,32.1) .. (41.5,13.2)
+  .. controls (36.6,6.9) and (33.1,8.2) .. (33.7,16.6)
+  .. controls (34.5,29.7) and (41.7,47.1) .. (45.6,67.4)
+  .. controls (38.5,60.3) and (21.9,24.3) .. (12.1,9.8)
+  .. controls (8.4,4.2) and (5.9,3.9) .. cycle;
+\fill[QuillInk] (0,46.0)
+  .. controls (22.3,43.0) and (44,55.7) .. (48.7,68.0)
+  .. controls (48.2,52.9) and (23.7,38.5) .. cycle;
+\fill[Amber] (68.9,11.7)
+  .. controls (73.2,5.3) and (88.2,13.6) .. (100.0,21.4)
+  .. controls (91.0,10.8) and (75.5,1.1) .. (69.7,7.9)
+  .. controls (68.8,9.1) and (68.5,10.8) .. cycle;
+\node[anchor=north,text=QuillInk] at (49.5,0) {\resizebox{86mm}{!}{\bfseries MathCraft}};
+\end{tikzpicture}
+\end{document}
