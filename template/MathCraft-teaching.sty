@@ -81,7 +81,8 @@
       {
         \int_compare:nNnT {\value{part}}>{0} {第\arabic{part}篇\exp_not:N\enspace}
         \ifMC@practiceChapters
-          \ifMC@restartQuestions 第\arabic{chapter}章\exp_not:N\enspace \fi
+          \str_if_eq:VnT \MC@practiceNumbering {chapter}
+            {第\arabic{chapter}章\exp_not:N\enspace}
         \fi
         \str_case:nn {#1} {{exam}{题}{exer}{练习}{prob}{问题}}
         \exp_not:N\nobreakspace\use:c{the#1}

@@ -94,7 +94,7 @@
 \GT{模式} & \GT{首页与内容} & \GT{编号规则}\\\midrule
 \MCfile{book} & 独立封面，可加双栏目录 & 按章编号，如例题 1.1、定理 1.1。\\
 \MCfile{handout} & 标题后直接讲解，可分专题 & 例题、定理、公式分别从 1 连续编号。\\
-\MCfile{practice} & 标题下排错题或专项题 & 用 1.、2. 连续编号，跨节和文件延续。\\
+\MCfile{practice} & 章节习题册或专项训练 & 习题册按节编号，如 2.1-1。专项题连续编号。\\
 \end{GTable}
 \GGap
 在文档类方括号里选一种模式。省略模式时按 \MCfile{book} 排版。下面两行适合第一次给学生布置矩阵复练。\GGap
@@ -132,7 +132,7 @@
 \GRow{output/}{分开保存学生版、解析版和辅助文件。}
 \end{GTable}
 \GuideSection{按章自动引用题目}
-第 04 区每章写一行，省略 \MCfile{.tex}。书籍和讲义读取完整章节。第 01 区改为 \MCfile{practice} 后，自动按原顺序读取同目录下的 \MCfile{章名-questions.tex}，题号跨章连续。\GGap
+第 04 区每章写一行，省略 \MCfile{.tex}。书籍和讲义读取完整章节。第 01 区改为 \MCfile{practice} 后，自动按原顺序读取同目录下的 \MCfile{章名-questions.tex}。专项训练跨文件连续编号。\GGap
 \begin{CodeExample}
 \MathCraftChapter{content/zero-product}
 \end{CodeExample}
@@ -296,7 +296,7 @@
 \end{CodeExample}
 \endgroup
 \GuideSection{检查题号与答案}
-原题显示为第 1、2 题，变式接着排第 3 题。习题模式中 \MCfile{example}、\MCfile{exercise} 和 \MCfile{problem} 共用一套题号。换节或换文件都不会重新编号。把 \MCfile{blank} 改成 \MCfile{full} 后，每道题后紧跟解析。
+\MCfile{example}、\MCfile{exercise} 和 \MCfile{problem} 共用题号。专项训练跨节连续编号，上例的变式为第 3 题。章节习题册见 \MCfile{sample-practice.tex}，每节从 1 开始，如 2.1-1、2.1-2、2.2-1。\MCfile{full} 版在各题下方显示解答。
 \GuideSection{控制错题提示}
 \MCfile{mistake-source}、\MCfile{mistake-knowledge}、\MCfile{mistake-error} 分别控制出处、知识点和原错因。默认 \MCfile{true} 两版都显示，\MCfile{full} 仅解析版显示，\MCfile{false} 两版都隐藏。上例中，学生版的第 3 题只标出处，解析版保留三项。空项自动省略。
 \GWarn{缺少配套题目文件时，编译会报出文件名。独立题单可用 \GCmd{\input} 直接引用。题单中的普通正文和定理仍会显示，请把答案放入 \MCfile{solution}。}

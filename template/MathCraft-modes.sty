@@ -107,6 +107,17 @@
   \fi}
 
 \ifMathCraftPractice
+  % 编号要能在标签、交叉引用、导出记录中直接展开。无节时用章号，省略空层级。
+  \newcommand*\MC@sectionQuestionNumber{%
+    \ifnum\value{section}>0
+      \ifnum\value{chapter}>0 \arabic{chapter}.\fi
+      \arabic{section}-%
+    \else
+      \ifnum\value{chapter}>0 \arabic{chapter}-\fi
+    \fi
+    \arabic{exam}}
+  % F6 预览没有导出记录，另存每题的所属章节以核对编号。
+  \newcommand*\MC@logQuestionGroup{}
   % 第一章紧接首页信息，后续各章另起页。沿用标准章节的书签、页眉和解析钩子。
   \AtEndPreamble{%
     \ifMC@practiceChapters
@@ -125,12 +136,23 @@
       % 标题随首题换页时，不能在 hyperref 锚点和标题首行之间断页。
       \titleformat{\section}[hang]{\large\bfseries\color{\MC@ink{MethodTitle}}\nobreak}{\thesection}{.65em}{}%
       \titleformat{\subsection}[hang]{\normalsize\bfseries\nobreak}{\thesubsection}{0pt}{}%
-      \ifMC@restartQuestions
+      \ifdefstring{\MC@practiceNumbering}{continuous}{}{%
         \counterwithin*{exam}{chapter}%
-        \renewcommand{\theexam}{\arabic{exam}}%
         \providecommand{\theHexam}{}%
-        \renewcommand{\theHexam}{\theHchapter.\arabic{exam}}%
-      \fi
+        \ifdefstring{\MC@practiceNumbering}{section}{%
+          \counterwithin*{exam}{section}%
+          \renewcommand{\theexam}{\MC@sectionQuestionNumber}%
+          \renewcommand{\theHexam}{\theHchapter.\arabic{section}.\arabic{exam}}%
+          \renewcommand*\MC@logQuestionGroup{%
+            \typeout{MATHCRAFT-QUESTION-SECTION: \arabic{chapter}.\arabic{section}}}%
+          % 整个题号作为一组排版，连字符处不断行，末尾不再加句点。
+          \MC@customLabeltrue
+          \ifdefstring{\MC@numberStyle}{number}{\def\MC@numberStyle{section}}{}%
+        }{%
+          \renewcommand{\theexam}{\arabic{exam}}%
+          \renewcommand{\theHexam}{\theHchapter.\arabic{exam}}%
+          \renewcommand*\MC@logQuestionGroup{%
+            \typeout{MATHCRAFT-QUESTION-CHAPTER: \arabic{chapter}}}}}%
     \fi}
   \newcounter{MCpracticeTotal}
   % 首页读取上一遍的题数。各版使用各自的辅助文件，只记录数字。
@@ -181,10 +203,7 @@
   % 三种环境共用一条题号序列，原有选择题、解答与作答空间机制不变。
   \renewenvironment{example}[1][]{%
     \stepcounter{MCpracticeTotal}%
-    % F6 预览没有导出记录，保留章号以便独立核对跨章重编号。
-    \ifMC@practiceChapters\ifMC@restartQuestions
-      \typeout{MATHCRAFT-QUESTION-CHAPTER: \arabic{chapter}}%
-    \fi\fi
+    \MC@logQuestionGroup
     \refstepcounter{exam}\par\noindent\MC@tagQuestion{exam}\MC@indexExample{exam}{#1}%
     \ifMC@customLabel\MC@number{example}{exam}{MethodTitle}%
     \else{\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\MC@questionLink{\theexam.}}\enspace\fi

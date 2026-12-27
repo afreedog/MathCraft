@@ -33,10 +33,11 @@ def compact(s):
 # Match labels at a line or sentence boundary. A question can legitimately
 # mention an answer, ask to solve an equation, or leave the answer blank.
 # New label styles may share a PDF text line with the start of the stem.
-LABEL_NUMBER = r"\d+(?:[.．]\d+)*"
+SECTION_NUMBER = r"\d+(?:[.．]\d+)?-\d+"
+LABEL_NUMBER = rf"(?:{SECTION_NUMBER}|\d+(?:[.．]\d+)*)"
 QUESTION_PREFIX = re.compile(
     rf"^(?:(?:例题?|练习|问题)\s*{LABEL_NUMBER}|【\s*例\s*{LABEL_NUMBER}\s*】"
-    rf"|第\s*{LABEL_NUMBER}\s*题|[（(]\s*{LABEL_NUMBER}\s*[)）]|{LABEL_NUMBER}[.．、])\s*"
+    rf"|第\s*{LABEL_NUMBER}\s*题|[（(]\s*{LABEL_NUMBER}\s*[)）]|{SECTION_NUMBER}|{LABEL_NUMBER}[.．、])\s*"
 )
 ANSWER_LINE = re.compile(
     r"(?:^|[。；;！？!?])(?:\d+[.．、])?"
@@ -185,7 +186,7 @@ def check_labels(labels, headings, stems, heading_ends, record, mode, label, iss
     for i, (style, kind, number) in enumerate(labels):
         expected = {"short": "例" + number, "standard": names[kind] + number,
                     "boxed": "【例" + number + "】", "ordinal": "第" + number + "题",
-                    "number": number + ".", "paren": "（" + number + "）"}[style]
+                    "number": number + ".", "section": number, "paren": "（" + number + "）"}[style]
         # A visible mistake heading is on the same line as the number.
         head = compact(headings[i] if i in heading_ends else stems[i])
         if not head.startswith(expected):
@@ -198,6 +199,28 @@ def check_labels(labels, headings, stems, heading_ends, record, mode, label, iss
         if mode == "practice" or kind == "example":
             numbers.append(number)
     return numbers
+
+
+def expected_question_numbers(record, texlog, count):
+    """Derive the sequence from locations, independently of the printed labels."""
+    if record:
+        mode = record["fields"].get("practiceNumbering")
+        if mode not in ("section", "chapter"):
+            return [str(i + 1) for i in range(count)]
+        stop = 3 if mode == "section" else 2
+        groups = [q["location"].split(".")[1:stop] for q in record["questions"]]
+    else:
+        # Preview builds have no JSON record. Use the counters logged before each question.
+        groups = re.findall(r"^MATHCRAFT-QUESTION-SECTION: (\d+)\.(\d+)$", texlog, re.M)
+        if not groups:
+            groups = [(c,) for c in re.findall(r"^MATHCRAFT-QUESTION-CHAPTER: (\d+)$", texlog, re.M)]
+    result, previous, ordinal = [], None, 0
+    for group in groups or [()] * count:
+        ordinal = ordinal + 1 if group == previous else 1
+        prefix = ".".join(n for n in group if n != "0") if len(group) == 2 else ""
+        result.append(f"{prefix}-{ordinal}" if prefix else str(ordinal))
+        previous = group
+    return result
 
 
 def question_regions(doc, texlog):
@@ -743,17 +766,7 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
             numbers = check_labels(labels, headings, stems, heading_ends, record, mode, label, issues)
         if mode != "book":
             printed = re.findall(r"^MATHCRAFT-QUESTION:\s*(\S+)", texlog, re.M)
-            if record and record["fields"].get("practiceNumbering") == "chapter":
-                groups = [q["location"].split(".")[1] for q in record["questions"]]
-            else:
-                groups = re.findall(r"^MATHCRAFT-QUESTION-CHAPTER: (\d+)$", texlog, re.M)
-            expected_numbers = []
-            ordinal = 0
-            previous = None
-            for current in groups or ["0"] * len(printed):
-                ordinal = ordinal + 1 if current == previous else 1
-                expected_numbers.append(str(ordinal))
-                previous = current
+            expected_numbers = expected_question_numbers(record, texlog, len(printed))
             if numbers != printed or printed != expected_numbers:
                 issues.append(label + "  请核对连续题号与实际排版数量。")
         slot_ids = re.findall(r"^HANDOUT-SLOT:\s*(\S+)", texlog, re.M)

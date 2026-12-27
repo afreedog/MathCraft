@@ -162,7 +162,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | --- | --- | --- |
 | `book` | 全书、单章 | 简约封面，按章编排例题 1.1、定理 1.1 等。可启用双栏目录 |
 | `handout` | 课堂讲义、专题讲解 | 标题下直接进入正文。用 `\section`、`\subsection` 分层，例题、定理和公式各自从 1 连续编号 |
-| `practice` | 章节习题册、错题复练、专项练习 | 默认从首页排题并连续编号。章节习题册自动生成独立目录，支持横排封面、按章编号和章末解析 |
+| `practice` | 章节习题册、错题复练、专项练习 | 专项训练连续编号。章节习题册自动生成独立目录，按节编号（如 2.1-1），可选横排封面。解析紧跟每道题 |
 
 ### 简洁版的定理标题
 
@@ -307,11 +307,14 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 ### 章节习题本与专项训练
 
-[章节习题本样例](sample-practice.tex) 使用同一份题目生成学生版和章末解析版。在习题入口的导言区开启章节版式，正文用标准的章、节和小节命令编排。
+[章节习题本样例](sample-practice.tex) 使用同一份题目生成两版。学生版在每道题下方留出作答空间，解析版在同一位置排出对应解答。选择题的解答紧跟选项。正文用标准的章、节和小节命令编排。
 
 ~~~latex
 \documentclass[practice,font=auto]{mathcraft}
-\MathCraftSetup{practice-type=chapter,practice-toc=true,cover=workbook,exam-year=2028,solutions=chapter}
+\MathCraftSetup{
+  practice-type=chapter,practice-numbering=section,practice-toc=true,
+  cover=workbook,exam-year=2028,solutions=inline
+}
 \title{线性代数}
 \subtitle{基础习题册}
 \begin{document}
@@ -334,8 +337,10 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 - 学科名和册名横向并排，A4 标准字号分别为 57 pt 和 33 pt。长标题会自动缩小。学科名优先使用思源宋体粗体，未安装时使用 Fandol 粗宋体。
 - 两版共用封面，左下角保留姓名、班级手写栏，右下角默认使用手写 M 标志。用 `\logo{文件名}` 替换，`\logo{}` 隐藏。另开 `student-info=true` 时，带题数和收录时间的信息栏排在正文第一页。
 - 第一章从正文首页开始，后续各章另起一页。节编号为 1.1、1.2，小节用一、二、三分组。没有分组时可直接写题。
-- 学生版每道题下方保留演算空间。每章最后一页的剩余空间会按各题可增高的幅度分配，达到上限后多余空间留在页底。选择题 `choice` 最多 5 cm，短题 `small` 最多 6.5 cm，中题 `medium` 最多 9 cm，大题和证明题最多 12 cm，综合题最多 14 cm。`answer-mode=fixed` 保留指定高度，`none` 和 `0cm` 不分配空间。解析版仍按原设置排解答。
-- 题号默认每章从 1 开始。加上 `practice-numbering=continuous` 可全册连续编号。学生信息栏始终统计全册题数。
+- 每道题和对应的 `solution` 写在同一个 `answerblock` 中。`solutions=inline` 让解析版逐题显示解答。
+- 学生版每道题下方保留演算空间。每章最后一页的剩余空间会按各题可增高的幅度分配，达到上限后多余空间留在页底。选择题 `choice` 最多 5 cm，短题 `small` 最多 6.5 cm，中题 `medium` 最多 9 cm，大题和证明题最多 12 cm，综合题最多 14 cm。`answer-mode=fixed` 保留指定高度，`none` 和 `0cm` 不分配空间。
+- 章节习题册默认使用 `practice-numbering=section`。第 2 章第 1 节依次编为 **2.1-1、2.1-2**，第 2 节从 **2.2-1** 开始。节内的“一、二、三”不重置题号。章下直接出题时用 **2-1、2-2**。
+- `practice-numbering=chapter` 保留每章从 1 开始的纯数字题号，`practice-numbering=continuous` 按全册连续编号。学生信息栏始终统计全册题数。
 - 按文件编排时，可用 `\MathCraftChapter[矩阵]{content/zero-product}` 一次生成章标题并读入配套题目，不要再重复写章标题。省略方括号只读取题目。
 - 专项训练默认使用 `practice-type=special`，忽略文件入口的可选章名，按全文连续编号。直接编写专项训练时省略 `\chapter`，可用 `\section` 分组。错题本仍由 `mistake-book=true` 独立控制。
 

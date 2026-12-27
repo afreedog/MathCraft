@@ -18,6 +18,12 @@ if os.getenv("LOCALAPPDATA"):
 import pymupdf as pdf
 
 EDITIONS = ("blank", "full")
+WORKBOOK_NUMBERS = {
+    "sample-practice": ["1.1-1", "1.1-2", "1.2-1", "2.1-1", "2.1-2"],
+    "workbook-b5": list("12345"),
+    "workbook-chapter": ["1", "2", "3", "1", "2"],
+    "workbook-mixed": ["1-1", "1-2", "1.1-1", "2-1", "2-2"],
+}
 DEMOS = {
     "layout": ("practice", 4), "flow": ("practice", 3),
     "teaching": ("book", 4), "solutions-end": ("book", 2),
@@ -41,12 +47,22 @@ def variants(work):
     # B5 单题与作答区可能把小节标题推到下一页，书签必须跟着移动。
     workbook = (work / "sample-practice.tex").read_text(encoding="utf-8-sig")
     opts = ("student-info=true,student-name={李明},collection-period={春季},"
-            "practice-numbering=continuous,paper=b5,sides=double,binding=4mm,"
+            "paper=b5,sides=double,binding=4mm,"
             "solutions=end,answer-key=true")
     (work / "workbook-b5.tex").write_text(
-        workbook.replace("exam-year=2028,solutions=chapter", opts)
+        workbook.replace("exam-year=2028,solutions=inline", opts)
+        .replace("practice-numbering=section", "practice-numbering=continuous")
         .replace("基础习题册", "强化习题册")
         .replace(r"\begin{document}", r"\logo{}\begin{document}"), encoding="utf-8")
+    (work / "workbook-chapter.tex").write_text(
+        workbook.replace("practice-numbering=section", "practice-numbering=chapter")
+        .replace("solutions=inline", "solutions=chapter"), encoding="utf-8")
+    # 首章先出题再分节，次章不分节。题号、答案速查与交叉引用都应省略空层级。
+    mixed = (workbook.replace("practice-numbering=section,", "")
+             .replace("solutions=inline", "solutions=end,answer-key=true,student-info=true")
+             .replace(r"\section{函数极限}", "").replace(r"\section{一元函数求导}", "")
+             .replace(r"\subsection{导数的定义}", "").replace(r"\subsection{复合函数求导}", ""))
+    (work / "workbook-mixed.tex").write_text(mixed, encoding="utf-8")
     toc = (work / "toc-zhixu.tex").read_text(encoding="utf-8-sig")
     (work / "toc-zhixu-two.tex").write_text("\\def\\TwoColumnTest{1}\n" + toc, encoding="utf-8")
     source = (work / "MathCraft.tex").read_text(encoding="utf-8-sig")
@@ -255,6 +271,12 @@ def verify_pdf(work, rel, baseline):
             require("强化习题册" in cover and "考研数学" not in cover and not doc[0].get_images(),
                     "Unexpected workbook year or logo")
             require("李明" in doc[2].get_text(), "Student information missing from first body page")
+        elif rel.stem == "workbook-mixed" and rel.parent.name == "full":
+            text = "".join("".join(p.get_text() for p in doc).split())
+            solutions, _, key = text.partition("集中解析")[2].partition("答案速查")
+            for part, body in (("集中解析", solutions), ("答案速查", key)):
+                labels = re.findall(r"题(\d+(?:\.\d+)?-\d+)", body)
+                require(labels == WORKBOOK_NUMBERS[rel.stem], f"Wrong {part} labels: {labels}")
         elif rel.stem == "sample-practice":
             cover = "".join(doc[0].get_text().split())
             require(all(word in cover for word in ("CALCULUS", "2028考研数学", "高等数学", "基础习题册", "姓名", "班级")),
@@ -264,6 +286,13 @@ def verify_pdf(work, rel, baseline):
             title, subtitle = [doc[0].search_for(t)[0] for t in ("高等数学", "基础习题册")]
             require(title.x1 < subtitle.x0 and title.y0 < subtitle.y0 < title.y1,
                     "Workbook titles must share a row without overlap")
+            # 两版题号顺序相同。第一题须排完 D 选项再开始解答。
+            expected = [["1.1-1", "D.", "解", "1.1-2", "解", "1.2-1", "解"], ["2.1-1", "解", "2.1-2", "解"]]
+            if rel.parent.name != "full":
+                expected = [[s for s in row if s != "解"] for row in expected]
+            labels = [re.findall(r"^(?:\d+\.\d+-\d+\.?|D\.|解(?!析版))", page.get_text(), re.M)
+                      for page in list(doc)[2:]]
+            require(labels == expected, f"Wrong workbook numbers or detached solutions: {labels}")
         elif rel.stem == "theorem-heading":
             check_theorem_headings(doc)
         elif rel.stem == "theorem-mark":
@@ -271,7 +300,7 @@ def verify_pdf(work, rel, baseline):
         elif rel.stem in {"toc-zhixu", "toc-zhixu-two"}:
             check_zhixu_contents(doc, rel.stem == "toc-zhixu-two")
         # Earlier comparison directories predate these fixtures.
-        if (rel.stem in {"theorem-heading", "theorem-mark", "toc-zhixu", "toc-zhixu-two", "sample-practice", "workbook-b5"} and baseline
+        if (rel.stem in {"theorem-heading", "theorem-mark", "toc-zhixu", "toc-zhixu-two", *WORKBOOK_NUMBERS} and baseline
                 and not (baseline / rel).exists()):
             baseline = None
         if baseline:
@@ -522,7 +551,7 @@ def run(work, baseline, extended, fields, jobs=1):
     shell = shutil.which("pwsh") or shutil.which("powershell")
     require(shell, "PowerShell is required for the MathCraft export commands.")
     prepare(work)
-    names = ["MathCraft", "handout", "practice", "sample-practice", "workbook-b5", "sample-mistakes", "choices"]
+    names = ["MathCraft", "handout", "practice", *WORKBOOK_NUMBERS, "sample-mistakes", "choices"]
     if extended:
         names.append("portable")
         names.extend(DEMOS)
@@ -548,18 +577,20 @@ def run(work, baseline, extended, fields, jobs=1):
             dependencies(base / "document.fls", export=True)
             record = json.loads((base / "document.json").read_text(encoding="utf-8-sig"))
             mode = {"MathCraft": "book", "portable": "book", "handout": "handout"}.get(name, "practice")
-            count = {"sample-mistakes": 8, "sample-practice": 5, "workbook-b5": 5, "choices": 6}.get(name, 8 if name in cases else 2)
+            count = {"sample-mistakes": 8, "choices": 6}.get(name, 8 if name in cases else 2)
+            if name in WORKBOOK_NUMBERS:
+                count = len(WORKBOOK_NUMBERS[name])
             mode, count = DEMOS.get(name, (mode, count))
             require(record["fields"]["mode"] == mode, f"{name}: wrong mode")
             require(record["count"] == count, f"{name}: wrong question count")
-            if name == "workbook-b5":
-                require([q["number"] for q in record["questions"]] == list("12345"),
-                        "Workbook must honor continuous numbering")
+            if name in WORKBOOK_NUMBERS:
+                require([q["number"] for q in record["questions"]] == WORKBOOK_NUMBERS[name],
+                        f"{name} {ed}: wrong workbook question numbers")
             if name == "sample-practice":
                 questions = record["questions"]
-                require([q["number"] for q in questions] == ["1", "2", "3", "1", "2"],
-                        "Practice numbering must restart only at chapter boundaries")
+                require(record["fields"]["practiceNumbering"] == "section", "Workbook must use section numbers")
                 require(record["fields"]["coverMode"] == "workbook", "Missing workbook cover")
+                require(record["fields"]["solutions"] == "inline", "Workbook solutions must follow each question")
                 require(questions[0]["page"] == 3 and questions[3]["page"] > questions[2]["endPage"],
                         "Practice chapter pagination changed")
                 if ed == "blank":

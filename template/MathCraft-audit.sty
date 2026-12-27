@@ -16,9 +16,9 @@
   \ifMC@practiceChapters\ifMC@practiceToc
     \MC@record{practiceToc}{yes}%
   \fi\fi
-  \ifMC@practiceChapters\ifMC@restartQuestions
-    \MC@record{practiceNumbering}{chapter}%
-  \fi\fi
+  \ifMC@practiceChapters
+    \MC@record{practiceNumbering}{\MC@practiceNumbering}%
+  \fi
   \MC@record{mode}{\MathCraftMode}%
   \MC@record{printStyle}{\MC@printStyle}%
   \ifMC@workbook

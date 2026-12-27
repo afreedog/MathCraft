@@ -23,8 +23,8 @@
 \newif\ifMC@practiceChapters
 \newif\ifMC@practiceToc
 \MC@practiceToctrue
-\newif\ifMC@restartQuestions
-\MC@restartQuestionstrue
+% 仅章节习题册使用。专项训练仍按全册连续编号。
+\def\MC@practiceNumbering{section}
 \newif\ifMC@mistakeBook
 \newcommand*\MC@ink[1]{\ifMC@mistakeBook black\else#1\fi}
 % 0 自动分栏。单题可用 [columns=2] 等覆盖。
@@ -116,9 +116,8 @@
     practice-toc .choice:,
     practice-toc / true .code:n = \MC@practiceToctrue,
     practice-toc / false .code:n = \MC@practiceTocfalse,
-    practice-numbering .choice:,
-    practice-numbering / chapter .code:n = \MC@restartQuestionstrue,
-    practice-numbering / continuous .code:n = \MC@restartQuestionsfalse,
+    practice-numbering .choices:nn = {section,chapter,continuous}
+      { \cs_set:Npx \MC@practiceNumbering {\l_keys_choice_tl} },
     mistake-book .choice:,
     mistake-book / true .code:n = \ifMathCraftPractice \MC@mistakeBooktrue \fi,
     mistake-book / false .code:n = \MC@mistakeBookfalse,

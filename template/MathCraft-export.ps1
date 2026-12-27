@@ -143,6 +143,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
         throw "$ed 首页题数为 $($fields.printedTotal)，实际为 $($questions.Count)。"
     }
     $expectedNumber = 0
+    $previousGroup = ''
     for ($i=0; $i -lt $questions.Count; $i++) {
         $q = $questions[$i]
         if ($pos+1 -ge $marks.Count) { throw "$ed 题干位置记录不完整。" }
@@ -154,10 +155,23 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
         $label = "$ed 第 $($i+1) 题（PDF 第 $($q.page) 页）"
         if (-not $q.number -or -not $q.stem -or $first[1].Value -ne 'start' -or
             $last[1].Value -ne 'end' -or $q.page -lt 1 -or $q.page -gt $q.endPage) { throw "$label 题号或题干记录不完整。" }
-        if ($fields['practiceNumbering'] -eq 'chapter' -and $i -gt 0 -and
-            $q.location.Split('.')[1] -ne $questions[$i-1].location.Split('.')[1]) { $expectedNumber = 0 }
-        $expectedNumber++
-        if ($fields.mode -eq 'practice' -and $q.number -ne [string]$expectedNumber) { throw "$label 题号不连续。" }
+        if ($fields.mode -eq 'practice') {
+            $group = ''
+            $prefix = ''
+            if ($fields['practiceNumbering'] -eq 'section') {
+                $parts = $q.location.Split('.')[1,2]
+                $group = $parts -join '.'
+                $prefix = ($parts -ne '0') -join '.'
+                if ($prefix) { $prefix += '-' }
+            } elseif ($fields['practiceNumbering'] -eq 'chapter') {
+                $group = $q.location.Split('.')[1]
+            }
+            if ($group -ne $previousGroup) { $expectedNumber = 0 }
+            $previousGroup = $group
+            $expectedNumber++
+            $expected = "$prefix$expectedNumber"
+            if ($q.number -cne $expected) { throw "$label 题号应为 $expected，实际为 $($q.number)。" }
+        }
         if ($ed -eq 'blank' -and $q.grouped -eq 'yes') {
             if (-not $q.Contains('spaceMin')) {
                 throw "$label 缺少作答区。请在题组内指定 solution 或 \HandoutAnswerSpace，无需留白可用 [none]。"
