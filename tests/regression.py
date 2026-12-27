@@ -26,6 +26,7 @@ DEMOS = {
     "question-forms": ("practice", 1), "question-legacy": ("practice", 1),
     "printing": ("book", 3), "print-economy": ("practice", 4),
     "print-book": ("book", 1), "print-map": ("book", 2),
+    "print-parts": ("book", 2),
     "plots": ("handout", 6), "plots-mono": ("handout", 2), "plots-tikz": ("practice", 1),
 }
 BANNED = re.compile(r"^(?:elegantbook|exam-zh(?:-.*)?)\.(?:sty|cls)$", re.I)
@@ -262,6 +263,15 @@ def verify_pdf(work, rel, baseline):
                     f"{rel}: short form changed the question audit")
         if rel.stem in ("printing", "print-economy", "print-book", "print-map"):
             check_print_sample(doc, rel)
+        if rel.stem == "print-parts":
+            entries = "".join(doc[-1].get_text().split())
+            full = rel.parent.name == "full"
+            require("第1篇例1.1" in entries and "第2篇例1.1" in entries, "Missing repeated example")
+            for num in (1, 2):
+                require((f"第{num}篇公式(S{num})" in entries) == full, "Wrong solution part")
+            require(("几何法" in "".join(pg.get_text() for pg in doc)) == full,
+                    "Hidden solution diagram in the wrong edition")
+            require(not any("??" in pg.get_text() for pg in doc), "Unresolved cross-part reference")
         if rel.stem in ("plots", "plots-mono"):
             check_graph_geometry(doc, rel)
         if rel.stem == "plots":
@@ -484,5 +494,5 @@ if __name__ == "__main__":
     run(work, args.compare, args.full, args.fields, args.jobs)
     if args.invalid:
         from invalid import run_invalid
-        run_invalid(work)
+        run_invalid(work, args.jobs)
     print(f"Passed. Test files: {work}")

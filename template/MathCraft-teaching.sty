@@ -53,6 +53,8 @@
 \seq_new:N \l__mc_print_seq
 \prop_new:N \g__mc_names_prop
 \prop_new:N \g__mc_numbers_prop
+\prop_new:N \g__mc_parts_prop
+\cs_new:Npn \MC@indexPart {\arabic{part}}
 \prop_new:N \g__mc_keys_prop
 \prop_new:N \g__mc_solved_prop
 \tl_new:N \g__mc_active_tl
@@ -81,6 +83,7 @@
         \str_case:nn {#1} {{exam}{题}{exer}{练习}{prob}{问题}}
         \exp_not:N\nobreakspace\use:c{the#1}
       }
+    \prop_gput:NVx \g__mc_parts_prop \g__mc_active_tl {\arabic{part}}
     \prop_gput:NVx \g__mc_numbers_prop \g__mc_active_tl {\use:c{the#1}}
     \hypertarget{mc.q.\g__mc_active_tl}{}
     \exp_args:NnV \__mc_link_position:nn {ORIGINAL} \g__mc_active_tl
@@ -169,6 +172,8 @@
       \cs_set:Npe \@currentlabel {\prop_item:Nn\g__mc_numbers_prop{#1}}
       \cs_set:Npn \@currentHref {mc.sol.#1}
       \cs_set:Npe \@currentlabelname {\prop_item:Nn\g__mc_names_prop{#1}}
+      % 集中解析的索引沿用原题所属篇，不改变正文计数器或实际页码。
+      \cs_set:Npe \MC@indexPart {\prop_item:Nn \g__mc_parts_prop {#1}}
       \cs_set_eq:NN \c@equation \c@mcsolutionequation
       \cs_set:Npn \theequation {S\arabic{mcsolutionequation}}
       \cs_set:Npn \theHequation {mcsol.eq.\arabic{mcsolutionequation}}

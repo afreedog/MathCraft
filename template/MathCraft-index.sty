@@ -43,7 +43,7 @@
       {
         \exp_not:N\__mc_index_row:nnn {#1.#2}
           {
-            \int_compare:nNnT{\value{part}}>{0}{第\arabic{part}篇\exp_not:N\enspace}
+            \int_compare:nNnT{\MC@indexPart}>{0}{第\MC@indexPart 篇\exp_not:N\enspace}
             #3
           }
           {\exp_not:n{#4}}

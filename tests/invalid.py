@@ -30,9 +30,12 @@ CASES = [
 ]
 
 
-def run_invalid(work):
+def run_invalid(work, jobs=1):
     """Require a specific diagnostic, not just a nonzero compiler exit status."""
-    for name, options, body, diagnostic in CASES:
+    from concurrent.futures import ThreadPoolExecutor
+
+    def check(case):
+        name, options, body, diagnostic = case
         test = work / f"invalid-{name}.tex"
         test.write_text(r"\documentclass[practice,font=auto]{mathcraft}" + "\n" + options +
                         "\n" + r"\begin{document}" + body + r"\end{document}", encoding="utf-8")
@@ -44,4 +47,8 @@ def run_invalid(work):
         message = " ".join(re.sub(r"\(mathcraft\)", " ", message, flags=re.I).split())
         if result.returncode == 0 or diagnostic not in message:
             raise RuntimeError(f"{test}: expected {diagnostic!r}, got {message[:240]!r}")
-        print(f"  Correctly rejected {name}", flush=True)
+        return name
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for name in pool.map(check, CASES):
+            print(f"  Correctly rejected {name}", flush=True)
