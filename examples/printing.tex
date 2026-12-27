@@ -1,0 +1,84 @@
+% !TeX root = ../MathCraft-examples.tex
+% !TeX encoding = UTF-8
+\documentclass[book,font=auto]{mathcraft}
+\title{高等数学中的函数、导数与积分}
+\subtitle{微积分基本定理及其应用}
+\author{数学教研组}
+\MathCraftCoverEnglish{CALCULUS}
+\MathCraftSetup{
+  paper=B5, sides=double, binding=6mm, print=mono,
+  cover=minimal, toc-columns=1, toc-return=true,
+  indexes={examples,theorems,equations}, math-shortcuts=true
+}
+\begin{document}
+\maketitle
+\MathCraftContents
+\MathCraftDivider[第一单元]{变化率与累积量}
+
+\chapter{变上限积分}
+\section{从面积到导数}
+设 $f$ 在 $[a,b]$ 上连续。对于 $x\in[a,b]$，用下式记录从 $a$ 到 $x$ 的有向面积。
+\begin{equation}\label{eq:acc}
+  F(x)=\int_a^x f(t)\dd{t}.
+\end{equation}
+\begin{theorem}[变上限积分的导数]\label{th:diff}
+  式 \eqref{eq:acc} 中的函数 $F$ 在 $(a,b)$ 内可导，且 $F'(x)=f(x)$。
+\end{theorem}
+\begin{proof}
+  固定内点 $x$，取充分小的非零增量 $h$。由积分中值定理，
+  存在介于 $x$ 和 $x+h$ 之间的 $\xi_h$，使得
+  \[
+    \frac{F(x+h)-F(x)}{h}
+      =\frac1h\int_x^{x+h}f(t)\dd{t}=f(\xi_h).
+  \]
+  令 $h\to0$，由 $f$ 在 $x$ 处连续得到结论。
+\end{proof}
+\begin{question}[space=small,title={直接求导},label=q:base]
+  求 $G(x)=\int_0^x\cos(t^2)\dd{t}$ 的导数。
+  \begin{solution}
+    由定理 \ref{th:diff}，$G'(x)=\cos(x^2)$。
+  \end{solution}
+\end{question}
+
+\newpage
+\section{上限是复合函数}
+设 $u(x)$ 在所讨论的区间内可导，且 $u(x)$ 的值落在 $(a,b)$ 内。
+由定理 \ref{th:diff} 和链式法则得
+\begin{MathCraftAlign}
+  H(x)&=\int_a^{u(x)}f(t)\dd{t}=F(u(x)),\notag\\
+  H'(x)&=f(u(x))u'(x).\label{eq:chain}
+\end{MathCraftAlign}
+\begin{question}[space=small,title={链式法则}]
+  把第 \ref{q:base} 题中的积分上限换成 $x^2$，所得函数的导数为
+  \begin{choices}[columns=2]
+    \item $\cos(x^4)$ \item* $2x\cos(x^4)$
+    \item $2x\cos(x^2)$ \item $-2x\sin(x^4)$
+  \end{choices}
+  \begin{solution}
+    式 \eqref{eq:chain} 中取 $u(x)=x^2$，得 $H'(x)=2x\cos(x^4)$。
+    \begin{mcerror}代入上限后还要乘上上限对 $x$ 的导数。\end{mcerror}
+  \end{solution}
+\end{question}
+
+\chapter{定积分的计算}
+\section{寻找原函数}
+\begin{theorem}[牛顿与莱布尼茨公式]\label{th:newton}
+  若 $f$ 在 $[a,b]$ 上连续，$\Phi$ 是 $f$ 的一个原函数，则
+  \begin{equation}\label{eq:newton}
+    \int_a^b f(x)\dd{x}=\Phi(b)-\Phi(a).
+  \end{equation}
+\end{theorem}
+\begin{proof}
+  由定理 \ref{th:diff}，$F$ 与 $\Phi$ 的导数相同，两者相差一个常数。
+  利用 $F(a)=0$ 即得式 \eqref{eq:newton}。
+\end{proof}
+\begin{question}[title={端点代入},space=medium]
+  计算 $\displaystyle\int_0^1 2x\mathrm{e}^{x^2}\dd{x}$。
+  \begin{solution}
+    取 $\Phi(x)=\mathrm{e}^{x^2}$。由定理 \ref{th:newton}，
+    \[
+      \int_0^1 2x\mathrm{e}^{x^2}\dd{x}=\Phi(1)-\Phi(0)=\mathrm{e}-1 .
+    \]
+  \end{solution}
+\end{question}
+\end{document}

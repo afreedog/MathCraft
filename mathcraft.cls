@@ -1,20 +1,14 @@
 % !TeX encoding = UTF-8
 % 知序 · MathCraft  |  2026 年 12 月 15 日命名
-% 基于 ElegantBook 定制。第三方源码和许可随附在 template/elegantbook 和 template/exam-zh 中。
+% 由标准 book 提供篇章和分页基础。各教学模块只从项目内加载。
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
-\ProvidesClass{mathcraft}[2026/12/16 MathCraft mathematics handouts]
+\ProvidesClass{mathcraft}[2026/12/27 v2.5 MathCraft mathematics handouts]
 \RequirePackage{iftex}
 \RequireXeTeX
-\RequirePackage{etoolbox}
-
-% 仅映射本项目的文件。即使系统装了其他版本，也使用随附的第三方组件。
-\declare@file@substitution{elegantbook.cls}{template/elegantbook/elegantbook.cls}
-\newcommand*\MC@examfile[1]{%
-  \declare@file@substitution{exam-zh-#1.sty}{template/exam-zh/exam-zh-#1.sty}}
-\forcsvlist{\MC@examfile}{choices,circlednumber,counter}
+\RequirePackage{etoolbox,keyval}
 \newcommand*\MC@module[1]{%
   \declare@file@substitution{MathCraft-#1.sty}{template/MathCraft-#1.sty}}
-\forcsvlist{\MC@module}{config,cover,fonts,layout,methodsummary,mindmap,mistake,modes,pages,space,topic,editions}
+\forcsvlist{\MC@module}{base,theme,structure,theorem,choices,writing,teaching,authoring,print,index,config,cover,fonts,layout,methodsummary,mindmap,mistake,modes,pages,space,topic,editions}
 
 % 只截取 MathCraft 自己的模式选项。旧文档省略模式时仍使用原书籍版式。
 \newcommand*\MC@selectmode[1]{%
@@ -27,7 +21,7 @@
 \DeclareOption{book}{\MC@selectmode{book}}
 \DeclareOption{handout}{\MC@selectmode{handout}}
 \DeclareOption{practice}{\MC@selectmode{practice}}
-% 字体必须在 ElegantBook 载入数学宏包前选定。旧稿仍可直接使用 mtpro2、cm、newtx。
+% 字体必须在载入数学宏包前选定。旧稿仍可直接使用 mtpro2、cm、newtx。
 \newcommand*\MC@profile[1]{%
   \ifdefined\MathCraftFontProfile
     \ClassError{mathcraft}{Choose a single font profile}{Use font=auto, font=classic or font=portable.}%
@@ -37,16 +31,61 @@
 \DeclareOption{font=auto}{\MC@profile{auto}}
 \DeclareOption{font=classic}{\MC@profile{classic}}
 \DeclareOption{font=portable}{\MC@profile{portable}}
-\DeclareOption*{%
-  \expandafter\MC@forward\CurrentOption=\@nil}
+% 兼容旧稿的数学字体选项。其余标准选项交由 book。
+\def\MC@math{cm}
+\def\MC@palette{blue}
+\def\MC@thmwithin{chapter}
+\def\MC@titleShape{hang}
+\def\MC@boxStyle{fancy}
+\def\MC@bibBackend{biber}
+\def\MC@bibStyle{numeric}
+\def\MC@citeStyle{numeric-comp}
+\newif\ifMC@shared
+\newcommand*\MC@usemath[1]{\def\MC@explicitmath{1}\def\MC@math{#1}}
+\DeclareOption{mtpro2}{\MC@usemath{mtpro2}}
+\DeclareOption{cm}{\MC@usemath{cm}}
+\DeclareOption{newtx}{\MC@usemath{newtx}}
+\DeclareOption{usesamecnt}{\MC@sharedtrue}
+\DeclareOption{section}{\def\MC@thmwithin{section}}
+\DeclareOption{chapter}{\def\MC@thmwithin{chapter}}
+\DeclareOption{simple}{\def\MC@boxStyle{simple}}
+\DeclareOption{fancy}{\def\MC@boxStyle{fancy}}
+\DeclareOption{bibtex}{\def\MC@bibBackend{bibtex}}
+\DeclareOption{biber}{\def\MC@bibBackend{biber}}
+\DeclareOption{display}{\def\MC@titleShape{display}}
+\DeclareOption{hang}{\def\MC@titleShape{hang}}
+\DeclareOption{cn}{}
+\DeclareOption{chinese}{}
+\DeclareOption{twocol}{}
+\DeclareOption{onecol}{}
+\DeclareOption{blue}{\def\MC@palette{blue}}
+\DeclareOption{cyan}{\def\MC@palette{cyan}}
+\DeclareOption{green}{\def\MC@palette{green}}
+\DeclareOption{gray}{\def\MC@palette{gray}}
+\DeclareOption{black}{\def\MC@palette{black}}
+\DeclareOption{nocolor}{\def\MC@palette{black}}
+\define@key{MCclass}{math}{\MC@usemath{#1}}
+\define@key{MCclass}{color}{\def\MC@palette{#1}}
+\define@key{MCclass}{thmcnt}{\def\MC@thmwithin{#1}}
+\define@key{MCclass}{titlestyle}{\def\MC@titleShape{#1}}
+\define@key{MCclass}{mode}{\def\MC@boxStyle{#1}}
+\define@key{MCclass}{bibend}{\def\MC@bibBackend{#1}}
+\define@key{MCclass}{bibstyle}{\def\MC@bibStyle{#1}}
+\define@key{MCclass}{citestyle}{\def\MC@citeStyle{#1}}
+\define@key{MCclass}{lang}{\ifstrequal{#1}{cn}{}{\ClassError{mathcraft}{Only lang=cn is supported}{}}}
+\define@key{MCclass}{scheme}{\ifstrequal{#1}{chinese}{}{\ClassError{mathcraft}{Use scheme=chinese}{}}}
+\define@key{MCclass}{toc}{}
+\define@key{MCclass}{usesamecnt}{\csname MC@shared#1\endcsname}
+\DeclareOption*{\expandafter\MC@forward\CurrentOption=\@nil}
 \def\MC@forward#1=#2\@nil{%
   \ifstrequal{#1}{font}{%
     \ClassError{mathcraft}{Unknown option \CurrentOption}{Use font=auto, font=classic or font=portable.}%
   }{%
-    \ifinlist{#1}{\MC@mathkeys}{\def\MC@explicitmath{1}}{}%
-    \PassOptionsToClass{\CurrentOption}{elegantbook}}}
-\def\MC@mathkeys{}
-\forcsvlist{\listadd\MC@mathkeys}{math,mtpro2,cm,newtx}
+    \ifcsname KV@MCclass@#1\endcsname
+      \edef\MC@setoption{\noexpand\setkeys{MCclass}{\CurrentOption}}\MC@setoption
+    \else
+      \PassOptionsToClass{\CurrentOption}{book}%
+    \fi}}
 \ProcessOptions\relax
 \providecommand{\MathCraftMode}{book}
 \providecommand{\MathCraftFontProfile}{legacy}
@@ -69,8 +108,8 @@
     \fi
   \fi}
 \newcommand*\MC@mathfallback{%
-  \IfFileExists{newtxmath.sty}{\PassOptionsToClass{newtx}{elegantbook}}{%
-    \PassOptionsToClass{cm}{elegantbook}%
+  \IfFileExists{newtxmath.sty}{\def\MC@math{newtx}}{%
+    \def\MC@math{cm}%
     \ClassInfo{mathcraft}{newtxmath unavailable. Using Computer Modern}}}
 \ifdefstring{\MathCraftFontProfile}{legacy}{}{%
   \ifdefstring{\MathCraftFontProfile}{portable}{%
@@ -85,7 +124,7 @@
       \MC@restorefontflag
     }{}%
     \ifMC@mtready
-      \PassOptionsToClass{mtpro2}{elegantbook}%
+      \def\MC@math{mtpro2}%
     \else
       \ifdefstring{\MathCraftFontProfile}{classic}{%
         \ClassError{mathcraft}{MathTime Pro 2 Lite is unavailable}%
@@ -95,13 +134,20 @@
     \fi
   }}
 \typeout{MATHCRAFT-MODE: \MathCraftMode}
-\LoadClass[lang=cn,10pt,scheme=chinese]{elegantbook}
+\LoadClass[a4paper,10pt,oneside]{book}
 \newif\ifMathCraftBook
 \newif\ifMathCraftHandout
 \newif\ifMathCraftPractice
 \ifdefstring{\MathCraftMode}{book}{\MathCraftBooktrue}{}
 \ifdefstring{\MathCraftMode}{handout}{\MathCraftHandouttrue}{}
 \ifdefstring{\MathCraftMode}{practice}{\MathCraftPracticetrue}{}
+\RequirePackage{MathCraft-config}
+\RequirePackage{MathCraft-base}
+\RequirePackage{MathCraft-theme}
+\RequirePackage{MathCraft-fonts}
+\RequirePackage{MathCraft-structure}
+\RequirePackage{MathCraft-theorem}
+\RequirePackage{MathCraft-writing}
 \RequirePackage{MathCraft-layout}
 \RequirePackage{MathCraft-mistake}
 \graphicspath{{./template/figure/}{./content/}{./content/figure/}}
@@ -160,6 +206,26 @@
 \else
   \RequirePackage{MathCraft-modes}
 \fi
+\RequirePackage{MathCraft-teaching}
+\RequirePackage{MathCraft-authoring}
+\RequirePackage{MathCraft-print}
+\RequirePackage{MathCraft-index}
+% 封面、导图和教学框原已使用 TikZ。扩展样式和 PGFPlots 按最终设置加载。
+\def\MC@plotMode{off}
+\ExplSyntaxOn
+\keys_define:nn {mathcraft/setup}
+  {
+    plots .choice:,
+    plots / false .code:n = \cs_set:Npn\MC@plotMode{off},
+    plots / tikz .code:n = \cs_set:Npn\MC@plotMode{tikz},
+    plots / true .code:n = \cs_set:Npn\MC@plotMode{pgfplots},
+    plots / pgfplots .code:n = \cs_set:Npn\MC@plotMode{pgfplots},
+    plots .default:n = true
+  }
+\ExplSyntaxOff
+\AtEndPreamble{%
+  \ifdefstring{\MC@plotMode}{off}{}{%
+    \MC@module{plots}\RequirePackage{MathCraft-plots}}}
 \ifdefined\MathCraftAudit
   \MC@module{audit}\RequirePackage{MathCraft-audit}
 \fi

@@ -1,0 +1,20 @@
+% 题后解析可单独搭配速查表。题外的教师提示在学生版中也不应执行。
+\documentclass[practice,font=auto]{mathcraft}
+\title{逐题解析检查}
+\MathCraftSetup{solutions=inline,answer-key=true,question-label=short}
+\begin{document}
+\maketitle
+\begin{answerblock}
+  \begin{example}以下哪些数是偶数？
+    \begin{choices}\item* $0$ \item $1$ \item* $2$ \item $3$\end{choices}
+  \end{example}
+  \begin{solution}[choice]
+    \begin{mcanalysis}只需判断能否被 $2$ 整除。\end{mcanalysis}
+  \end{solution}
+\end{answerblock}
+\begin{answerblock}
+  \begin{example}求极限 $\lim_{x\to0}\cos x$。\end{example}
+  \begin{solution}\FinalAnswer{$1$}\begin{mchint}由连续性直接代入。\end{mchint}\end{solution}
+\end{answerblock}
+\begin{mcsummary}教师核验标记。\ifHandoutBlank\errmessage{Hidden text executed}\fi\end{mcsummary}
+\end{document}

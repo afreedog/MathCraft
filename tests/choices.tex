@@ -1,0 +1,71 @@
+% !TeX program = xelatex
+% 分栏、多个正确项、长选项与两问共用选项。由 regression.py 复制到工程根目录。
+\documentclass[practice,font=auto]{mathcraft}
+\title{选项排版测试}
+\MathCraftSetup{student-info=true}
+\begin{document}
+\maketitle
+
+\begin{answerblock}
+\begin{exercise}下列各数中属于区间 $[0,2)$ 的有
+  \begin{choices}
+    \item* $0$ \item $-1$ \item* $\sqrt{2}$ \item $2$
+  \end{choices}
+\end{exercise}
+\begin{solution}[none]左端点属于区间，右端点不属于区间，且 $1<\sqrt{2}<2$。\end{solution}
+\end{answerblock}
+
+\begin{answerblock}
+\begin{problem}函数 $f(x)=\dfrac{x^2+1}{x^2+2}$ 在正无穷处的极限为
+  \begin{choices}[columns=2]
+    \item $\dfrac{2}{3}$ \item $\dfrac{3}{2}$ \item* $1$ \item $\sqrt{2}$
+  \end{choices}
+\end{problem}
+\begin{solution}[none]分子、分母同除以 $x^2$ 后取极限。\end{solution}
+\end{answerblock}
+
+\begin{answerblock}
+\begin{example}关于 $f(x)=|x|$ 在 $[-1,1]$ 上的性质，正确的是
+  \begin{choices}
+    \item* 在区间上连续且有界
+    \item 在区间内部处处可导
+    \item 在区间内的所有点均不连续
+    \item 在区间内无界
+  \end{choices}
+\end{example}
+\begin{solution}[none]该函数在原点不可导，在整个区间上连续且取值介于 $0$ 和 $1$ 之间。\end{solution}
+\end{answerblock}
+
+\begin{answerblock}
+\begin{example}设 $A$ 为 $3\times 5$ 矩阵，下列结论一定成立的是
+  \begin{choices}
+    \item 矩阵的秩为三
+    \item 列向量线性无关
+    \item* 齐次方程组有非零解
+    \item 行向量线性无关
+    \item 矩阵的秩为五
+  \end{choices}
+\end{example}
+\begin{solution}[none]系数矩阵的秩不超过 $3$，小于未知数个数。\end{solution}
+\end{answerblock}
+
+\begin{answerblock}
+\begin{example}数 $2$ 的符号是\HandoutChoiceAnswer{A}\par
+  数 $-3$ 的符号是\HandoutChoiceAnswer{B}
+  \begin{choices}[handout-answer=option]
+    \item 正号 \item 负号
+  \end{choices}
+\end{example}
+\begin{solution}[none]分别比较这两个数与零的大小。\end{solution}
+\end{answerblock}
+
+\begin{answerblock}
+\begin{example}下列关于连续函数的命题正确的是
+  \begin{choices}[columns=1]
+    \item* 函数在闭区间上连续且两端点的函数值异号，则该函数在区间内部至少有一个零点，但仅凭上述条件不能确定零点的个数。
+    \item 函数在开区间上连续，则一定有最大值。
+  \end{choices}
+\end{example}
+\begin{solution}[none]第一项由零点定理得到。第二项可取 $f(x)=x$ 在 $(0,1)$ 上作为反例。\end{solution}
+\end{answerblock}
+\end{document}

@@ -1,0 +1,158 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-writing}[2026/12/27 Answer areas, question labels and formula layout]
+\newif\ifMC@fixedSpace
+\newif\ifMC@flow
+\newif\ifMC@balanced
+\newif\ifMC@hanging
+\newif\ifMC@customLabel
+\def\MC@paperStyle{blank}
+\def\MC@step{8mm}
+\def\MC@numberStyle{default}
+\def\MC@labelWidth{0pt}
+\colorlet{MCWritingRule}{black!24}
+\ExplSyntaxOn
+\keys_define:nn {mathcraft/setup}
+  {
+    answer-style .choices:nn = {blank,lines,grid}
+      { \cs_set:Npx \MC@paperStyle {\l_keys_choice_tl} },
+    answer-mode .choice:,
+    answer-mode / fixed .code:n = \MC@fixedSpacetrue,
+    answer-mode / adaptive .code:n = \MC@fixedSpacefalse,
+    answer-step .code:n =
+      {
+        \dim_compare:nNnTF {#1} < {2mm}
+          { \msg_error:nnnn {mathcraft}{bad-value}{answer-step}{#1} }
+          { \cs_set:Npx \MC@step {\dim_eval:n{#1}} }
+      },
+    paging .choice:,
+    paging / default .code:n = \MC@flowfalse,
+    paging / flow .code:n = \MC@flowtrue,
+    math-spacing .choice:,
+    math-spacing / default .code:n = \MC@balancedfalse,
+    math-spacing / balanced .code:n = \MC@balancedtrue,
+    question-align .choice:,
+    question-align / normal .code:n = \MC@hangingfalse,
+    question-align / hanging .code:n = \MC@hangingtrue,
+    question-label .choices:nn = {default,short,standard,boxed,ordinal,number,paren}
+      { \cs_set:Npx \MC@numberStyle {\l_keys_choice_tl} },
+    number-width .code:n =
+      {
+        \dim_compare:nNnTF {#1} < {0pt}
+          { \msg_error:nnnn {mathcraft}{bad-value}{number-width}{#1} }
+          { \cs_set:Npx \MC@labelWidth {\dim_eval:n{#1}} }
+      },
+    choice-width .code:n =
+      { \__mc_size:Nnn \MC@slotPt {choice-width}{#1}
+        \cs_set:Npn \HandoutChoiceWidth {\MC@slotPt pt} },
+    choice-position .choices:nn = {auto,top-left,left,bottom}
+      { \exp_args:Ne \setchoices {label-pos=\l_keys_choice_tl} }
+  }
+\cs_new_protected:Npn \MC@formatNumber #1#2
+  {
+    \str_case:Vn \MC@numberStyle
+      {
+        {short}    {例\space #2}
+        {standard} {\csuse{#1name}\space #2}
+        {boxed}    {【例\space #2】}
+        {ordinal}  {第\space #2\space 题}
+        {number}   {#2.}
+        {paren}    {（#2）}
+      }
+  }
+\ExplSyntaxOff
+\AtEndPreamble{%
+  \ifdefstring{\MC@numberStyle}{default}{%
+    \ifMC@hanging\MC@customLabeltrue\fi
+    \ifdim\MC@labelWidth>0pt \MC@customLabeltrue\fi
+    \ifMathCraftPractice\def\MC@numberStyle{number}\else\def\MC@numberStyle{standard}\fi
+  }{\MC@customLabeltrue}}
+\newsavebox{\MC@labelBox}
+\newcommand*\MC@number[3]{%
+  \typeout{MATHCRAFT-LABEL: \MC@numberStyle\space #1 \csuse{the#2}}%
+  \sbox{\MC@labelBox}{\HandoutExampleSize\bfseries\color{\MC@ink{#3}}%
+    \MC@questionLink{\MC@formatNumber{#1}{\csuse{the#2}}}}%
+  \dimen@=\MC@labelWidth\relax
+  \ifdim\dimen@<\wd\MC@labelBox \dimen@=\wd\MC@labelBox\fi
+  \ifMC@hanging\hangindent=\dimexpr\dimen@+.5em\relax\hangafter=1\relax\fi
+  \hbox to \dimen@{\usebox{\MC@labelBox}\hfil}\enspace}
+\newcommand*\MC@numberedTitle[2]{%
+  \ifstrequal{#1}{exam}{\MC@number{example}{exam}{main}}{%
+    \ifstrequal{#1}{exer}{\MC@number{exercise}{exer}{main}}{\MC@number{problem}{prob}{main}}}%
+  \ifblank{#2}{}{\textbf{#2}\enspace}}
+
+% 让 TeX 在分页时伸缩作答区域。横线、方格与留白共用同一段垂直胶。
+% 每个格子的总高度恰好为一个步长，不二次执行题目，也不生成外部图形文件。
+\newsavebox{\MC@rowBox}
+\newcount\MC@columns
+\newskip\MC@areaGlue
+\newcommand*\MC@rowRule{\hrule height .24pt width \linewidth}
+\newcommand*\MC@ruledRow{\vbox to \MC@step{\vfil\MC@rowRule}}
+\newcommand*\MC@gridLine{\vrule width .24pt height\dimexpr\MC@step-.24pt\relax depth0pt}
+\newcommand*\MC@squaredRow{%
+  \vbox{\offinterlineskip
+    \MC@columns=\numexpr\number\linewidth/\number\dimexpr\MC@step\relax\relax
+    \ifnum\MC@columns<1 \MC@columns=1 \fi
+    \hrule height .12pt width \linewidth
+    \hbox to \linewidth{\MC@gridLine
+      \loop\hfil\MC@gridLine\advance\MC@columns by -1
+      \ifnum\MC@columns>0\repeat}%
+    \hrule height .12pt width \linewidth}}
+\newcommand*\MC@area[3]{%
+  \begingroup
+    \MC@areaGlue=#2 plus #3\relax
+    \edef\MC@areaStyle{#1}%
+    \ifdefstring{\MC@areaStyle}{blank}{\nobreak\vskip\MC@areaGlue}{%
+      \ifdefstring{\MC@areaStyle}{lines}{\let\MC@tile\MC@ruledRow}{%
+        \ifdefstring{\MC@areaStyle}{grid}{\let\MC@tile\MC@squaredRow}{%
+          \PackageError{MathCraft-writing}{Invalid answer style '#1'}{Use blank, lines or grid.}}}%
+      % 换色放在重复盒子外，防止 XeTeX 的颜色栈随每行重复压入。
+      \color{MCWritingRule}\setbox\MC@rowBox=\MC@tile
+      \nobreak\cleaders\copy\MC@rowBox\vskip\MC@areaGlue}%
+  \endgroup}
+\NewDocumentCommand{\MathCraftWorkArea}{O{\MC@paperStyle} m}{%
+  \ifHandoutBlank
+    \par\begingroup
+      \dimen@=\dimexpr#2\relax
+      \ifdim\dimen@<0pt
+        \PackageError{MathCraft-writing}{Negative answer height}{Use a nonnegative length.}%
+      \fi
+      \ifdim\dimen@>\textheight
+        \PackageError{MathCraft-writing}{Answer area taller than one page}{Use several smaller areas.}%
+      \fi
+      \ifdim\dimen@>0pt
+        \MC@area{#1}{\dimen@}{0pt}\hrule height0pt width0pt\relax
+      \fi
+    \endgroup
+  \fi\ignorespaces}
+\newcommand*\MC@subindex{0}
+\NewDocumentCommand{\MathCraftSubquestion}{O{0pt} O{\MC@paperStyle} +m}{%
+  \par\addvspace{.4\baselineskip}\Needspace{2.5\baselineskip}%
+  \edef\MC@subindex{\number\numexpr\MC@subindex+1\relax}%
+  \noindent\hangindent=2.8em\hangafter=1\relax
+  \makebox[2.8em][l]{（\MC@subindex）}#3\par
+  \MathCraftWorkArea[#2]{#1}}
+\NewDocumentCommand{\MathCraftBlank}{O{3cm}}{\leavevmode\rule[-.35ex]{#1}{.45pt}}
+
+% 仅在选择均衡间距时改变全文设置。对齐环境的行距始终局限于当前公式。
+\AtBeginDocument{%
+  \ifdefined\MC@slotPt\typeout{MATHCRAFT-CHOICE-WIDTH: \MC@slotPt}\fi
+  \ifMC@balanced
+    \setlength{\jot}{5pt}%
+    \xeCJKsetup{CJKecglue={\hskip .2em plus .04em minus .02em}}%
+  \fi}
+\NewDocumentEnvironment{MathCraftAlign}{O{5pt} +b}
+  {\setlength{\jot}{#1}\begin{align}#2\end{align}}{}
+\NewDocumentEnvironment{MathCraftAlign*}{O{5pt} +b}
+  {\setlength{\jot}{#1}\begin{align*}#2\end{align*}}{}
+\newsavebox{\MC@formulaBox}
+\NewDocumentCommand{\MathCraftFitMath}{O{\linewidth} m}{%
+  \begingroup
+    \sbox{\MC@formulaBox}{$\displaystyle #2$}%
+    \ifdim\wd\MC@formulaBox>#1\relax
+      \resizebox{#1}{!}{\usebox{\MC@formulaBox}}%
+    \else
+      \usebox{\MC@formulaBox}%
+    \fi
+  \endgroup}
+\endinput

@@ -6,6 +6,5 @@
 *.jpg binary
 *.pdf binary
 
-# Preserve the exact third-party source and license bytes.
-template/elegantbook/** -text -whitespace
-template/exam-zh/** -text -whitespace
+# Preserve the original license text byte for byte.
+template/LPPL-1.3c.txt -text -whitespace

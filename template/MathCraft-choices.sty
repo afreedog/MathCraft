@@ -1,0 +1,298 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-choices}[2026/12/27 MathCraft choice grids]
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+% 标签用局部数值，不递增正文计数器。圈号允许直接传数字或计数器名。
+\newcounter{mcoption}
+\ExplSyntaxOn
+\cs_new:Npn \__mc_ordinal:n #1
+  {
+    \str_if_eq:nnTF {#1} {*}
+      { \int_use:c {c@mcoption} }
+      {
+        \cs_if_exist:cTF { c@ \tl_to_str:n {#1} }
+          { \int_use:c {c@#1} } { \int_eval:n {#1} }
+      }
+  }
+% 使用字库中的 Unicode 圈号，额外的序号可用绘制命令。
+\tl_const:Nn \c__mc_circles_tl
+  {⓪①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼㊽㊾㊿}
+\cs_new_protected:Npn \__mc_circle_char:nn #1#2
+  {
+    \group_begin:
+      \CJKfamily+{}
+      \iffontchar\font`#1\relax
+        \symbol{`#1}\group_end:
+      \else
+        \group_end: \__mc_draw_circle:n {#2}
+      \fi
+  }
+\cs_new_protected:Npn \__mc_circled:n #1
+  {
+    \int_compare:nTF {0 <= #1 <= 50}
+      { \exp_args:Ne \__mc_circle_char:nn { \tl_item:Nn \c__mc_circles_tl {#1+1} } {#1} }
+      { \__mc_draw_circle:n {#1} }
+  }
+\box_new:N \l__mc_digit_box
+\dim_new:N \l__mc_center_dim
+\cs_new_protected:Npn \__mc_draw_circle:n #1
+  {
+    \group_begin:
+      \hbox_set:Nn \l__mc_digit_box {#1}
+      \dim_set:Nn \l__mc_center_dim { (\box_ht:N \l__mc_digit_box + \box_dp:N \l__mc_digit_box)/2 }
+      \dim_set:Nn \l_tmpa_dim {\l__mc_center_dim + .34ex}
+      \tikz[baseline=0pt]
+        \draw (0,\l__mc_center_dim) node[inner~sep=0pt]
+          {
+            \int_compare:nNnTF {#1} < {10}
+              { \scalebox{.9}{#1} }
+              { \scalebox{.7}[.8]{\bfseries #1} }
+          }
+          circle[radius=\l_tmpa_dim];
+    \group_end:
+  }
+\NewDocumentCommand \tikzcirclednumber {m}
+  { \exp_args:Ne \__mc_draw_circle:n {\__mc_ordinal:n {#1}} }
+\NewDocumentCommand \circlednumber {s m}
+  {
+    \IfBooleanTF {#1} { \tikzcirclednumber{#2} }
+      { \exp_args:Ne \__mc_circled:n {\__mc_ordinal:n {#2}} }
+  }
+\AddEnumerateCounter{\circlednumber}{\__mc_circled:n}{⑩}
+\AddEnumerateCounter{\tikzcirclednumber}{\__mc_draw_circle:n}{⑩}
+
+% 只在排版标签时绑定格式命令。星号表示当前选择项，也可直接指定计数器。
+\tl_new:N \l__mc_formats_tl
+\NewDocumentCommand \AddChoicesCounter {m m}
+  {
+    \tl_put_right:Nn \l__mc_formats_tl
+      { \cs_set:Npn #1 ##1 { \exp_args:Ne #2 {\__mc_ordinal:n {##1}} } }
+  }
+\AddChoicesCounter{\Alph}{\@Alph}
+\AddChoicesCounter{\alph}{\@alph}
+\AddChoicesCounter{\arabic}{\@arabic}
+\AddChoicesCounter{\Roman}{\@Roman}
+\AddChoicesCounter{\roman}{\@roman}
+\AddChoicesCounter{\circlednumber}{\__mc_circled:n}
+\AddChoicesCounter{\tikzcirclednumber}{\__mc_draw_circle:n}
+
+\keys_define:nn {mathcraft/choices}
+  {
+    columns      .int_set:N = \l__mc_cols_int,
+    max-columns  .int_set:N = \l__mc_limit_int,
+    index        .int_set:N = \l__mc_first_int,
+    column-sep   .dim_set:N = \l__mc_gutter_dim,
+    left-indent  .dim_set:N = \l__mc_left_dim,
+    right-indent .dim_set:N = \l__mc_right_dim,
+    margin       .meta:n = {left-indent=#1,right-indent=#1},
+    top-sep      .skip_set:N = \l__mc_top_skip,
+    bottom-sep   .skip_set:N = \l__mc_bottom_skip,
+    linesep      .skip_set:N = \l__mc_row_skip,
+    item-linesep .skip_set:N = \l__mc_line_skip,
+    label        .tl_set:N = \l__mc_label_tl,
+    label-width  .dim_set:N = \l__mc_label_dim,
+    label-sep    .dim_set:N = \l__mc_gap_dim,
+    label-align  .tl_set:N = \l__mc_align_tl,
+    label-pos    .choices:nn = {auto,top-left,left,bottom}
+      { \tl_set_eq:NN \l__mc_pos_tl \l_keys_choice_tl },
+    answer-color .tl_set:N = \l__mc_answer_color_tl,
+    show-answer  .bool_set:N = \l__mc_show_answer_bool,
+    handout-answer .choice:,
+    handout-answer / paren  .code:n = \bool_set_true:N \l__mc_slot_bool,
+    handout-answer / option .code:n = \bool_set_false:N \l__mc_slot_bool
+  }
+\bool_new:N \l__mc_slot_bool
+\NewDocumentCommand \setchoices { m } { \keys_set:nn {mathcraft/choices} {#1} }
+\setchoices{index=1,column-sep=10pt,label=\Alph*.,label-sep=5pt,
+  label-align=left,label-pos=auto,linesep=0pt plus 2.25pt,answer-color=red,handout-answer=paren}
+
+\seq_new:N \l__mc_options_seq
+\seq_new:N \l__mc_correct_seq
+\dim_new:N \l__mc_grid_dim
+\dim_new:N \l__mc_cell_dim
+\dim_new:N \l__mc_widest_dim
+\dim_new:N \l__mc_option_dim
+\int_new:N \l__mc_count_int
+\box_new:N \l__mc_print_box
+\tl_new:N \l__mc_body_tl
+\msg_new:nnn {mathcraft} {bad-choices}
+  {Invalid~choices~environment:~#1.}
+% 只按顶层 \item 分割。星号是元数据，答案括号从序号生成，不运行选项正文。
+\cs_new_protected:Npn \__mc_parse_choices:n #1
+  {
+    \seq_set_split:Nnn \l__mc_options_seq {\item} {#1}
+    \seq_pop_left:NN \l__mc_options_seq \l_tmpa_tl
+    \tl_if_blank:VF \l_tmpa_tl
+      { \msg_error:nnn {mathcraft}{bad-choices}{expected~an~initial~\string\item} }
+    \int_set:Nn \l__mc_count_int {\seq_count:N \l__mc_options_seq}
+    \seq_clear:N \l__mc_correct_seq
+    \seq_map_indexed_inline:Nn \l__mc_options_seq
+      {
+        \tl_if_head_eq_charcode:nNT {##2} *
+          { \seq_put_right:Nn \l__mc_correct_seq {##1} }
+      }
+  }
+\cs_new_protected:Npn \__mc_number:n #1
+  {
+    \int_set:cn {c@mcoption} {\l__mc_first_int + #1 - 1}
+    \group_begin:
+      \tl_use:N \l__mc_formats_tl
+      \tl_use:N \l__mc_label_tl
+    \group_end:
+  }
+\cs_new_protected:Npn \__mc_answer_letters:
+  {
+    \group_begin:
+      \regex_replace_once:nnN { \A \( (.*) \) \Z } { \1 } \l__mc_label_tl
+      \regex_replace_once:nnN { \. \Z } {} \l__mc_label_tl
+      \normalfont\bfseries
+      \exp_args:NV \color \l__mc_answer_color_tl
+      \seq_map_indexed_inline:Nn \l__mc_correct_seq
+        { \int_compare:nNnT {##1} > {1} {,\,} \__mc_number:n {##2} }
+    \group_end:
+  }
+% 每个选项只执行一次。可换行的正文先存进水平盒，再拆回段落。
+% 盒寄存器按序号复用，内容限于当前 choices 分组。
+\cs_new_protected:Npn \__mc_prepare_cell:nn #1#2
+  {
+    \box_if_exist:cF {l__mc_text_#1_box}
+      {
+        \box_new:c {l__mc_text_#1_box}
+        \box_new:c {l__mc_tag_#1_box}
+      }
+    \tl_set:Nn \l__mc_body_tl {#2}
+    \seq_if_in:NnT \l__mc_correct_seq {#1}
+      { \tl_set:Ne \l__mc_body_tl {\tl_tail:n {#2}} }
+    \hbox_set:cn {l__mc_tag_#1_box} { \__mc_number:n {#1} }
+    \hbox_set:cn {l__mc_text_#1_box} { \ignorespaces\tl_use:N \l__mc_body_tl \unskip }
+    \dim_set:Nn \l__mc_label_dim
+      { \dim_max:nn {\l__mc_label_dim} {\box_wd:c {l__mc_tag_#1_box}} }
+    \dim_set:Nn \l__mc_widest_dim
+      { \dim_max:nn {\l__mc_widest_dim} {\box_wd:c {l__mc_text_#1_box}} }
+  }
+\cs_new:Npn \__mc_width:n #1
+  { (\l__mc_grid_dim + \l__mc_gutter_dim) / (#1) - \l__mc_gutter_dim }
+% 指定列数时保留列宽，即使最后一行未满。自动布局逐次对半减列。
+% 奇数项在默认布局下再试一次两行平分，例如五项排成 3+2。
+\cs_new_protected:Npn \__mc_grid:
+  {
+    \dim_set:Nn \l__mc_grid_dim {\linewidth - \l__mc_left_dim - \l__mc_right_dim}
+    \dim_zero:N \l__mc_widest_dim
+    \seq_map_indexed_function:NN \l__mc_options_seq \__mc_prepare_cell:nn
+    \dim_add:Nn \l__mc_widest_dim {\l__mc_label_dim + \l__mc_gap_dim}
+    \int_compare:nNnF {\l__mc_cols_int} > {0}
+      {
+        \int_compare:nNnTF {\l__mc_limit_int} > {0}
+          { \int_set_eq:NN \l__mc_cols_int \l__mc_limit_int }
+          { \int_set_eq:NN \l__mc_cols_int \l__mc_count_int }
+        \int_while_do:nn {\l__mc_cols_int > 1}
+          {
+            \dim_compare:nNnTF {\l__mc_widest_dim} > {\__mc_width:n{\l__mc_cols_int}}
+              { \int_set:Nn \l__mc_cols_int {\int_div_truncate:nn {\l__mc_cols_int}{2}} }
+              { \prg_break: }
+          }
+        \prg_break_point:
+        \int_compare:nNnT {\l__mc_limit_int} = {0}
+          {
+            \int_if_odd:nT {\l__mc_count_int}
+              {
+                \int_set:Nn \l_tmpa_int {(\l__mc_count_int+1)/2}
+                \int_compare:nNnT {\l__mc_cols_int} < {\l_tmpa_int}
+                  {
+                    \dim_compare:nNnF {\l__mc_widest_dim} > {\__mc_width:n{\l_tmpa_int}}
+                      { \int_set_eq:NN \l__mc_cols_int \l_tmpa_int }
+                  }
+              }
+          }
+      }
+    \dim_set:Nn \l__mc_cell_dim {\__mc_width:n{\l__mc_cols_int}}
+    \dim_set:Nn \l__mc_option_dim {\l__mc_cell_dim - \l__mc_gap_dim - \l__mc_label_dim}
+    \dim_compare:nNnF {\l__mc_option_dim} > {0pt}
+      { \msg_error:nnn {mathcraft}{bad-choices}{no~space~left~for~text} }
+  }
+\cs_new_protected:Npn \__mc_tag:n #1
+  {
+    \hbox_to_wd:nn {\l__mc_label_dim}
+      {
+        \str_if_eq:VnF \l__mc_align_tl {left} {\hfil}
+        \strut \box_use_drop:c {l__mc_tag_#1_box}
+        \str_if_eq:VnF \l__mc_align_tl {right} {\hfil}
+      }
+  }
+\cs_new_protected:Npn \__mc_cell:n #1
+  {
+    \hbox_to_wd:nn {\l__mc_cell_dim}
+      {
+        \bool_if:NF \l__mc_slot_bool
+          {
+            \bool_if:NT \l__mc_show_answer_bool
+              { \seq_if_in:NnT \l__mc_correct_seq {#1}
+                  { \exp_args:NV \color \l__mc_answer_color_tl } }
+          }
+        \str_if_eq:VnTF \l__mc_pos_tl {bottom}
+          {
+            \vtop{\hsize=\l__mc_cell_dim \parskip=0pt \centering
+              \noindent\hbox_unpack_drop:c {l__mc_text_#1_box}\par
+              \noindent\__mc_tag:n{#1}\par}
+          }
+          {
+            \__mc_tag:n {#1} \kern\l__mc_gap_dim
+            \vbox_set_top:Nn \l__mc_print_box
+              {
+                \hsize=\l__mc_option_dim \linewidth=\hsize
+                \parindent=0pt \leftskip=0pt \rightskip=0pt
+                % 两个支柱合计恰好一行，不能再触发正文的 3pt 行间补偿。
+                \lineskiplimit=0pt \advance\baselineskip by \l__mc_line_skip
+                % 逐格继承当前文字颜色，隔开相邻选项和标签的 PDF 文字绘制状态。
+                \noindent \strut \color{.}\hbox_unpack_drop:c {l__mc_text_#1_box} \strut \par
+              }
+            % 默认按首行基线对齐。超过两行高的插图从顶端对齐，避免标签落在图底。
+            \dim_zero:N \l_tmpa_dim
+            \str_if_eq:VnTF \l__mc_pos_tl {left}
+              { \dim_set:Nn \l_tmpa_dim
+                  { (\box_ht:N\l__mc_print_box - \box_dp:N\l__mc_print_box)/2
+                    - (\box_ht:N\strutbox - \box_dp:N\strutbox)/2 } }
+              {
+                \dim_compare:nNnT {\box_ht:N\l__mc_print_box} > {2\baselineskip}
+                  { \dim_set:Nn \l_tmpa_dim {\box_ht:N\l__mc_print_box - \box_ht:N\strutbox} }
+              }
+            \box_move_down:nn {\l_tmpa_dim} { \box_use_drop:N \l__mc_print_box }
+          }
+      }
+  }
+\cs_new_protected:Npn \__mc_print_choices:
+  {
+    \par\nobreak\vspace*{\l__mc_top_skip}
+    \noindent\kern\l__mc_left_dim
+    \int_step_inline:nn {\l__mc_count_int}
+      {
+        \int_compare:nNnT {##1} > {1}
+          {
+            \int_compare:nNnTF {\int_mod:nn {##1-1}{\l__mc_cols_int}} = {0}
+              { \vadjust{\vskip\l__mc_row_skip}\hfil\break \hbox_to_wd:nn {\l__mc_left_dim} {\hfil} }
+              { \hskip\l__mc_gutter_dim plus 1pt minus 1pt\relax }
+          }
+        \__mc_cell:n {##1}
+      }
+    \par\ifMC@flow \penalty 0\relax \fi \vspace*{\l__mc_bottom_skip}
+  }
+\NewDocumentEnvironment{choices}{O{} +b}
+  {
+    \ifdefined\MathCraftAudit \MC@record{choices}{\detokenize{#2}}\fi
+    \setchoices{#1}
+    \ifHandoutBlank \bool_set_false:N \l__mc_show_answer_bool
+    \else \bool_set_true:N \l__mc_show_answer_bool \fi
+    \__mc_parse_choices:n {#2}
+    \MC@choiceKey
+    \int_compare:nNnTF {\l__mc_count_int} > {0}
+      {
+        \bool_if:NT \l__mc_slot_bool
+          { \MC@answerSlot{\bool_if:NT \l__mc_show_answer_bool {\__mc_answer_letters:}} }
+        \__mc_grid:
+        \__mc_print_choices:
+      }
+      { \msg_error:nnn {mathcraft}{bad-choices}{missing~options} }
+  }{}
+\ExplSyntaxOff
+\endinput

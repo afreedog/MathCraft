@@ -1,0 +1,123 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-plots}[2026/12/27 Optional mathematics diagrams]
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta}
+\typeout{MATHCRAFT-PLOTS: \MC@plotMode}
+\ifMC@mono
+  \colorlet{MCGraphAxis}{black}
+  \colorlet{MCGraphCurve}{black}
+  \colorlet{MCGraphSecond}{black!78}
+  \colorlet{MCGraphGuide}{black!65}
+  \colorlet{MCGraphFill}{black!16}
+  \colorlet{MCGraphGrid}{black!19}
+\else
+  \definecolor{MCGraphAxis}{HTML}{233E55}
+  \definecolor{MCGraphCurve}{HTML}{154F86}
+  \definecolor{MCGraphSecond}{HTML}{A7610E}
+  \definecolor{MCGraphGuide}{HTML}{486577}
+  \definecolor{MCGraphFill}{HTML}{C9E5E9}
+  \definecolor{MCGraphGrid}{HTML}{DBE4EA}
+\fi
+% 样式只在调用时生效，保留用户已有的 tikzpicture 与 axis 设置。
+\tikzset{
+  mc axis/.style={draw=MCGraphAxis,line width=.57pt,-{Stealth[length=4.2pt,width=3.8pt]}},
+  mc vector/.style={draw=MCGraphCurve,line width=1.05pt,-{Stealth[length=5pt,width=4pt]}},
+  mc curve/.style={draw=MCGraphCurve,line width=1.08pt,line join=round,line cap=round},
+  mc second/.style={draw=MCGraphSecond,dash pattern=on 4pt off 2pt,line width=.98pt},
+  mc guide/.style={draw=MCGraphGuide,densely dashed,line width=.52pt},
+  mc area/.style={fill=MCGraphFill,draw=none},
+  mc label/.style={font=\small,text=MCGraphAxis,inner sep=2pt},
+  mc grid/.style={draw=MCGraphGrid,line width=.3pt},
+}
+\NewDocumentEnvironment{MathCraftPlane}{O{} m m m m}{%
+  \begin{tikzpicture}[x=9mm,y=9mm,step=1,#1]
+    \draw[mc grid] (#2,#4) grid (#3,#5);
+    \draw[mc axis] (#2,0)--(#3,0) node[mc label,right]{$x$};
+    \draw[mc axis] (0,#4)--(0,#5) node[mc label,above]{$y$};
+    \node[mc label,below left] at (0,0) {$O$};
+}{\end{tikzpicture}}
+\NewDocumentCommand{\MCVector}{O{} m m m}{%
+  \draw[mc vector,#1] (0,0)--(#2,#3) node[mc label,above] {#4};}
+% 按矩阵的行顺序传入 a,b,c,d；单位正方形的两条边分别映到两列。
+\NewDocumentCommand{\MCTransform}{O{} m m m m}{%
+  \path[mc area,fill opacity=.64,#1]
+    (0,0)--(#2,#4)--({(#2)+(#3)},{(#4)+(#5)})--(#3,#5)--cycle;
+  \draw[mc guide] (0,0) rectangle (1,1);
+  \draw[mc curve] (#2,#4)--({(#2)+(#3)},{(#4)+(#5)})--(#3,#5);
+  \draw[mc vector] (0,0)--(#2,#4);
+  \draw[mc vector,mc second] (0,0)--(#3,#5);}
+\ifdefstring{\MC@plotMode}{tikz}{\endinput}{}
+
+% PGFPlots 的兼容级别只在模板负责加载时设置。已有配置由作者保留。
+\@ifpackageloaded{pgfplots}{}{%
+  \IfFileExists{pgfplots.sty}{}{%
+    \PackageError{MathCraft-plots}{PGFPlots is required for plots=true}%
+      {Install pgfplots or select plots=tikz for plane diagrams only.}}%
+  \RequirePackage{pgfplots}\pgfplotsset{compat=1.18}}
+\usepgfplotslibrary{fillbetween}
+\pgfplotsset{
+  mc plot/.style={
+    width=.92\linewidth,height=.56\linewidth,
+    axis lines=middle,axis line style={mc axis},grid=major,grid style={mc grid},
+    tick style={draw=MCGraphAxis,line width=.45pt},tick align=outside,
+    tick label style={font=\footnotesize,text=MCGraphAxis},
+    label style={font=\small,text=MCGraphAxis},xlabel={$x$},ylabel={$y$},
+    domain=-5:5,samples=101,unbounded coords=jump,clip mode=individual,
+    every axis plot/.append style={no marks},
+    legend style={draw=none,fill=white,font=\footnotesize,cells={anchor=west}}},
+  mc surface/.style={
+    width=.82\linewidth,height=.48\linewidth,view={25}{18},
+    axis lines=center,axis line style={mc axis},ticks=none,
+    xlabel={$x$},ylabel={$y$},zlabel={$z$},
+    label style={font=\small,text=MCGraphAxis},
+    z buffer=sort,scale mode=stretch to fill,enlargelimits=.16,
+    enlarge x limits={upper,value=.52},axis on top},
+}
+\NewDocumentEnvironment{MathCraftPlot}{O{} +b}{%
+  \begin{tikzpicture}\begin{axis}[mc plot,#1]#2\end{axis}\end{tikzpicture}}{}
+\NewDocumentCommand{\MCCurve}{O{} m}{\addplot[mc curve,#1] {#2};}
+\NewDocumentCommand{\MCGraphLabel}{O{} m m m}{%
+  \node[mc label,#1] at (axis cs:#2,#3) {#4};}
+% 直接给出切点和斜率，不用有限差分估计导数。
+\NewDocumentCommand{\MCTangent}{O{} m m m}{%
+  \addplot[mc second,forget plot,#1] {(#3)+(#4)*(x-(#2))};
+  \addplot[only marks,mark=*,mark size=1.9pt,draw=white,fill=MCGraphSecond,
+    forget plot] coordinates {(#2,#3)};}
+\newcount\MC@pathNumber
+\newcommand*\MC@between[6]{%
+  \addplot[domain=#3:#4,draw=none,forget plot,name path=mcabove#1] {#5};
+  \addplot[domain=#3:#4,draw=none,forget plot,name path=mcbelow#1] {#6};
+  \addplot[mc area,forget plot,#2] fill between[of=mcabove#1 and mcbelow#1];}
+\NewDocumentCommand{\MCIntegral}{O{} m m m m}{%
+  \global\advance\MC@pathNumber by 1
+  \expandafter\MC@between\expandafter{\number\MC@pathNumber}{#1}{#2}{#3}{#4}{#5}}
+\NewDocumentCommand{\MCRevolution}{O{} m m m}{%
+  \begin{tikzpicture}
+    \ifMC@mono\pgfplotsset{colormap={mcshade}{gray=(.68) gray=(.94)}}%
+    \else\pgfplotsset{colormap={mcshade}{rgb255=(108,171,184) rgb255=(235,246,247)}}%
+    \fi
+    \begin{axis}[mc surface,#1]
+      \addplot3[surf,shader=flat,draw=MCGraphGuide,line width=.23pt,
+        point meta=x,domain=#2:#3,y domain=0:360,samples=15,samples y=25]
+        ({x},{(#4)*cos(y)},{(#4)*sin(y)});
+    \end{axis}
+  \end{tikzpicture}}
+\ExplSyntaxOn
+\cs_new_protected:Npn \MC@positive #1#2
+  {
+    \fp_compare:nNnF{#2}>{0}
+      {\msg_error:nnnn{mathcraft}{bad-value}{#1}{#2}}
+  }
+\ExplSyntaxOff
+\NewDocumentCommand{\MCNormalDensity}{O{} m m}{%
+  \MC@positive{sigma}{#3}%
+  \addplot[mc curve,#1] {exp(-.5*((x-(#2))/(#3))^2)/((#3)*sqrt(2*pi))};}
+% 指数分布在 [0,b] 上绘制；负半轴的函数值恒为零。
+\NewDocumentCommand{\MCExpDensity}{O{} m m}{%
+  \MC@positive{rate}{#2}\MC@positive{upper}{#3}%
+  \addplot[mc curve,domain=0:#3,#1] {(#2)*exp(-(#2)*x)};}
+\NewDocumentCommand{\MCExpCDF}{O{} m m}{%
+  \MC@positive{rate}{#2}\MC@positive{upper}{#3}%
+  \addplot[mc second,domain=0:#3,#1] {1-exp(-(#2)*x)};}
+\endinput

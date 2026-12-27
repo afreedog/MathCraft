@@ -128,7 +128,7 @@
 \GRow{content/zero-product.tex}{矩阵专题。书籍模式下还含章标题与导图。}
 \GRow{content/zero-product-questions.tex}{两道共用题，已由专题文件引入。}
 \GRow{content/local/}{自建的课堂资料目录，Git 默认忽略。}
-\GRow{template/}{公共样式、随附组件、导出与检查脚本。}
+\GRow{template/}{排版模块、示例图片、导出与检查脚本。}
 \GRow{output/}{分开保存学生版、解析版和辅助文件。}
 \end{GTable}
 \GuideSection{按章自动引用题目}
@@ -722,12 +722,12 @@ powershell.exe -NoProfile -NonInteractive -File
 \GRow{output/full/张三-复习.pdf}{教师留用。确认题后有解析。}
 \GRow{output/build/张三-复习/}{按版本保存日志和辅助文件。}
 \end{GTable}
-\GWarn{每版自动运行两遍 XeLaTeX。基础检查发现错误时保留原 PDF。单独导出时，若另一版已过期，请在发放前重新导出双版本。}
+\GWarn{双版默认并行编译，每版两遍。命令末尾加 \MCfile{-Serial} 可串行导出。基础检查失败时保留原 PDF。若另一版已过期，请重新导出双版本。}
 
 \GuideTitle{check}{QUALITY CHECK}{发放前检查}
 保存主文件和正文。在“工具 → 用户”中选择“MathCraft · 导出双版本”。两版按题号对应，页数和换页位置可以不同。\par
 \GuideSection{导出时自动检查}
-正式导出会核对题目和首页信息。第二遍编译仍有未定义引用、学生版题组漏设作答区或留白跨页时，保留原 PDF。无需留白可用 \MCfile{[none]} 或 \MCfile{[0cm]}。F6 只做预览。\par
+正式导出会核对题目和首页信息。第二遍编译仍有未定义引用、学生版题组漏设作答区或留白跨页时，保留原 PDF。\MCfile{paging=flow} 允许长题干跨页，末尾留白仍须与末行同页。无需留白可用 \MCfile{[none]} 或 \MCfile{[0cm]}。F6 只做预览。\par
 \GuideSection{发放前运行完整检查}
 安装 Python 3 和 PyMuPDF 后，选择“工具 → 用户 → MathCraft · 检查双版本”。命令读取已导出的 PDF，核对文件、首页和题目，筛查答案外露及排版问题，不会重新编译。\GGap
 \begin{GTable}[1.18]{K{30mm}G}
@@ -735,7 +735,8 @@ powershell.exe -NoProfile -NonInteractive -File
 双版基础检查 & \MCfile{output/build/MathCraft/basic-check.txt}\\
 双版完整检查 & \MCfile{output/build/MathCraft-check.txt}\\
 \end{GTable}
-\GCaption{单版报告在 \MCfile{output/build/MathCraft/} 下对应的 \MCfile{blank/} 或 \MCfile{full/} 目录，文件名为 \MCfile{basic-check.txt} 和 \MCfile{check.txt}。请保留编译记录。}
+\GCaption{单版报告保存在 \MCfile{output/build/MathCraft/} 下的 \MCfile{blank/} 或 \MCfile{full/} 目录。\\
+基础报告为 \MCfile{basic-check.txt}，完整报告为 \MCfile{check.txt}。请保留两版的编译记录。}
 \GuideSection{读懂检查结果}
 \begin{GTable}[1.22]{K{30mm}G}
 \GT{结果} & \GT{建议操作}\\\midrule
@@ -800,6 +801,6 @@ powershell.exe -NoProfile -NonInteractive -File
 \end{GTable}
 \vfill
 {\color{GuideLine}\hrule height .45pt}\vspace{3mm}
-{\MCsize{9.5}{13}\color{GuideMuted}知序 · MathCraft 基于 ElegantBook 排版，选择题使用 exam-zh 组件。\par
-许可文件位于 \MCfile{template/elegantbook/} 和 \MCfile{template/exam-zh/}，文件名为 \MCfile{LICENSE.txt}。\par}
+{\MCsize{9.5}{13}\color{GuideMuted}知序 · MathCraft 2.0 使用标准 \MCfile{book} 文档类。章节、定理和选项由 MathCraft 排版。\par
+升级时请一起更新 \MCfile{mathcraft.cls} 和 \MCfile{template/}，原有讲义和题目可继续使用。\par}
 \end{document}

@@ -1,0 +1,28 @@
+% 专题的第一节、最后一节与专题后的普通节都要及时结清。学生版不得执行教师标记。
+\documentclass[handout,font=portable]{mathcraft}
+\title{节末解析检查}
+\MathCraftSetup{solutions=section,answer-key=true}
+\newcommand{\TeacherGuard}{\ifHandoutBlank\errmessage{Teacher material in blank edition}\fi}
+\begin{document}
+\maketitle
+\begin{topic}{导数计算}
+  \section{多项式}
+  \begin{answerblock}
+    \begin{example}求 $x^3$ 的导数。\end{example}
+    \begin{solution}
+      \begin{solutionmethod}[幂法则]\TeacherGuard 教师核验标记。用幂函数公式求导。\end{solutionmethod}
+      \FinalAnswer{$3x^2$}
+    \end{solution}
+  \end{answerblock}
+  \section{指数函数}
+  \begin{answerblock}
+    \begin{example}求 $\mathrm{e}^{2x}$ 的导数。\end{example}
+    \begin{solution}\TeacherGuard 应用链式法则。\FinalAnswer{$2\mathrm{e}^{2x}$}\end{solution}
+  \end{answerblock}
+\end{topic}
+\section{复合函数}
+\begin{answerblock}
+  \begin{example}求 $\sin(x^2)$ 的导数。\end{example}
+  \begin{solution}\TeacherGuard 应用链式法则。\FinalAnswer{$2x\cos(x^2)$}\end{solution}
+\end{answerblock}
+\end{document}

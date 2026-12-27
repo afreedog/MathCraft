@@ -14,6 +14,8 @@
 \AtBeginDocument{%
   \immediate\openout\MC@stream=\jobname.mca\relax
   \MC@record{mode}{\MathCraftMode}%
+  \MC@record{printStyle}{\MC@printStyle}%
+  \MC@record{coverMode}{\ifMathCraftBook\MC@coverType\else default\fi}%
   \MC@record{edition}{\MC@output}%
   % 与 \pdflastypos 相同，从纸张底端起算，单位为 sp。
   \ifHandoutBlank

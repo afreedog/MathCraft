@@ -1,0 +1,42 @@
+% 长题、分栏、弹性留白和公式引用。
+\documentclass[practice,font=portable]{mathcraft}
+\title{长题与作答区检查}
+\MathCraftSetup{paging=flow,question-label=boxed,question-align=hanging,
+  number-width=4em,answer-mode=adaptive,answer-style=grid,answer-step=6mm}
+\newcount\rowid
+\begin{document}
+\maketitle
+\section{分段讨论}
+\begin{answerblock}
+  \begin{sourcekeep}
+    \begin{example}
+      对每个指定的正整数 $n$，将 $x^n$ 在 $[0,1]$ 上积分，再归纳出一般形式。
+      \rowid=1
+      \loop
+        \par\noindent 第 \number\rowid\ 组，令 $n=\number\rowid$，写出原函数并代入两个端点。
+        \advance\rowid by 1
+      \ifnum\rowid<46\repeat
+      \par 以上各组的积分通式为
+      \begin{choices}[label-pos=left,columns=2]
+        \item $\dfrac{1}{n}$ \item* $\dfrac{1}{n+1}$
+        \item $\dfrac{n+1}{n}$ \item $n+1$
+      \end{choices}
+    \end{example}
+  \end{sourcekeep}
+  \begin{solution}[medium]逐项代入即得
+    \begin{MathCraftAlign}
+      \int_0^1 x^n\,\mathrm{d}x&=\left.\frac{x^{n+1}}{n+1}\right|_0^1 \notag\\
+      &=\frac{1}{n+1}.\label{eq:int}
+    \end{MathCraftAlign}
+    式 \eqref{eq:int} 对所有正整数均成立。
+  \end{solution}
+\end{answerblock}
+\begin{answerblock}
+  \begin{example}下列极限是否存在？$\displaystyle\lim_{n\to\infty}\frac{1}{n+1}$。\end{example}
+  \begin{solution}[medium]分母趋于正无穷，所以极限存在且为零。\end{solution}
+\end{answerblock}
+\begin{answerblock}
+  \begin{example}对于 $n=1$，在第一题的积分通式中代入具体数值。\end{example}
+  \begin{solution}[medium]三角形的面积为 $1/2$。\end{solution}
+\end{answerblock}
+\end{document}

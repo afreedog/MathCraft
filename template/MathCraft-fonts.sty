@@ -1,7 +1,38 @@
 % !TeX encoding = UTF-8
-% B 版字体设置。由 MathCraft-layout 统一加载，沿用 ElegantBook 的西文和数学字体。
+% 字体配置在题目与标题环境创建之前完成。
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
 \ProvidesPackage{MathCraft-fonts}[2026/12/15 Shared handout typography]
+% XeLaTeX 文本字体不得改写已选的数学字库。
+\ifdefstring{\MC@math}{mtpro2}{\let\Bbbk\relax\RequirePackage[lite]{mtpro2}}{}
+\RequirePackage[no-math]{fontspec}
+\setmainfont{TeXGyreTermesX-Regular.otf}[
+  BoldFont=TeXGyreTermesX-Bold.otf,ItalicFont=TeXGyreTermesX-Italic.otf,
+  BoldItalicFont=TeXGyreTermesX-BoldItalic.otf]
+\setsansfont{texgyreheros-regular.otf}[
+  Scale=.9,BoldFont=texgyreheros-bold.otf,ItalicFont=texgyreheros-italic.otf,
+  BoldItalicFont=texgyreheros-bolditalic.otf]
+\RequirePackage[UTF8,scheme=plain]{ctex}
+\RequirePackage{anyfontsize}
+\ifdefstring{\MC@math}{newtx}{%
+  % NewTX 的运算符与数字采用配套的 8 位字体，不改变正文的 TU 编码。
+  \RequirePackage{newtxmath}
+  \SetSymbolFont{operators}{normal}{OT1}{ntxtlf}{m}{n}
+  \SetSymbolFont{operators}{bold}{OT1}{ntxtlf}{b}{n}
+  \SetMathAlphabet{\mathit}{normal}{OT1}{ntxtlf}{m}{it}
+  \SetMathAlphabet{\mathbf}{normal}{OT1}{ntxtlf}{b}{n}
+  \let\Bbbk\relax\RequirePackage{esint}}{%
+  \ifdefstring{\MC@math}{cm}{}{%
+    \ifdefstring{\MC@math}{mtpro2}{}{%
+      \PackageError{MathCraft-fonts}{Unknown math font \MC@math}{Use mtpro2, newtx or cm.}}}}
+\RequirePackage{amsmath,mathrsfs,amsfonts,amssymb}
+% 便携版沿用 Computer Modern 的大型求和与连乘符号，保留 amsmath 的上下限规则。
+\ifdefstring{\MC@math}{newtx}{%
+  \DeclareSymbolFont{MCoperators}{OMX}{cmex}{m}{n}
+  \DeclareMathSymbol{\sumop}{\mathop}{MCoperators}{80}
+  \DeclareMathSymbol{\prodop}{\mathop}{MCoperators}{81}}{}
+% bm 会占用剩余数学字体族，必须在符号表建立后加载。
+\RequirePackage{bm}
+\AtBeginDocument{\setlength{\parindent}{2\ccwd}}
 % 使用独立的中文字体族，避免改写 ctex 的系统字体配置。
 \newcommand{\HandoutSetChineseFonts}[4]{%
   \setCJKfamilyfont{handoutsong}[#1BoldFont={#3},ItalicFont={#4},BoldItalicFont={#3}]{#2}%
@@ -47,14 +78,13 @@
     }{\HandoutFontLookup}%
   }{\HandoutFontLookup}%
 }
-\typeout{MATHCRAFT-FONT: \MathCraftFontProfile; CJK=\MC@cjk; math=\ELEGANT@math}
+\typeout{MATHCRAFT-FONT: \MathCraftFontProfile; CJK=\MC@cjk; math=\MC@math}
 % 正文和题干共用数学字号比例。行距系数沿用公共版式。
 \let\HandoutBaseNormalSize\normalsize
 \renewcommand{\normalsize}{\HandoutBaseNormalSize\fontsize{\HandoutBodyPt pt}{\fpeval{1.2*\HandoutBodyPt}pt}\selectfont}
 \newcommand*\MC@mathSizes[1]{%
   \expanded{\noexpand\DeclareMathSizes{#1}{#1}{\fpeval{0.7*#1}}{\fpeval{0.55*#1}}}}
 \newcommand{\MC@applysize}{\MC@mathSizes{\HandoutBodyPt}\normalsize}
-\MC@applysize
 % 仅错题本有独立的默认题干字号。等导言区设置完成后再决定是否切换。
 \newcommand*\MC@questionSize{}
 \AtEndPreamble{%
@@ -68,20 +98,4 @@
 \newcommand{\HandoutTopicSize}{\fontsize{\HandoutTopicPt pt}{\fpeval{1.2*\HandoutTopicPt}pt}\selectfont}
 \newcommand{\HandoutExampleSize}{\fontsize{\HandoutExamplePt pt}{\fpeval{1.2*\HandoutExamplePt}pt}\selectfont}
 \newcommand{\HandoutNoteFont}{\fontsize{\HandoutNotePt pt}{\fpeval{1.2*\HandoutNotePt}pt}\selectfont\kaishu}
-\titleformat{\chapter}[\style]{\bfseries}{
-  \filcenter\HandoutChapterSize\enspace\bfseries{\color{structurecolor} \IfAppendix{\appendixname\;\thechapter\;}{\xchaptertitle\;}}}{1pt}{
-  \HandoutChapterSize\bfseries\color{structurecolor}\filcenter}[]
-% 仅在例题编号处切换字号，保留原来的计数器及分页钩子。
-\expandafter\patchcmd\csname\string\example\endcsname
-  {\color{main}{\examplename}}{\HandoutExampleSize\color{main}{\examplename}}{}{%
-   \PackageError{MathCraft-fonts}{Cannot style the example number}{Check the example environment in elegantbook.cls.}}
-% 书籍和讲义在原环境排完题号后切换字号。习题模式有自己的题头。
-\ifMathCraftPractice\else
-  \newcommand*\MC@styleQuestion[1]{%
-    \expandafter\apptocmd\csname\string#1\endcsname{\MC@questionSize}{}{%
-      \PackageError{MathCraft-fonts}{Cannot style \string#1}{Check the question environment in elegantbook.cls.}}}
-  \forcsvlist{\MC@styleQuestion}{\example,\exercise,\problem}
-\fi
-\tcbset{common/.append style={fontupper=\normalfont\normalsize}}
-\AtBeginEnvironment{solution}{\let\citshape\rmfamily}
 \endinput

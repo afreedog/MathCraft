@@ -8,17 +8,34 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 2026 年 12 月 15 日，我们给这套讲义模板取名「知序 · MathCraft」。随附的线性代数小专题从矩阵零乘积出发，串起分块、齐次方程组和矩阵的秩。
 
-## 三个目录
+## 可选的进阶功能
+
+原有主文件可以直接使用。想试新功能时，打开 [演示入口](MathCraft-examples.tex)，每次只启用一个示例。按 F6 两次预览，导出与检查继续使用原有命令。排版参数和可复制的示例见[进阶手册](MathCraft-advanced.tex)和[更新记录](CHANGELOG.md)。
+
+| 示例 | 功能 |
+| --- | --- |
+| [作答区和公式](examples/layout.tex) | 分问编号、固定或弹性留白、横线和方格、题号对齐、多行公式 |
+| [分层解析](examples/teaching.tex) | 解法自动编号、教师提示、四种解析位置、速查表与原题跳转 |
+| [简写与数学命令](examples/questions.tex) | 用一个 `question` 组织整题，按需启用八个数学命令及三组预设 |
+| [出版打印](examples/printing.tex) | 纸张、彩色或黑白、省纸模式、单双面装订、封面、目录和三类索引 |
+| [三科绘图](examples/plots.tex) | 函数、切线、面积、旋转体、向量变换、密度和分布函数 |
+
+`plots=tikz` 开启平面向量与变换组件。`plots=true` 同时启用 PGFPlots 曲线、阴影和曲面组件，需要安装 PGFPlots 1.18 或更高版本。模板原有的封面、导图和教学框继续使用 TikZ。没有开启绘图扩展的原稿无需安装 PGFPlots。
+
+## 工程目录
 
 | 目录 | 用途 |
 | --- | --- |
 | [content/](content/) | 保存各章正文和题目。在 [MathCraft.tex](MathCraft.tex) 中按授课顺序写入 `\MathCraftChapter{content/章名}` |
-| [template/](template/) | 调整版式、字号、题记和封面，维护第三方组件及检查脚本 |
+| [template/](template/) | 调整版式、字号、题记和封面，维护数学环境、选项布局及检查脚本 |
 | [output/](output/) | 学生版放在 `blank/`，解析版放在 `full/`，辅助文件和检查报告放在 `build/` |
+| [examples/](examples/) | 五份完整示例，按需从 [演示入口](MathCraft-examples.tex) 选择一份 |
+| [tests/](tests/) | 版式、双版导出和错误输入的回归测试，日常编写无需执行 |
+| [local/](local/) | 项目标志和个人素材。更新模板时保留自己的文件 |
 
 ## 用 XeLaTeX 直接编译
 
-1. 保留根目录的 [mathcraft.cls](mathcraft.cls)、[MathCraft.tex](MathCraft.tex) 和三个子目录。安装带有 XeLaTeX 和中文支持的 TeX Live。文档类从 `template/` 加载随附的 ElegantBook、exam-zh 和排版模块。
+1. 保持 [mathcraft.cls](mathcraft.cls)、[MathCraft.tex](MathCraft.tex) 和各子目录的相对位置不变。安装带有 XeLaTeX 和中文支持的 TeX Live。从 MathCraft 2.0 起，模板直接加载 LaTeX 标准 `book` 类，章节、定理和选项由 `template/` 下的排版模块实现。
 2. 示例入口使用 `\documentclass[book,font=auto]{mathcraft}`。安装完整的 TeX Live 后即可试排。需要完全复现方正版式时，请看[字体和检查](#字体和检查)。
 3. 在 TeXstudio 打开 [MathCraft.tex](MathCraft.tex)。仓库默认编译 `book` 模式的[《矩阵的零乘积》](content/zero-product.tex)，包括封面、章节导图、定理、两道例题和方法总结。
 4. 保存后按 **F6**，查看根目录下的 `MathCraft.pdf`。若编译器提示重跑，或目录、书签与交叉引用尚未更新，再按一次 **F6**。等效命令为 `xelatex MathCraft.tex`。
@@ -103,7 +120,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | 导出双版本 | 同时更新上述两份发放文件 |
 | 查看编译记录 | `output/build/张三-复习/blank/document.log` 或同级 `full/document.log` |
 
-每版自动运行两遍 XeLaTeX。双版全部编译并通过基础检查后才替换发放文件。单版不会更新另一版，正式导出也不会覆盖 F6 预览。若目标 PDF 被占用，请关闭阅读器后重新导出。**发放前请核对导出成功提示、版本目录、姓名和时间**。旧的 `output/MathCraft-blank.pdf` 和 `output/MathCraft-full.pdf` 不再更新。
+每版自动运行两遍 XeLaTeX。双版导出默认同时编译学生版和解析版。机器负载较高时，可在双版命令末尾加上空格和 `-Serial`，例如 `powershell.exe -NoProfile -NonInteractive -File template/MathCraft-export.ps1 both "张三-复习.tex" -Serial`。两版全部编译并通过基础检查后才替换发放文件。单版不会更新另一版，正式导出也不会覆盖 F6 预览。若目标 PDF 被占用，请关闭阅读器后重新导出。**发放前请核对导出成功提示、版本目录、姓名和时间**。旧的 `output/MathCraft-blank.pdf` 和 `output/MathCraft-full.pdf` 不再更新。
 
 **从章节导出**　[TeXstudio 的主文件](https://texstudio-org.github.io/background.html#root-document)决定整份讲义的内容。若 `content/本周复习.tex` 只属于这一份讲义，可在它的首行写入以下指令。
 
@@ -115,7 +132,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 #### 发放前检查
 
-1. 保存所有源文件，选择 **MathCraft · 导出双版本**。基础检查会在发布前核对标题、副标题、已启用的学生信息、实际题数、题号、题序、题干和选项的源码记录、错题属性和篇章目录。每个 `answerblock` 或 `mistake` 应含一题及非空的 `solution`。第二遍编译后仍有未定义的交叉引用，或学生版题组缺少作答区、作答区跨页或超出版心时，停止发布并保留原 PDF。主动不留白可写 `\begin{solution}[none]` 或 `\begin{solution}[0cm]`。此步骤无需 Python，F6 预览不加载导出检查模块。
+1. 保存所有源文件，选择 **MathCraft · 导出双版本**。基础检查会在发布前核对标题、副标题、已启用的学生信息、实际题数、题号、题序、题干和选项的源码记录、错题属性和篇章目录。每个 `answerblock` 或 `mistake` 应含一题及非空的 `solution`。第二遍编译后仍有未定义的交叉引用，或学生版题组缺少作答区、作答区跨页或超出版心时，停止发布并保留原 PDF。启用 `paging=flow` 后，超长题干可以跨页，末尾作答区仍需与题干末行同页并达到设定的最小高度。主动不留白可写 `\begin{solution}[none]` 或 `\begin{solution}[0cm]`。此步骤无需 Python，F6 预览不加载导出检查模块。
 2. 只导出一版时，另一版不会被改写。另一版缺失、过期或记录无法核实时会给出提示。两版可以分次导出，判断依据包括引用文件的内容和两版记录，导出时间可以不同。
 3. 发放前选择 **工具 → 用户 → MathCraft · 检查双版本**。需要 Python 3 和 PyMuPDF，命令只读已导出的 PDF 和编译记录。检查首页信息、学生版疑似答案、解析版解答标签、选择题括号、题目内容、书签、导图和分页。两版允许分页、答案和作答区不同。
 4. 出现“错误”时暂停发放，按报告定位后重新导出。学生版正文中的“答案为 2”“【答案】B”等明显答案会报错，疑似解答或分析会提示人工复核。此项依赖 PDF 文本提取，仍需抽查公式和图片。“未完成”表示缺少记录、依赖或提取失败，不能当作通过。旧版工程先重新导出双版本。重新导出后，请重新检查涉及该版本的 PDF。
@@ -360,8 +377,19 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | --- | --- |
 | [MathCraft.tex](MathCraft.tex) | 主入口。选择文档模式、输出版本，修改标题、封面和正文顺序 |
 | [mathcraft.cls](mathcraft.cls) | 文档类、模式和版本选择、模板名、标语与共同创作题记 |
-| [template/MathCraft-layout.sty](template/MathCraft-layout.sty) | 统一加载排版模块，设置公式、目录及标题样式 |
+| [template/MathCraft-base.sty](template/MathCraft-base.sty) | 版心、文档信息与基础宏包 |
+| [template/MathCraft-theme.sty](template/MathCraft-theme.sty) | 正文配色、列表和链接样式 |
+| [template/MathCraft-structure.sty](template/MathCraft-structure.sty) | 篇章标题、附录、双栏目录和书签 |
+| [template/MathCraft-theorem.sty](template/MathCraft-theorem.sty) | 定义、定理、证明、编号和引用 |
+| [template/MathCraft-choices.sty](template/MathCraft-choices.sty) | 选项解析、标签、测宽与分栏 |
+| [template/MathCraft-layout.sty](template/MathCraft-layout.sty) | 例题与习题、正文、公式和题组排版 |
 | [template/MathCraft-editions.sty](template/MathCraft-editions.sty) | 学生版与解析版的答案、解析及选择题显示规则 |
+| [template/MathCraft-writing.sty](template/MathCraft-writing.sty) | 作答区、题号样式、分问与公式排版 |
+| [template/MathCraft-teaching.sty](template/MathCraft-teaching.sty) | 多解法、逐题与集中解析、答案速查和跳转 |
+| [template/MathCraft-authoring.sty](template/MathCraft-authoring.sty) | 简洁题目环境、数学命令和预设 |
+| [template/MathCraft-print.sty](template/MathCraft-print.sty) | 纸张、双面装订、灰度输出、极简封面与返回目录 |
+| [template/MathCraft-index.sty](template/MathCraft-index.sty) | 例题、定理和公式索引及对应页码 |
+| [template/MathCraft-plots.sty](template/MathCraft-plots.sty) | 按需启用的坐标轴、曲线、阴影、向量和分布图 |
 | [template/MathCraft-space.sty](template/MathCraft-space.sty) | 题目分页与作答区高度 |
 | [template/MathCraft-fonts.sty](template/MathCraft-fonts.sty) | 字体设置 |
 | [template/MathCraft-pages.sty](template/MathCraft-pages.sty) | 页眉、页码及版本标记 |
@@ -402,9 +430,32 @@ python -B -X utf8 template/MathCraft-check.py MathCraft
 
 两条命令的报告分别保存为 `output/build/MathCraft-preview-check.txt` 和 `output/build/MathCraft-check.txt`。检查其他讲义时，将第二行最后的 `MathCraft` 换成主文件名，例如 `sample-mistakes` 或 `"张三 复习.tex"`，可再加 `preview`、`blank` 或 `full` 只检查一个版本。检查前请保留预览旁的日志和 `output/build/` 中相应的辅助文件。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
 
-## 组件来源
+## 从旧版升级到 2.x
 
-- [ElegantBook 4.7](https://github.com/ElegantLaTeX/ElegantBook) 提供基础文档类。见 [ElegantBook 许可](template/elegantbook/LICENSE.txt)。
-- [exam-zh 0.3.8](https://github.com/xkwxdyy/exam-zh) 提供选择题、圈号和计数器模块。见 [exam-zh 许可](template/exam-zh/LICENSE.txt)。
+1. 同步更新根目录下的 `mathcraft.cls` 和整个 `template/`。保留自己的主文件、`content/`、`local/` 和 `output/`。若曾直接改过模板，先备份并核对这些改动。
+2. 原有的 `\documentclass`、`\MathCraftSetup`、题目写法、F6 预览和 TeXstudio 四条用户命令继续使用。旧版的两个组件目录可移出工程。自定义内容若直接调用其他模板的内部命令，需要单独核对。
+3. 想试用进阶功能时，一并复制 `MathCraft-examples.tex`、`examples/` 和 `MathCraft-advanced.tex`。两册手册分别编译，原有的主文件无需引入手册或示例。
+4. 先用 XeLaTeX 预览两遍，再按需导出双版本。正式检查会校验源文件指纹，升级前的 PDF 依然可以阅读，重新导出后才能用当前源码核对。
 
-两组第三方源码按原样保留。共同创作题记指本项目对一对一讲义模板的设计与实现。
+### 模板回归检查
+
+维护模板时，在项目根目录运行 [回归脚本](tests/regression.py)。脚本需要 PowerShell、XeLaTeX、Python 3 和 PyMuPDF。它把公开样例和模板复制到独立的 `output/build/regression-…/` 目录，不读取个人章节，不覆盖日常导出的 PDF。
+
+~~~sh
+python -B -X utf8 tests/regression.py
+python -B -X utf8 tests/regression.py --full
+~~~
+
+常规检查覆盖三种文档模式、错题本、长短选项、多选题、跨篇编号与引用，并读取 XeLaTeX 的文件清单来确认实际加载的文档类和模块。`--full` 还会检查便携字体、两册手册、各版新示例、简写和原写法的逐页对照、打印版心、链接及数学绘图。完整测试和编译进阶手册需要 PGFPlots。要逐一验证错题题头的 27 种显示组合，可加 `--fields`，这会额外导出 54 份 PDF。
+
+加上 `--invalid` 会额外验证 17 组无效参数或错误写法，要求编译器给出与错误对应的诊断。错误样本只在隔离目录生成。常规回归默认逐项测试，每组串行导出两版。加上 `--jobs 4` 可同时测试四份独立样张。该参数只影响测试脚本。
+
+加上 `--integration` 会在常规回归后单独测试双版并行与串行导出、中文带空格文件名、单版报告隔离、学生版答案外露和导出失败后的恢复。并行用例会同时启动两个 XeLaTeX 进程。
+
+保留一次成功运行所打印的测试目录，下次使用相同参数并加上 `--compare "上次的测试目录"`，即可逐页对比图像和书签。比较时应保持字体、TeX Live 和 PyMuPDF 版本相同。
+
+## 组件沿革
+
+早期版本使用了 ElegantLaTeX 的 [ElegantBook 4.7](https://github.com/ElegantLaTeX/ElegantBook) 和 Zeping Lee、Kangwei Xia 的 [exam-zh 0.3.8](https://github.com/xkwxdyy/exam-zh)。感谢两项工作的作者。历史版本 `462b877` 保留原始文件和版权声明。两份相同的许可文本合并保存在 [LPPL 1.3c](template/LPPL-1.3c.txt)。
+
+2.0 直接使用标准 `book` 和通用 LaTeX 宏包。MathCraft 自己实现中文篇章、目录、教学环境、计数和选择题排版，编译时不加载上述两个模板。旧版可选封面图片与标志仍放在 `template/figure/`。共同创作题记指本项目对一对一讲义模板的设计与实现。

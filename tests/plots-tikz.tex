@@ -1,0 +1,22 @@
+% 只启用平面几何组件，不应加载 PGFPlots。解答中的图形不进入学生版。
+\documentclass[practice,font=portable]{mathcraft}
+\title{向量示意图}
+\MathCraftSetup{plots=tikz}
+\begin{document}
+\ifdefined\pgfplotsversion\errmessage{Unexpected PGFPlots dependency}\fi
+\maketitle
+\begin{question}[space=medium]
+  在平面内画出向量 $(2,1)$ 及其关于横轴的对称向量。
+  \begin{solution}
+    对称向量的纵坐标变号。
+    \begin{center}
+      \begin{MathCraftPlane}[x=1cm,y=1cm]{-1}{4}{-2}{2}
+        \draw[mc guide] (2,1)--(2,-1);
+        \MCVector{2}{1}{$u$}
+        \MCVector[mc second]{2}{-1}{$v$}
+        \node[mc label,right] at (2,1) {原向量};
+      \end{MathCraftPlane}
+    \end{center}
+  \end{solution}
+\end{question}
+\end{document}

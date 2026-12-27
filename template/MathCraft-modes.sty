@@ -5,16 +5,11 @@
 % 短文档不需要虚设第 0 章。编号及交叉引用均不随小节重置。
 \newcommand{\MC@detach}[1]{\counterwithout{#1}{chapter}}
 \forcsvlist{\MC@detach}{exam,exer,prob,equation,figure,table}
-% ElegantBook 彩框、简洁样式和共用编号分别使用不同的计数器。
-\newcommand{\MC@detachTheorem}[1]{%
-  \ifcsdef{c@tcb@cnt@#1}{\counterwithout{tcb@cnt@#1}{\ELEGANT@thmcnt}}{}%
-  \ifcsdef{c@#1}{\counterwithout{#1}{\ELEGANT@thmcnt}}{}}
-\forcsvlist{\MC@detachTheorem}{ELEGANT@samecnt,definition,theorem,lemma,corollary,proposition,postulate,axiom}
 \renewcommand{\thesection}{\zhnumber{\arabic{section}}、}
 \renewcommand{\thesubsection}{（\zhnumber{\arabic{subsection}}）}
 \renewcommand{\thesubsubsection}{\arabic{subsubsection}.}
-\titleformat{\section}[hang]{\HandoutTopicSize\bfseries\color{\MC@ink{MethodTitle}}}{\thesection}{0pt}{}
-\titleformat{\subsection}[hang]{\large\bfseries}{\thesubsection}{0pt}{}
+\titleformat{\section}[hang]{\HandoutTopicSize\bfseries\color{\MC@ink{MethodTitle}}\ifMC@flow\nobreak\fi}{\thesection}{0pt}{}
+\titleformat{\subsection}[hang]{\large\bfseries\ifMC@flow\nobreak\fi}{\thesubsection}{0pt}{}
 \titlespacing{\section}{0pt}{.75\baselineskip}{.3\baselineskip}
 \titlespacing{\subsection}{0pt}{.8\baselineskip}{.4\baselineskip}
 
@@ -32,7 +27,8 @@
     \ifMC@mistakeBook
       \typeout{MATHCRAFT-MISTAKE-BOOK: true}%
       \setchoices{answer-color=black}%
-      \IfFontExistsTF{HYDaSongJ}
+      % 明确指定汉字书写系统，缺字体时无需再尝试生成同名 TeX 度量文件。
+      \IfFontExistsTF{HYDaSongJ:script=hani}
         {\newCJKfontfamily\MC@mistakeFace{HYDaSongJ}}
         {\newCJKfontfamily\MC@mistakeFace{FandolSong-Bold.otf}%
          \PackageInfo{MathCraft-modes}{HYDaSongJ unavailable. Using FandolSong Bold}}%
@@ -68,8 +64,8 @@
   \begingroup
     \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
     \small\color{\MC@ink{MethodTitle}}\MC@titleBrand
-    \centering\HandoutChapterSize{\MC@titleFace\@title}\par
-    \ifdefvoid{\@subtitle}{}{\smallskip\normalfont\MC@subtitleSize\@subtitle\par}%
+    \centering\HandoutChapterSize{\MC@titleFace\MC@shortTitle{\@title}}\par
+    \ifdefvoid{\@subtitle}{}{\smallskip\normalfont\MC@subtitleSize\MC@shortTitle{\@subtitle}\par}%
   \endgroup
   \par\addvspace{.6\baselineskip}%
   \ifMathCraftPractice\ifHandoutStudentInfo\MC@studentBar\fi\fi}
@@ -124,7 +120,7 @@
     \begingroup
       \parindent=0pt\parskip=0pt\relax
       \normalfont\fontsize{10.5pt}{12.6pt}\selectfont
-      \noindent\hbox to \linewidth{%
+      \noindent\MC@fitBar{%
         \MC@infoField{姓名}{\MC@infoValue{\MC@studentName}{20mm}}\hfill
         \MC@infoField{收录时间}{\MC@infoValue{\MC@collectionPeriod}{44mm}}\hfill
         \MC@infoField{题数}{\MC@questionTotal}\hfill
@@ -141,8 +137,9 @@
 
   % 三种环境共用一条题号序列，原有选择题、解答与作答空间机制不变。
   \renewenvironment{example}[1][]{%
-    \refstepcounter{exam}\par\noindent
-    {\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\theexam.}\enspace
+    \refstepcounter{exam}\par\noindent\MC@tagQuestion{exam}\MC@indexExample{exam}{#1}%
+    \ifMC@customLabel\MC@number{example}{exam}{MethodTitle}%
+    \else{\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\MC@questionLink{\theexam.}}\enspace\fi
     \MC@mistakeHeading
     % 题干和选项共用这一字号，离开题目环境后恢复正文大小。
     \MC@questionSize

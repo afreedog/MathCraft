@@ -3,6 +3,8 @@
 \ProvidesPackage{MathCraft-pages}[2026/12/15 Running heads and edition labels]
 \RequirePackage{MathCraft-config}
 \RequirePackage{fancyhdr}
+% 双面书在新篇或正文前可能插入空白背页。
+\if@twoside\RequirePackage{emptypage}\fi
 % \part 会先排完上一篇，故在它返回后再更新篇名，避免旧页串篇。
 \AddToHook{cmd/@part/before}{\thispagestyle{empty}}
 \newcommand{\HO@partname}{}
@@ -16,7 +18,7 @@
   \HandoutRunningTitle{}}
 \NewCommandCopy\HO@chaptermark\chaptermark
 \renewcommand{\chaptermark}[1]{%
-  \HO@chaptermark{#1}\HandoutRunningTitle{\xchaptertitle\quad #1}}
+  \HO@chaptermark{#1}\HandoutRunningTitle{\MC@chapterLabel\quad #1}}
 \newcommand{\HO@headtext}[1]{%
   \if@mainmatter\ifHandoutHeader
     {\normalfont\fontsize{8.5pt}{10pt}\selectfont\color{\MC@ink{structurecolor!68!black}}#1}%
@@ -29,9 +31,10 @@
 \newcommand{\HO@foot}{%
   \fancyfoot[C]{\color{\MC@ink{structurecolor}}\small\thepage}%
   \fancyfoot[R]{\HO@edition}}
-\let\MC@headrule\headrule
-\renewcommand{\headrule}{\ifHandoutHeader\MC@headrule\fi}
-\fancyhead{}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrule}{%
+  \ifHandoutHeader\begingroup\color{structurecolor}\hrule height .4pt width \textwidth\endgroup\fi}
 \fancyhead[L]{\HO@headtext{\HO@partname}}
 \fancyhead[R]{\HO@headtext{\HO@chaptername}}
 \HO@foot

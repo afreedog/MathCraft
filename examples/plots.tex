@@ -1,0 +1,144 @@
+% !TeX root = ../MathCraft-examples.tex
+% !TeX encoding = UTF-8
+\documentclass[handout,font=auto]{mathcraft}
+\title{数学图形与几何直观}
+\subtitle{高等数学、线性代数与概率统计}
+\MathCraftSetup{plots=true,preset=lecture,math-shortcuts=true,answer-mode=fixed}
+\newcommand{\PanelTitle}[1]{\par\smallskip{\small\bfseries\color{MethodTitle}#1\par}}
+\begin{document}
+\maketitle
+\section{函数图像与积分}
+\noindent\begin{minipage}[t]{.485\linewidth}
+  \centering
+  \begin{MathCraftPlot}[xmin=-.55,xmax=2.3,ymin=-1.35,ymax=4.2,
+      domain=-.5:2,xtick={1,2},ytick={-1,1,2,3},height=53mm]
+    \MCCurve{x^2}
+    \MCTangent[domain=0:2.1]{1}{1}{2}
+    \MCGraphLabel[above left]{1}{1}{$P$}
+    \MCGraphLabel[left]{1.85}{3.45}{$y=x^2$}
+  \end{MathCraftPlot}
+  \PanelTitle{切线与切点}
+\end{minipage}\hfill
+\begin{minipage}[t]{.485\linewidth}
+  \centering
+  \begin{MathCraftPlot}[xmin=-.1,xmax=1.4,ymin=-.1,ymax=1.55,
+      domain=0:1.2,xtick={1},ytick={1},height=53mm]
+    \MCIntegral{0}{1}{x}{x^2}
+    \MCCurve{x^2}
+    \MCCurve[mc second]{x}
+    \MCGraphLabel{.49}{.36}{$D$}
+    \MCGraphLabel[above left]{.8}{.8}{$y=x$}
+    \MCGraphLabel[below right]{.88}{.7744}{$y=x^2$}
+  \end{MathCraftPlot}
+  \PanelTitle{两曲线之间的面积}
+\end{minipage}
+\begin{question}[space=4cm]
+  写出抛物线 $y=x^2$ 在 $P(1,1)$ 处的切线方程，求右图中区域 $D$ 的面积。
+  \begin{solution}
+    因为 $f'(1)=2$，切线方程为 $y-1=2(x-1)$。在 $0\le x\le1$ 上，直线位于抛物线上方。
+    因此
+    \[
+      S=\int_0^1(x-x^2)\dd x
+       =\left.\left(\frac{x^2}2-\frac{x^3}3\right)\right|_0^1=\frac16 .
+    \]
+  \end{solution}
+\end{question}
+\begin{center}
+  \MCRevolution[width=95mm,height=55mm]{0}{2}{sqrt(x)}
+  \PanelTitle{曲线绕横轴旋转形成的曲面}
+\end{center}
+\begin{question}[space=3cm]
+  将 $0\le x\le2$、$0\le y\le\sqrt{x}$ 所围的区域绕 $x$ 轴旋转，求所得旋转体的体积。
+  \begin{solution}垂直于 $x$ 轴的截面是半径为 $\sqrt x$ 的圆，故
+    $V=\pi\int_0^2 x\dd x=2\pi$。
+  \end{solution}
+\end{question}
+
+\clearpage
+\section{向量与线性变换}
+\noindent\begin{minipage}[t]{.485\linewidth}
+  \centering
+  \begin{MathCraftPlane}[x=10mm,y=10mm]{-1}{5}{-1}{4}
+    \draw[mc guide] (2,1)--(3,3)--(1,2);
+    \MCVector{2}{1}{$u$}
+    \MCVector[mc second]{1}{2}{$v$}
+    \MCVector[draw=MCGraphGuide]{3}{3}{$u+v$}
+  \end{MathCraftPlane}
+  \PanelTitle{向量加法}
+\end{minipage}\hfill
+\begin{minipage}[t]{.485\linewidth}
+  \centering
+  \begin{MathCraftPlane}[x=10mm,y=10mm]{-1}{5}{-1}{4}
+    \MCTransform{2}{1}{1}{2}
+    \node[mc label,below right] at (2,1) {$Ae_1$};
+    \node[mc label,above left] at (1,2) {$Ae_2$};
+  \end{MathCraftPlane}
+  \PanelTitle{单位正方形在线性变换下的像}
+\end{minipage}
+\begin{question}[space=5cm]
+  设 $u=(2,1)^{\mathrm{T}}$，$v=(1,2)^{\mathrm{T}}$。求 $u+v$ 和 $\norm{u+v}$。
+  \begin{solution}
+    根据平行四边形法则，$u+v=(3,3)^{\mathrm{T}}$，故 $\norm{u+v}=3\sqrt{2}$。
+  \end{solution}
+\end{question}
+\begin{question}[space=6cm]
+  已知线性变换 $A$ 的两列分别是 $u$、$v$。求单位正方形的像的面积，并判断是否改变定向。
+  \begin{solution}
+    取标准基向量 $e_1,e_2$，有 $Ae_1=u$，$Ae_2=v$。因此
+    \[
+      A=\begin{pmatrix}2&1\\1&2\end{pmatrix},\qquad \det A=4-1=3.
+    \]
+    像的面积为 $\abs{\det A}=3$。由于行列式为正，定向不变。
+    \begin{mcextension}若交换 $A$ 的两列，行列式变号，面积保持不变。此时定向反转。\end{mcextension}
+  \end{solution}
+\end{question}
+
+\clearpage
+\section{密度、分布函数与积分区域}
+\noindent\begin{minipage}[t]{.485\linewidth}
+  \centering
+  \begin{MathCraftPlot}[domain=-3.3:3.3,xmin=-3.6,xmax=3.6,ymin=-.04,ymax=.52,
+      xtick={-2,-1,1,2},ytick={.2,.4},height=53mm,ylabel={$f(x)$}]
+    \MCIntegral{-1}{1}{exp(-.5*x*x)/sqrt(2*pi)}{0}
+    \MCNormalDensity{0}{1}
+  \end{MathCraftPlot}
+  \PanelTitle{标准正态密度}
+\end{minipage}\hfill
+\begin{minipage}[t]{.485\linewidth}
+  \centering
+  \begin{MathCraftPlot}[xmin=-.25,xmax=4.6,ymin=-.08,ymax=1.25,
+      xtick={1,2,3,4},ytick={.5,1},height=53mm]
+    \MCExpDensity{1}{4.3}
+    \MCExpCDF{1}{4.3}
+    \MCGraphLabel[above]{2}{.87}{$F(x)$}
+    \MCGraphLabel[above]{3}{.05}{$f(x)$}
+  \end{MathCraftPlot}
+  \PanelTitle{参数为 1 的指数分布}
+\end{minipage}
+\begin{question}[space=4cm]
+  标准正态分布函数记为 $\Phi$。用 $\Phi$ 表示左图的阴影面积。
+  若 $X$ 服从右图中的指数分布，求 $P(X>2)$。
+  \begin{solution}
+    由对称性，阴影面积为 $\Phi(1)-\Phi(-1)=2\Phi(1)-1$。
+    当 $x\ge0$ 时，指数分布的分布函数为 $F(x)=1-\mathrm e^{-x}$，故
+    $P(X>2)=1-F(2)=\mathrm e^{-2}$。
+  \end{solution}
+\end{question}
+\begin{center}
+  \begin{MathCraftPlot}[scale only axis,width=33mm,height=33mm,
+      domain=0:1,xmin=-.1,xmax=1.3,ymin=-.1,ymax=1.3,xtick={1},ytick={1}]
+    \MCIntegral{0}{1}{1-x}{0}
+    \MCCurve[domain=0:1]{1-x}
+    \MCGraphLabel{.28}{.28}{$D$}
+    \MCGraphLabel[above right]{.44}{.56}{$x+y=1$}
+  \end{MathCraftPlot}
+  \PanelTitle{联合密度的支撑区域}
+\end{center}
+\begin{question}[space=3cm]
+  若联合密度在区域 $D=\{(x,y):x\ge0,y\ge0,x+y\le1\}$ 上为常数 $c$，
+  在其他位置为零，求 $c$。
+  \begin{solution}
+    三角形区域的面积为 $1/2$，由归一化条件得 $c/2=1$，故 $c=2$。
+  \end{solution}
+\end{question}
+\end{document}

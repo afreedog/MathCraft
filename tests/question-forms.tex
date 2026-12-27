@@ -1,0 +1,28 @@
+% 同一题的长写法与简写应生成相同的学生版、解析版和题目记录。
+\documentclass[practice,font=auto]{mathcraft}
+\title{向量的内积}
+\newcount\stemRuns
+\newcount\answerRuns
+\newcommand{\measureStem}{\global\advance\stemRuns by 1\relax}
+\newcommand{\measureAnswer}{\global\advance\answerRuns by 1\relax}
+\begin{document}
+\maketitle
+\ifdefined\UseLegacy
+  \begin{answerblock}
+    \begin{sourcekeep}
+      \begin{example}
+        \measureStem 求向量 $(1,2)$ 与 $(3,4)$ 的内积。
+      \end{example}
+    \end{sourcekeep}
+    \begin{solution}[medium]\measureAnswer 由定义，所求内积为 $1\cdot3+2\cdot4=11$。\end{solution}
+  \end{answerblock}
+\else
+  \begin{question}[space=medium]
+    \measureStem 求向量 $(1,2)$ 与 $(3,4)$ 的内积。
+    \begin{solution}\measureAnswer 由定义，所求内积为 $1\cdot3+2\cdot4=11$。\end{solution}
+
+  \end{question}
+\fi
+\ifnum\stemRuns=1\else\errmessage{Stem executed other than once}\fi
+\ifnum\answerRuns=\ifHandoutBlank 0\else 1\fi\relax\else\errmessage{Wrong execution count}\fi
+\end{document}

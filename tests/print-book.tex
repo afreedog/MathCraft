@@ -1,0 +1,25 @@
+% 无封面、双栏目录、共享定理计数、单面彩色与解析专有公式。
+\documentclass[book,simple,usesamecnt,font=auto]{mathcraft}
+\title{线性代数}
+\subtitle{无封面样张}
+\MathCraftSetup{print=color,paper=a4,sides=single,binding=4mm,cover=none,
+  toc-columns=2,toc-return=true,indexes={examples,theorems,equations},solutions=end}
+\begin{document}
+\maketitle
+\MathCraftContents
+\chapter{向量}
+\section{长度}
+\begin{definition}[范数]\label{def:norm}向量的欧氏范数是其各分量平方和的非负平方根。\end{definition}
+\begin{theorem}[三角不等式]\label{th:norm}
+  对任意两个实向量 $x,y\in\mathbb{R}^n$，有 $\MCNorm{x+y}\le\MCNorm x+\MCNorm y$。
+\end{theorem}
+\begin{theorem*}范数为零当且仅当向量为零。\end{theorem*}
+\begin{question}[title={勾股定理},label=q:norm]
+  求 $\MCNorm{(3,4)}$。
+  \begin{solution}
+    根据定义 \ref{def:norm}，
+    \begin{equation}\label{hidden:norm}\MCNorm{(3,4)}=\sqrt{3^2+4^2}=5.\end{equation}
+    结果也满足定理 \ref{th:norm} 中的不等式。
+  \end{solution}
+\end{question}
+\end{document}

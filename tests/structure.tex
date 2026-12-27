@@ -1,0 +1,40 @@
+% !TeX program = xelatex
+% 验证中文章号、跨篇计数器、附录与定理引用。测试脚本在独立目录中运行。
+\documentclass[book,font=auto]{mathcraft}
+\title{高等数学}
+\subtitle{定理与例题}
+\author{张老师}
+\date{2026}
+\institute{数学组}
+\bioinfo{适用}{数一}
+\version{1.0}
+\extrainfo{排版测试}
+\IfFileExists{local/logo.pdf}{\logo{local/logo.pdf}}{}
+\begin{document}
+\maketitle
+\MathCraftContents
+\MathCraftPart{函数与极限}
+\chapter{连续性}
+\section{连续函数的性质}
+\subsection{局部性质}
+\begin{definition}若 $\lim_{x\to a} f(x)=f(a)$，则称 $f$ 在 $a$ 处连续。\end{definition}
+\begin{theorem}[连续函数的和]\label{th:q}
+若 $f$ 和 $g$ 在 $a$ 处连续，则 $f+g$ 在 $a$ 处连续。
+\end{theorem}
+\begin{proof}由极限的四则运算法则可得结论。\end{proof}
+\begin{corollary}由定理 \ref{th:q} 及数学归纳法，有限个连续函数的和仍然连续。\end{corollary}
+\begin{example}[求极限]求 $\lim_{x\to0}(1+x)$。\end{example}
+\begin{solution}由连续性得 $1$。\end{solution}
+\begin{exercise}求 $\lim_{x\to0}(2+x)$。\end{exercise}
+\begin{problem}举例说明两个不连续函数的和可以连续。\end{problem}
+\MathCraftPart{微分学}
+\chapter{可导性}
+\begin{theorem}[可导与连续]\label{th:r}若 $f$ 在 $a$ 处可导，则在该点连续。\end{theorem}
+\begin{theorem*}[补充]连续性不能推出可导性。\end{theorem*}
+\begin{example}函数 $f(x)=|x|$ 在零点是否可导？\end{example}
+\begin{solution}左右导数不同，因此不可导。\end{solution}
+\appendix
+\chapter{结论索引}
+第一篇定理 \ref{th:q}，第二篇定理 \ref{th:r}。
+\MathCraftImprint
+\end{document}

@@ -19,6 +19,12 @@ if ($source.DirectoryName -ne $project -or $source.Extension -ne '.tex' -or
     throw '请选择与 mathcraft.cls 同目录的 .tex 主文件，文件名不要含 TeX 特殊字符。'
 }
 $text = [IO.File]::ReadAllText($source.FullName) -replace '(?m)%.*$', ''
+# 仅允许示例入口选择 examples 下的一份完整主文件。原有主文件检查仍然有效。
+if ($source.Name -eq 'MathCraft-examples.tex' -and
+    $text -match '^\s*\\input\{examples/([a-zA-Z0-9_-]+\.tex)\}\s*$') {
+    $example = Join-Path (Join-Path $project 'examples') $Matches[1]
+    $text = [IO.File]::ReadAllText($example) -replace '(?m)%.*$', ''
+}
 if ($text -notmatch '\\documentclass\s*(\[[^\]]*\]\s*)?\{\s*mathcraft\s*\}' -or
     $text -match '\\usepackage\s*\{template/MathCraft-manual\}' -or $source.Name -eq 'MathCraft-manual.tex') {
     throw '请选择 MathCraft 讲义主文件。手册只需用 F6 编译。'
@@ -109,6 +115,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
                          if ($value -cnotmatch '\\item\s*\*') { $question.unmarked = $true } } }
             'solution' { if ($question) { $question.solution = $value } }
             'spaceMin' { if ($question) { $question.spaceMin = [int]$value } }
+            'flowSplit' { if ($question) { $question.flowSplit = $value } }
             'grouped'  { $question.grouped = $value }
             'number'   { $question.number = $value }
             'location' { $question.location = $value }
@@ -151,7 +158,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
             if (-not $q.Contains('spaceMin')) {
                 throw "$label 缺少作答区。请在题组内指定 solution 或 \HandoutAnswerSpace，无需留白可用 [none]。"
             }
-            if ($q.page -ne $q.endPage) { throw "$label 题干跨页，请调整分页。" }
+            if ($q.page -ne $q.endPage -and $q.flowSplit -ne 'yes') { throw "$label 题干跨页，请调整分页。" }
             if ($pos -lt $marks.Count -and $marks[$pos].Groups[1].Value -eq 'space') {
                 $end = $marks[$pos].Groups
                 $pos++
@@ -172,6 +179,26 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
         }
     }
     if ($pos -ne $marks.Count) { throw "$ed 题干或作答区位置数量与题目数量不符。" }
+    # 记录只含题目序号和物理页码。检查通过后才发布两份 PDF。
+    if ($log -match '(?m)^MATHCRAFT-TEACH: (inline|section|chapter|end) (yes|no)\r?$') {
+        $fields.solutions = $Matches[1]
+        $fields.answerKey = $Matches[2]
+        $solved = [regex]::Matches($log, '(?m)^MATHCRAFT-SOLUTION: (\d+) (\d+)')
+        $keyed = [regex]::Matches($log, '(?m)^MATHCRAFT-KEY: (\d+) (\d+)')
+        $wanted = @()
+        if ($ed -eq 'full' -and $fields.solutions -ne 'inline') {
+            $wanted = @(for ($i=0; $i -lt $questions.Count; $i++) {
+                if ($questions[$i].solution -eq 'present') { $i + 1 }
+            })
+        }
+        $actual = @($solved | ForEach-Object { $_.Groups[1].Value })
+        if (($wanted -join ',') -ne ($actual -join ',')) { throw "$ed 集中解析记录与原题不匹配。" }
+        $count = if ($ed -eq 'full' -and $fields.answerKey -eq 'yes') { $questions.Count } else { 0 }
+        if ($keyed.Count -ne $count) { throw "$ed 答案速查条数异常。" }
+        for ($i=0; $i -lt $keyed.Count; $i++) {
+            if ([int]$keyed[$i].Groups[1].Value -ne ($i+1)) { throw "$ed 答案速查顺序异常。" }
+        }
+    }
     $sections = foreach ($line in [IO.File]::ReadLines("$base.aux")) {
         if ($line -match '^\\@writefile\{toc\}\{\\contentsline\s*(\{(?:part|chapter|section|subsection)\}\{.*\})\{[^{}]*\}\{[^{}]*\}') { $Matches[1] }
     }
@@ -191,7 +218,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
 }
 
 function Compare-EditionRecords($student, $teacher) {
-    $head = [ordered]@{ mode='文档模式'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
+    $head = [ordered]@{ mode='文档模式'; printStyle='打印方式'; coverMode='封面'; solutions='解析位置'; answerKey='答案速查'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
         sourcePolicy='出处显示规则'; knowledgePolicy='知识点显示规则'; errorPolicy='原错因显示规则'
         title='主标题'; subtitle='副标题'; name='学生姓名'; period='收录时间'; printedTotal='首页题数' }
     foreach ($k in $head.Keys) {

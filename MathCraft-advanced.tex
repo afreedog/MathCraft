@@ -1,0 +1,379 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% 进阶功能另成一册，原使用手册的页码不变。
+\documentclass[book,font=auto]{mathcraft}
+\usepackage{template/MathCraft-manual}
+\MathCraftSetup{plots=true}
+\title{知序 · MathCraft}
+\subtitle{进阶排版与教学应用}
+\begin{document}
+\hypersetup{pdftitle={知序 · MathCraft 进阶排版与教学应用}}
+\ManualStart
+\fancyhead[R]{\MCsans\color{GuideMuted}\MCsize{9}{11}进阶排版与教学应用}
+\fancyfoot[L]{\MCsans\color{GuideMuted}\MCsize{9}{11}%
+  \ifnum\value{page}=1 知序 · MathCraft\else\hyperlink{guide.contents}{返回进阶目录}\fi}
+\GuideTitle{contents}{MATHCRAFT / PRACTICAL GUIDE}{进阶排版与教学应用}
+这本手册按实际任务组织。点击条目跳到对应页面，页脚可返回目录。
+旧稿继续使用原来的主文件和命令。新功能可以逐项开启。
+\GGroup{01}{编写与排版}
+\GEntry{writing}{固定留白、弹性留白与分问作答}
+\GEntry{formulas}{题号、选项与多行公式}
+\GGroup{02}{组织解析}
+\GEntry{methods}{同一题的多种解法与讲解层次}
+\GEntry{solutions}{解析位置、答案速查与交叉引用}
+\GGroup{03}{日常编写}
+\GEntry{question}{用一个环境组织整题}
+\GEntry{shortcuts}{常用数学命令与旧稿兼容}
+\GGroup{04}{出版与打印}
+\GEntry{printing}{纸张、装订与黑白打印}
+\GEntry{indexes}{封面、目录与三类索引}
+\GGroup{05}{数学绘图}
+\GEntry{vectors}{向量、基向量与线性变换}
+\GEntry{curves}{函数图像、切线、面积和旋转体}
+\GEntry{distributions}{概率密度、分布函数与二维积分区域}
+\GNote{打开根目录的 \MCfile{MathCraft-examples.tex}，每次只保留一行未注释的
+\GCmd{\input}，按 F6 两次预览。导出和检查沿用原命令。}
+\GuideTitle{writing}{02.1 / WORKSHEETS}{让每一问都有合适的作答空间}
+在 \MCfile{MathCraft-examples.tex} 里启用 \MCfile{examples/layout.tex}。
+按 F6 两次预览，使用原有命令导出学生版与解析版。下列设置均可省略。
+\GuideSection{固定高度与弹性高度}
+\begin{CodeExample}
+\MathCraftSetup{answer-mode=fixed, answer-style=lines, answer-step=7mm}
+\end{CodeExample}
+使用 \MCfile{fixed} 时，\MCcode{\begin{solution}[4cm]} 留出恰好 4 厘米。
+使用默认的 \MCfile{adaptive} 时，模板在每道题的最小值与上限之间分配本页余量。
+两者都支持原有的 \MCfile{choice}、\MCfile{medium} 等档位。
+\GuideSection{分别为三问留出 3、5 和 8 厘米}
+\begin{CodeExample}
+\begin{answerblock}
+  \begin{example}
+    设 $f(x)=x^3-3x$。
+    \MathCraftSubquestion[3cm][lines]{求全部驻点。}
+    \MathCraftSubquestion[5cm][grid]{画出函数图像。}
+    \MathCraftSubquestion[8cm][blank]{求图像与横轴围成的总面积。}
+  \end{example}
+  \begin{solution}[none]
+    驻点的横坐标为 $-1,1$。由对称性，总面积为 $9/2$。
+  \end{solution}
+\end{answerblock}
+\end{CodeExample}
+\GCaption{各问自动编号。分问留白只在学生版出现，末尾使用 none 避免重复留白。}
+\GuideSection{三种作答区的实际效果}
+\noindent\begin{minipage}[t]{.31\linewidth}
+\GKey{横线}\quad\MCfile{lines}\par\HandoutBlanktrue\MathCraftWorkArea[lines]{24mm}
+\end{minipage}\hfill
+\begin{minipage}[t]{.31\linewidth}
+\GKey{方格}\quad\MCfile{grid}\par\HandoutBlanktrue\MathCraftWorkArea[grid]{24mm}
+\end{minipage}\hfill
+\begin{minipage}[t]{.31\linewidth}
+\GKey{空白}\quad\MCfile{blank}\par\HandoutBlanktrue\MathCraftWorkArea[blank]{24mm}
+\end{minipage}
+\GNote{也可在题干后单独写 \MCcode{\MathCraftWorkArea[grid]{5cm}}。单个区域不能超过一页。横线和方格只绘制完整的行，默认间距为 8 毫米。}
+
+\GuideTitle{formulas}{02.1 / TYPESETTING}{处理长题干与多行公式}
+\GuideSection{题号和题干分开对齐}
+\begin{CodeExample}
+\MathCraftSetup{
+  question-label=ordinal, number-width=4.5em, question-align=hanging,
+  paging=flow, choice-position=left, choice-width=3.2em
+}
+\end{CodeExample}
+题号示例依次为 \MCfile{standard} 例题 1、\MCfile{short} 例 1、
+\MCfile{boxed} 【例 1】、\MCfile{ordinal} 第 1 题、\MCfile{number} 1.、
+\MCfile{paren} （1）。用 \MCfile{default} 恢复模式自己的题号。书籍仍保留章号。
+\GGap
+\MCfile{number-width} 设置最小题号宽度。\MCfile{hanging} 让同一段的续行对齐题干。
+\MCfile{flow} 允许长题在段落或行间分页，保留题干末尾与第一行选项的连接。
+\GuideSection{选择题和填空题}
+使用 \MCfile{choice-position=left} 让字母与分式、图片居中对齐。
+也可逐题写 \MCcode{\begin{choices}[label-pos=bottom,columns=2]}。
+\MCfile{choice-width} 调整题干右侧括号的最小内宽。
+\GGap
+填空处写 \MCcode{\MathCraftBlank[24mm]}，两版均输出横线 \MathCraftBlank[24mm]。
+答案放在 \MCfile{solution} 中。
+\GuideSection{在等号处换行}
+\begin{CodeExample}
+\begin{MathCraftAlign*}[4pt]
+  \ln(1+2x) &= 2x-2x^2+o(x^2),\\
+  \frac{\ln(1+2x)-2x}{x^2} &= -2+o(1).
+\end{MathCraftAlign*}
+\end{CodeExample}
+\GSample
+去掉星号后按行编号，配合 \GCmd{\label}、\GCmd{\eqref} 和 \GCmd{\notag} 使用。
+\MCfile{math-spacing=balanced} 同时调整中西文间距与多行公式行距。
+\GNote{宽矩阵可在行间公式内使用 \MCcode{\MathCraftFitMath[.95\linewidth]{...}}。
+内容过宽时才会缩小。长推导优先用 \MCfile{MathCraftAlign} 自行标出换行位置。}
+\GuideTitle{methods}{02.2 / TEACHING}{为同一题给出两种解法}
+\MCfile{examples/teaching.tex} 是一份两章的完整示例。下列代码放在
+\MCfile{solution} 内。每道题的解法自动从“一”重新编号，方括号内的标题可省略。
+\begin{CodeExample}
+\begin{mcanalysis}分母是二阶无穷小，应保留分子的二次项。\end{mcanalysis}
+\begin{solutionmethod}[泰勒展开]
+  由 $\mathrm{e}^x=1+x+x^2/2+o(x^2)$，极限为 $1/2$。
+\end{solutionmethod}
+\begin{solutionmethod}[洛必达法则]
+  两次确认是 $0/0$ 型，再分别对分子、分母求导。
+\end{solutionmethod}
+\begin{mcerror}只保留线性项会丢掉决定极限的二次项。\end{mcerror}
+\FinalAnswer{$1/2$}
+\end{CodeExample}
+\GSample
+\GuideSection{其他讲解环境}
+将上例中的 \MCfile{mcanalysis} 换成 \MCfile{mchint}、\MCfile{mccaution}、
+\MCfile{mcreview}、\MCfile{mcsummary} 或 \MCfile{mcextension}，
+就能分别排出提示、注意、评注、小结或推广。证明可沿用 \MCfile{proof}。
+\GNote{新增讲解环境在学生版中全部隐藏。将讲解写在 \MCfile{solution} 里面，
+它们就会跟着解答一起移动。旧稿中公开的正文、图注和题干不受这个开关控制。}
+
+\GuideTitle{solutions}{02.2 / ANSWERS}{决定解答出现的位置}
+\GuideSection{在导言区选择一个位置}
+\begin{CodeExample}
+\MathCraftSetup{solutions=chapter, answer-key=true}
+\end{CodeExample}
+\MCfile{inline} 是默认值，在每题后排解答。选择 \MCfile{section}，在下一节之前排出本节解析。
+选择 \MCfile{chapter}，在下一章之前排出本章解析。选择 \MCfile{end}，在文末按原题顺序集中排出。
+没有章节的短讲义在文末自动收尾。
+\GGap
+自定义分界处可插入 \GCmd{\PrintSolutions}，只输出尚未排过的解答。
+集中解析时，建议每组 \MCfile{answerblock} 只放一道题和一个 \MCfile{solution}。
+在解析版点击题号可看解答，点击“返回原题”可回到题干。
+\GuideSection{为速查表提供简短答案}
+\begin{CodeExample}
+\begin{answerblock}
+  \begin{example}\label{q:sin}求 $\lim_{x\to0}\sin x/x$。\end{example}
+  \begin{solution}[small]
+    由基本极限直接得到结论。
+    \FinalAnswer{$1$}
+  \end{solution}
+\end{answerblock}
+\end{CodeExample}
+启用 \MCfile{answer-key=true} 后，速查表出现在解析版末尾。标准大写字母选项
+会读取 \GCmd{\item} 后面的星号，手写的 \GCmd{\FinalAnswer} 优先。
+该命令只填一行简短文字或公式，不放计数器、标签和环境。未指定时，速查表会给出回看链接。
+\GuideSection{引用和发放}
+题干中的 \MCcode{\label{q:sin}} 可在两版引用。集中解析内的编号公式使用
+\MCfile{S1}、\MCfile{S2} 等独立编号，在另一道解答里用 \GCmd{\eqref} 引用。
+集中排版时会在输出解析的位置执行正文，局部命令请移到导言区定义。
+\GNote{学生版不执行解答。只有解析版才能引用解答中的标签。
+发给学生时只取 \MCfile{output/blank} 下的 PDF，源文件、内部检查记录和编译目录留在本机。}
+\GuideTitle{question}{02.3 / AUTHORING}{用一个环境组织整题}
+在 \MCfile{question} 中直接写题干，最后放一个 \MCfile{solution}。
+模板会沿用原来的题号、分页、作答区和双版检查。三个文档模式都能使用。
+\begin{CodeExample}
+\begin{question}[space=medium,title={对称区间},label=q:int]
+  计算 $\displaystyle\int_{-1}^1 |x|\,\mathrm{d}x$。
+  \begin{solution}
+    利用偶函数的性质，原式等于
+    $2\int_0^1 x\,\mathrm{d}x=1$。
+    \FinalAnswer{$1$}
+  \end{solution}
+\end{question}
+\end{CodeExample}
+\GuideSection{按题目调整}
+\MCfile{type} 可选 \MCfile{example}、\MCfile{exercise} 和 \MCfile{problem}，
+默认使用 \MCfile{example}。标题和标签均可省略，后文可以写
+\MCcode{第 \ref{q:int} 题}。
+\GGap
+\MCfile{space=auto} 是默认值，有 \MCfile{choices} 时使用 \MCfile{choice}，
+其他题目跟随全局作答高度。也可指定 \MCfile{small}、\MCfile{medium}、
+\MCfile{large}、\MCfile{proof}、\MCfile{composite} 或长度。
+若内层 \MCfile{solution} 写了留白参数，以内层为准。
+\GGap
+用分问命令分别留白时，写 \MCfile{space=none}。解答结束后直接关闭题目环境。
+多种解法都放在同一个 \MCfile{solution} 中。
+\GuideSection{一次设置一组参数}
+\begin{CodeExample}
+\MathCraftSetup{preset=worksheet,answer-style=grid}
+\end{CodeExample}
+\MCfile{worksheet} 启用跨页、悬挂题号和横线。此处后写的 \MCfile{grid} 把横线改为方格。
+\MCfile{lecture} 启用跨页、悬挂题号、均衡公式间距和题后解析。
+\MCfile{review} 启用跨页、文末集中解析和答案速查。
+\GNote{预设只调整列出的参数，保留原来的文档模式。
+旧稿已经定义 \MCfile{question} 时，使用 \MCfile{MathCraftQuestion} 即可。}
+
+\GuideTitle{shortcuts}{02.3 / NOTATION}{常用数学命令与旧稿兼容}
+完整命令始终可用。要使用简写，在导言区添加下一行。
+如果其他宏包或旧稿已经定义同名命令，模板会保留它的原有含义。
+\begin{CodeExample}
+\MathCraftSetup{math-shortcuts=true}
+\end{CodeExample}
+\GuideSection{八种常用记号}
+\begingroup
+\renewcommand{\arraystretch}{1.5}
+\noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}lll@{}}
+\toprule
+含义 & 简写 & 完整命令 & 排版效果\\
+\midrule
+微分 & \MCcode{\dd{x}} & \MCcode{\MCDiff{x}} & $\MCDiff{x}$\\
+秩 & \MCcode{\rank{A}} & \MCcode{\MCRank{A}} & $\MCRank{A}$\\
+转置 & \MCcode{\trans{A}} & \MCcode{\MCTranspose{A}} & $\MCTranspose{A}$\\
+期望 & \MCcode{\expect{X}} & \MCcode{\MCExpectation{X}} & $\MCExpectation{X}$\\
+方差 & \MCcode{\var{X}} & \MCcode{\MCVariance{X}} & $\MCVariance{X}$\\
+协方差 & \MCcode{\cov{X}{Y}} & \MCcode{\MCCovariance{X}{Y}} & $\MCCovariance{X}{Y}$\\
+绝对值 & \MCcode{\abs{x}} & \MCcode{\MCAbs{x}} & $\MCAbs{x}$\\
+范数 & \MCcode{\norm{u}} & \MCcode{\MCNorm{u}} & $\MCNorm{u}$\\
+\bottomrule
+\end{tabular*}
+\endgroup
+\GuideSection{在同一行中组合}
+\begin{CodeExample}
+\[
+  \expect{\abs{X}}=\frac12\int_{-1}^1\abs{x}\dd{x},
+  \qquad \cov{X}{2X+1}=2\var{X}.
+\]
+\end{CodeExample}
+若 $X$ 在 $[-1,1]$ 上均匀分布，上式可以写成
+\[
+  \MCExpectation{\MCAbs{X}}=\frac12\int_{-1}^1\MCAbs{x}\MCDiff{x},
+  \qquad \MCCovariance{X}{2X+1}=2\MCVariance{X}.
+\]
+\GNote{在 \MCfile{examples/questions.tex} 中可以看到三科的完整例子。
+绝对值与范数会随分式或矩阵的高度自动调整。}
+\GuideTitle{printing}{02.4 / PRINT}{纸张、装订与黑白打印}
+\MCfile{examples/printing.tex} 演示一本适合装订的 B5 教材。将下面的设置放到导言区。
+\begin{CodeExample}
+\MathCraftSetup{
+  paper=b5, sides=double, binding=6mm, print=mono
+}
+\end{CodeExample}
+\GuideSection{按需要选择输出方式}
+\MCfile{print=color} 保持原配色。电子讲义或彩色打印可使用这项默认设置。
+\GGap
+\MCfile{print=mono} 将模板的文字、线条、边框和示意图转换为灰度，
+选择题答案用黑色显示。已有图片和外部 PDF 仍然保留文件自身的颜色，
+印前请单独核对这些素材。
+\GGap
+\MCfile{print=economy} 使用灰度版面，缩小纸边和列表空隙，允许章节在偶数页开始。
+固定作答区仍按指定长度保留，实际页数与题目长度和答题空间有关。
+\GuideSection{纸张尺寸和装订}
+\MCfile{paper=a4} 对应 $210\times297$ 毫米。
+\MCfile{paper=b5} 对应 ISO B5，尺寸为 $176\times250$ 毫米。
+纸张名称也可以用大写。窄版心中的导图会整体缩放。
+\GGap
+\MCfile{sides=single} 用于单面打印。选择 \MCfile{sides=double} 后，
+双面版心随奇偶页镜像，章首页前可能留出空白背页。装订量 \MCfile{binding}
+按内侧额外增加，例如 6 毫米。窄纸上建议先试印包含长公式、图表和装订边的两页。
+\GuideSection{保留实际书写高度}
+打印机纸型应与 PDF 一致。使用“实际大小”或 100\% 比例，
+并按长边翻页。打印后可以用尺子量一处固定高度的作答区。
+\GNote{纸张与颜色设置同时作用于学生版和解析版。需要不同的纸型时，
+可以复制主文件并改用新的文件名，让两组输出分别保存。}
+
+\GuideTitle{indexes}{02.4 / NAVIGATION}{用封面、目录和索引组织教材}
+\GuideSection{封面与目录}
+\begin{CodeExample}
+\MathCraftSetup{
+  cover=minimal, toc-columns=1, toc-return=true,
+  indexes={examples,theorems,equations}
+}
+\end{CodeExample}
+在书籍模式中，保留正文开头的 \GCmd{\maketitle}。
+\MCfile{cover=default} 使用原图形封面，\MCfile{minimal} 改成文字封面，
+\MCfile{none} 跳过封面。短讲义与习题仍使用各自的首页题头。
+\GGap
+需要目录时使用 \GCmd{\MathCraftContents}，它会同时切换到正文。
+\MCfile{toc-columns=1} 适合标题较长或纸张较窄的教材，默认值为 2。
+开启 \MCfile{toc-return=true} 后，可以从正文页脚返回目录。
+\begin{CodeExample}
+\maketitle
+\MathCraftContents
+\MathCraftDivider[第一单元]{变化率与累积量}
+\chapter{变上限积分}
+\end{CodeExample}
+分隔扉页是可选的，标题进入书签，不改变篇、章或题目编号。
+\GuideSection{从索引跳到原文}
+\MCfile{indexes} 只填需要的类别，用英文逗号分隔。索引自动排在正文和解析之后。
+点击条目编号或页码即可跳到相应内容。
+\GGap
+\MCfile{examples} 收录例题。\MCfile{theorems} 收录有编号的定义、定理、
+引理等环境。可选题名请写简短文字，把标签和其他命令留在正文里。
+\GGap
+\MCfile{equations} 收录自动编号的公式，包括 \MCfile{MathCraftAlign}
+中带编号的行。无编号公式、手写 \GCmd{\tag} 和引用本身不重复收录。
+\GNote{增加或删减索引后，预览要编译两次。正式导出会自动编译两次。
+两版独立生成索引，因此仅在解答中出现的公式也只进入解析版的索引。}
+\GuideTitle{vectors}{02.5 / VECTORS}{在平面中表示向量和线性变换}
+普通讲义不加载绘图扩展。只用平面图时，在导言区写
+\MCcode{\MathCraftSetup{plots=tikz}}。要画后两页的函数与曲面，改用
+\MCfile{plots=true}，需要安装 PGFPlots 1.18 或更高版本。
+\GuideSection{把单位正方形映成平行四边形}
+\begin{CodeExample}
+\begin{center}
+  \begin{MathCraftPlane}[x=10mm,y=10mm]{-1}{5}{-1}{4}
+    \MCTransform{2}{1}{1}{2}
+    \MCVector[draw=MCGraphGuide]{3}{3}{$u+v$}
+    \node[mc label,below right] at (2,1) {$u$};
+    \node[mc label,above left] at (1,2) {$v$};
+  \end{MathCraftPlane}
+\end{center}
+\end{CodeExample}
+\GSample
+\GuideSection{如何读参数}
+坐标范围依次为横轴最小值、最大值和纵轴最小值、最大值。
+每个刻度对应的长度可分别用 \MCfile{x}、\MCfile{y} 设置。
+\GGap
+\MCcode{\MCVector{x}{y}{标注}} 从原点指向 $(x,y)$。
+\MCcode{\MCTransform{a}{b}{c}{d}} 按行读入矩阵，
+将两个标准基向量分别映到 $(a,c)$、$(b,d)$。图中 $u$ 和 $v$ 就是矩阵的两列。
+\GNote{在平面内可以继续使用普通 TikZ 命令。
+样式 \MCfile{mc guide} 适合辅助线，\MCfile{mc label} 适合坐标标注，
+\MCfile{mc second} 以虚线区分第二条曲线。}
+
+\GuideTitle{curves}{02.5 / CALCULUS}{突出函数图像里的几何关系}
+\begin{CodeExample}
+\begin{center}
+  \begin{MathCraftPlot}[width=90mm,height=56mm,
+      xmin=-.1,xmax=1.5,ymin=-.1,ymax=1.6,
+      domain=0:1.2,xtick={1},ytick={1}]
+    \MCIntegral{0}{1}{x}{x^2}
+    \MCCurve{x^2}
+    \MCCurve[mc second]{x}
+    \MCGraphLabel{.49}{.36}{$D$}
+  \end{MathCraftPlot}
+\end{center}
+\end{CodeExample}
+\GSample
+先用 \MCcode{\MCIntegral{a}{b}{上界}{下界}} 填充，再画边界。
+上例阴影表示 $\int_0^1(x-x^2)\,\mathrm{d}x$。积分区间内上下界应保持顺序，
+曲线相交时可按交点拆成几段。
+\GuideSection{用切点和斜率作图}
+在 \MCfile{MathCraftPlot} 中写
+\MCcode{\MCTangent[domain=0:1.3]{1}{1}{2}}，
+表示过 $(1,1)$、斜率为 $2$ 的切线。坐标窗口与函数的定义区间可以分开设置。
+函数表达式采用 PGFPlots 语法，三角函数以度为单位。
+\GuideSection{绕横轴旋转}
+\MCcode{\MCRevolution{0}{2}{sqrt(x)}} 将 $y=\sqrt{x}$ 在 $[0,2]$
+上的曲线绕横轴旋转一周，直接放在正文中。可以在命令后加方括号设置
+\MCfile{width}、\MCfile{height} 和 \MCfile{view}。
+\GNote{一幅图中使用 \MCfile{mc curve} 实线和 \MCfile{mc second} 虚线，
+打印为黑白时仍能区分。整页示例见 \MCfile{examples/plots.tex}。}
+
+\GuideTitle{distributions}{02.5 / PROBABILITY}{比较密度与分布函数}
+\begin{CodeExample}
+\begin{center}
+  \begin{MathCraftPlot}[width=98mm,height=56mm,
+      xmin=-.2,xmax=4.5,ymin=-.1,ymax=1.25,
+      xtick={1,2,3,4},ytick={.5,1}]
+    \MCExpDensity{1}{4.2}
+    \MCExpCDF{1}{4.2}
+    \MCGraphLabel[above]{2}{.87}{$F(x)$}
+    \MCGraphLabel[above]{3}{.05}{$f(x)$}
+  \end{MathCraftPlot}
+\end{center}
+\end{CodeExample}
+\GSample
+两个命令的第一个参数为正的速率参数 $\lambda$，第二个参数为所画区间的右端点。
+在 $x\ge0$ 的部分，实线是密度 $f(x)=\lambda\mathrm e^{-\lambda x}$，
+虚线是分布函数 $F(x)=1-\mathrm e^{-\lambda x}$。二者在负半轴均为零。
+\GuideSection{标出正态分布的区间概率}
+\begin{CodeExample}
+\MCIntegral{-1}{1}{exp(-.5*x*x)/sqrt(2*pi)}{0}
+\MCNormalDensity{0}{1}
+\end{CodeExample}
+把上面两行放入 \MCfile{MathCraftPlot} 环境，设置合适的 \MCfile{domain}。
+密度命令的参数依次为均值和标准差，标准差必须大于零。
+\GuideSection{画出二重积分的积分域}
+\MCcode{\MCIntegral{0}{1}{1-x}{0}} 对应
+$0\le x\le 1$、$0\le y\le 1-x$ 的三角形区域。
+两个坐标轴取相同范围时，可用 \MCfile{scale only axis} 和相同的宽、高保持等比例。
+\end{document}
