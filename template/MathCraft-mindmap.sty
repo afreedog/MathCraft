@@ -117,6 +117,7 @@
 \dim_new:N \l_hmap_h_dim
 \dim_new:N \l_hmap_y_dim
 \dim_new:N \l_hmap_limit_dim
+\dim_new:N \l_hmap_actual_dim
 \dim_new:N \l_hmap_top_dim
 \dim_new:N \l_hmap_near_dim
 \dim_new:N \l_hmap_far_dim
@@ -319,7 +320,11 @@
     height=\dim_eval:n{\box_ht:N\l_hmap_sheet_box+\box_dp:N\l_hmap_sheet_box}}
   \dim_compare:nNnT{\box_wd:N\l_hmap_sheet_box}>{\linewidth}
     {\PackageError{MathCraft-mindmap}{Map~wider~than~line}{Adjust~the~column~widths.}}
-  \nointerlineskip\noindent\makebox[\linewidth][c]{\box_use:N\l_hmap_sheet_box}\par
+  \dim_set_eq:NN \linewidth \l_hmap_actual_dim
+  \nointerlineskip\noindent\makebox[\linewidth][c]{
+    \dim_compare:nNnTF{\box_wd:N\l_hmap_sheet_box}>{\linewidth}
+      {\resizebox{\linewidth}{!}{\box_use:N\l_hmap_sheet_box}}
+      {\box_use:N\l_hmap_sheet_box}}\par
 }
 \NewDocumentEnvironment{ChapterMap}{ O{} +b }{
   \par\group_begin:
@@ -335,6 +340,16 @@
     {\PackageError{MathCraft-mindmap}{Empty~map}{Add~a~MapMain~node.}}
   \HMHeading{\l_hmap_heading_tl}
   \dim_set:Nn\l_hmap_limit_dim{\dim_min:nn{\textheight}{\pagegoal-\pagetotal}-6mm-.7pt}
+  \dim_set_eq:NN\l_hmap_actual_dim\linewidth
+  % 窄纸面先按原版宽度测量节点，再等比收进实际版心。
+  \ifMC@newpaper
+    \dim_compare:nNnT{\linewidth}<{169mm}
+      {
+        \dim_set:Nn\l_hmap_limit_dim
+          {\fp_to_dim:n{\dim_to_fp:n{\l_hmap_limit_dim}*\dim_ratio:nn{166mm}{\linewidth}}}
+        \dim_set:Nn\linewidth{170mm}
+      }
+  \fi
   \int_step_inline:nn{\l_hmap_count_int}{\hmap_measure:n{##1}}
   \hmap_fit:\hmap_paint:
   \group_end:\clearpage

@@ -64,15 +64,23 @@
     \end{answerblock}
   }
 \cs_generate_variant:Nn \__mc_q_emit:nnnn {VVVV}
+% 空行可分隔各环境。仅在判断是否为空时略去 \par，保留题干和解答的段落。
+\prg_new_protected_conditional:Npnn \__mc_q_if_blank:n #1 { T,F }
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \tl_remove_all:Nn \l_tmpa_tl {\par}
+    \tl_if_blank:VTF \l_tmpa_tl {\prg_return_true:}{\prg_return_false:}
+  }
+\prg_generate_conditional_variant:Nnn \__mc_q_if_blank:n {V} {T}
 \cs_new_protected:Npn \__mc_q_finish:w #1\q__mc_q_finish #2\q_stop
   {
-    \tl_if_blank:nF {#1}
+    \__mc_q_if_blank:nF {#1}
       {\msg_error:nnn{mathcraft}{question}{has~text~or~a~second~solution~after~the~answer}}
     \tl_trim_spaces:N \l__mc_q_stem_tl
     \tl_trim_spaces:N \l__mc_q_body_tl
-    \tl_if_empty:NT \l__mc_q_stem_tl
+    \__mc_q_if_blank:VT \l__mc_q_stem_tl
       {\msg_error:nnn{mathcraft}{question}{has~an~empty~stem}}
-    \tl_if_empty:NT \l__mc_q_body_tl
+    \__mc_q_if_blank:VT \l__mc_q_body_tl
       {\msg_error:nnn{mathcraft}{question}{has~an~empty~solution}}
     \tl_if_empty:NF \l__mc_q_label_tl
       { \tl_put_left:Ne \l__mc_q_stem_tl

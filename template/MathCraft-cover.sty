@@ -200,7 +200,8 @@
 
 % 在输出页钩子执行前完成绘制，确保 XeTeX 已登记插图用到的透明度资源。
 \newsavebox{\MC@coverpage}
-\renewcommand*{\maketitle}{%
+\renewcommand*{\maketitle}{\ifdefstring{\MC@coverType}{none}{}{\MC@bookTitle}}
+\newcommand*{\MC@bookTitle}{%
   \begin{titlepage}
     \hypersetup{pageanchor=false}%
     \thispagestyle{empty}%

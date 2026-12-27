@@ -45,14 +45,16 @@ def check_toc(doc, toc, base, texlog, issues):
     if not re.search(r"(?m)^\\openout\d+\s*=.*?" + re.escape(base.name) + r"\.toc['.]", texlog):
         return first
     rows = re.findall(r"\}\{(\d+)\}\{([^{}]+)\}%?\s*$", read(base.with_name(base.name + ".toc")), re.M)
-    if [int(n) + first - 1 for n, _ in rows] != [p for _, _, p in toc]:
+    # A divider may precede the first numbered chapter.
+    offset = first - int(rows[0][0]) if rows else first - 1
+    if [int(n) + offset for n, _ in rows] != [p for _, _, p in toc]:
         issues.append("目录项数量或目录页码与 PDF 书签不一致。")
     links = {}
     for i in range(first - 1):
         for a in doc[i].get_links():
             if "nameddest" in a:
                 links[a["nameddest"]] = a.get("page", -1) + 1
-    bad = [key for n, key in rows if links.get(key) != int(n) + first - 1]
+    bad = [key for n, key in rows if links.get(key) != int(n) + offset]
     if bad:
         issues.append("目录链接缺失或目标页不符 " + ", ".join(bad[:8]))
     return first
@@ -74,7 +76,7 @@ def check_map(pg, loc, issues):
             break
     return len(frame)
 
-def check_slots(pg, spans, blank, loc, issues, answer_color=0xff0000, width=0):
+def check_slots(pg, spans, blank, loc, issues, answer_color=0xff0000, width=0, right=None):
     """Find detached right-aligned parentheses without treating formulas as answers."""
     found = 0
     answer_ids = set()
@@ -92,7 +94,7 @@ def check_slots(pg, spans, blank, loc, issues, answer_color=0xff0000, width=0):
         if letters and not re.fullmatch(r"[A-Z](?:[,，][A-Z])*", letters):
             continue
         found += 1
-        if abs(close["bbox"][2] - (pg.rect.width - 56.7)) > 1:
+        if abs(close["bbox"][2] - (right if right is not None else pg.rect.width - 56.7)) > 1:
             issues.append(loc + "选择题括号未对齐版心右缘。")
         if not any(a["bbox"][0] < x-4 and a["text"].strip() for a in line):
             issues.append(loc + "检查单独占行的选择题括号。")
@@ -156,6 +158,7 @@ def question_regions(doc, texlog):
     return regions, headings, [""] * (len(marks) // 2)
 
 HEADER_FIELDS = {
+    "printStyle": "打印方式", "coverMode": "封面",
     "solutions": "解析位置", "answerKey": "答案速查",
     "mode": "文档模式", "mistakeBook": "错题本模式", "studentInfo": "学生信息栏",
     "sourcePolicy": "出处显示规则", "knowledgePolicy": "知识点显示规则", "errorPolicy": "原错因显示规则",
@@ -210,7 +213,7 @@ def check_front(page, record, label, issues, warnings):
     fields = record["fields"]
     page_text = compact(page.get_text())
     loc = label + " PDF 第 1 页  "
-    for key in ("title", "subtitle"):
+    for key in (() if fields.get("coverMode") == "none" else ("title", "subtitle")):
         value = readable(fields.get(key))
         if value is None:
             warnings.append(loc + HEADER_FIELDS[key] + "含公式或自定义命令，请人工核对。")
@@ -270,6 +273,25 @@ def check_question_fields(stems, headings, record, label, issues, warnings):
         if record["fields"]["mode"] == "practice":
             check_heading(headings[i-1], q, record, loc, issues, warnings)
 
+def link_matches(doc, links, name, source, target):
+    """Match actual positions as several destinations can share one page."""
+    if not source or not target:
+        return False
+    for number, link in links.get(name, []):
+        if number != source[0] or link.get("page", -1)+1 != target[0]:
+            continue
+        rect = link["from"]
+        y = doc[number-1].rect.height - source[1]
+        if not rect.y0-4 <= y <= rect.y1+4:
+            continue
+        point = link.get("to")
+        if target[1] is not None and hasattr(point, "y") and min(abs(point.y-target[1]),
+                                       abs(doc[target[0]-1].rect.height-point.y-target[1])) > 8:
+            continue
+        return True
+    return False
+
+
 def check_teaching(doc, outline, texlog, record, edition, issues, details):
     """Validate teacher-only destinations and each printed pair, including repeated numbers."""
     setup = re.search(r"^MATHCRAFT-TEACH: (inline|section|chapter|end) (yes|no)$", texlog, re.M)
@@ -291,24 +313,6 @@ def check_teaching(doc, outline, texlog, record, edition, issues, details):
             if name.startswith(("mc.q.", "mc.sol.")):
                 links.setdefault(name, []).append((pg.number+1, link))
 
-    def matches(name, source, target):
-        # Check the source rectangle as well as the destination. Several answers
-        # and the key can share one physical page, even in an exercise booklet.
-        if not source or not target:
-            return False
-        for number, link in links.get(name, []):
-            if number != source[0] or link.get("page", -1)+1 != target[0]:
-                continue
-            rect = link["from"]
-            y = doc[number-1].rect.height - source[1]
-            if not rect.y0-4 <= y <= rect.y1+4:
-                continue
-            point = link.get("to")
-            if hasattr(point, "y") and min(abs(point.y-target[1]),
-                                           abs(doc[target[0]-1].rect.height-point.y-target[1])) > 8:
-                continue
-            return True
-        return False
     answers, quick = marks["SOLUTION"], marks["KEY"]
     if edition == "blank":
         if batches or keys or answers or quick or links or marks["ORIGINAL"]:
@@ -344,10 +348,10 @@ def check_teaching(doc, outline, texlog, record, edition, issues, details):
                     continue
                 q = questions[i-1]
                 origin, dest = positions.get(("ORIGINAL", i)), positions.get((tag, i))
-                if not matches(f"mc.q.{i}", dest, origin):
+                if not link_matches(doc, links, f"mc.q.{i}", dest, origin):
                     issues.append(f"解析版第 {i} 题的返回链接缺失或目标错误（PDF 第 {page} 页）。")
                 if tag == "SOLUTION" and q["grouped"] == "yes":
-                    if not matches(f"mc.sol.{i}", origin, dest):
+                    if not link_matches(doc, links, f"mc.sol.{i}", origin, dest):
                         issues.append(f"解析版第 {i} 题的题号未链接到对应解析。")
     if remote or key == "yes":
         layout = f"{len(batches)} 组集中解析，{len(answers)} 道解答" if remote else "逐题解析"
@@ -355,7 +359,7 @@ def check_teaching(doc, outline, texlog, record, edition, issues, details):
     return remote
 
 
-def check_solution_marks(doc, regions, record, label, warnings):
+def check_solution_marks(doc, regions, record, label, warnings, inset):
     """Look between the end of a stem and the next one, even across a page break."""
     starts, ends, labels = {}, {}, []
     for page, entries in sorted(regions.items()):
@@ -370,7 +374,7 @@ def check_solution_marks(doc, regions, record, label, warnings):
                     continue
                 sp = line["spans"][0]
                 y = (sp["bbox"][1] + sp["bbox"][3]) / 2
-                if 62 < y < pg.rect.height-62 and sp["text"].strip() in {
+                if inset < y < pg.rect.height-inset and sp["text"].strip() in {
                         "解", "分析", "参考答案", "解题思路", "解法一", "答案", "提示",
                         "注意", "易错提醒", "评注", "小结", "推广"}:
                     labels.append((k, y))
@@ -397,6 +401,85 @@ def compare_records(a, b, details, issues):
             if left.get(key) != right.get(key):
                 issues.append(f"第 {i} 题的{desc}不一致（学生版第 {left['page']} 页，"
                               f"解析版第 {right['page']} 页）。")
+
+def check_print(doc, outline, texlog, label, issues, details):
+    """Use the text block computed by geometry, including mirrored binding margins."""
+    config = re.search(r"^MATHCRAFT-PRINT: (\w+) (\w+) (\w+) (\w+) (\w+)$", texlog, re.M)
+    style, paper, sides, cover, source = config.groups() if config else (
+        "color", "a4", "single", "default", "original")
+    widths = re.search(r"^MATHCRAFT-TEXT: ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)$", texlog, re.M)
+    if config and not widths:
+        raise ValueError(label + "  缺少版心尺寸记录。")
+    left, even, width, top = (map(lambda s: float(s)*72/72.27, widths.groups()) if widths
+                              else (56.7, 56.7, doc[0].rect.width-113.4, 72))
+    duplex = sides == "double"
+    if source == "set":
+        sizes = {"a4": (210, 297), "b5": (176, 250)}
+        w, h = sizes[paper]
+        for i, page in enumerate(doc, 1):
+            if abs(page.rect.width-w*72/25.4) > .3 or abs(page.rect.height-h*72/25.4) > .3:
+                issues.append(f"{label} 第 {i} 页纸张尺寸不符，应为 {w} × {h} mm。")
+        if duplex and abs(doc[0].rect.width-left-width-even) > .5:
+            issues.append(label + "  双面装订版心没有按奇偶页镜像。")
+        details.append(f"{label}  {paper.upper()}，{'双面' if duplex else '单面'}，"
+                       f"版心宽 {width*25.4/72:.1f} 毫米。")
+    versos = {int(p) for p in re.findall(r"^MATHCRAFT-VERSO: (\d+)", texlog, re.M)}
+    for p in versos:
+        if not duplex or not 1 <= p <= len(doc) or doc[p-1].get_text().strip() or doc[p-1].get_drawings():
+            issues.append(f"{label}  双面打印预留的第 {p} 页含有内容或页码无效。")
+    toc_pages = [p for _, _, p, d in outline if (d.get("nameddest") or "").startswith("mcnav.contents.")]
+    index_pages = {d.get("nameddest").split(".")[1]: p for _, _, p, d in outline
+                   if (d.get("nameddest") or "").startswith("mcidx.")}
+    pattern = r"^MATHCRAFT-INDEX-(TARGET|ROW|PAGE): (\w+)\.(\d+) (\d+) (\d+)$"
+    positions = {}
+    rows = []
+    for role, kind, i, p, y in re.findall(pattern, texlog, re.M):
+        if (role, kind, i) in positions:
+            issues.append(f"{label}  索引跳转标记重复 {role} {kind}.{i}。")
+        positions[role, kind, i] = (int(p), int(y)/65536*72/72.27)
+        if role == "TARGET":
+            rows.append((kind, i))
+    if toc_pages or index_pages or positions:
+        targets = {}
+        for pg in doc:
+            for link in pg.get_links():
+                name = link.get("nameddest") or ""
+                if name == "mc.contents" or name.startswith("mc.idx."):
+                    targets.setdefault(name, []).append((pg.number+1, link))
+        toc_targets = {a.get("page", -1)+1 for _, a in targets.get("mc.contents", [])}
+        if (toc_pages or toc_targets) and (len(toc_pages) != 1 or toc_targets != set(toc_pages)):
+            issues.append(label + "  返回目录链接缺失或指向错误的页码。")
+        titles = {"examples": "例题索引", "theorems": "定理索引", "equations": "公式索引"}
+        if set(index_pages) != {kind for kind, _ in rows}:
+            issues.append(label + "  索引类别与书签不一致。")
+        row_ids = set(rows)
+        if any((kind, i) not in row_ids for role, kind, i in positions):
+            issues.append(label + "  索引条目缺少正文目标。")
+        for kind, p in index_pages.items():
+            if not 1 <= p <= len(doc) or titles.get(kind, "") not in compact(doc[p-1].get_text()):
+                issues.append(label + "  索引标题与书签位置不符。")
+            numbers = [int(i) for item, i in rows if item == kind]
+            if numbers != list(range(1, len(numbers)+1)):
+                issues.append(label + "  索引出现重复、缺号或错序。")
+        # A PGF box can translate its contents after XeTeX saves their positions.
+        # Match the actual PDF destination and the two printed index links.
+        named = doc.resolve_names() if hasattr(doc, "resolve_names") else {}
+        for kind, i in rows:
+            name = f"mc.idx.{kind}.{i}"
+            page = positions["TARGET", kind, i][0]
+            destination = named.get(name, {})
+            point = destination.get("to")
+            if destination and destination.get("page", -1)+1 != page:
+                issues.append(f"{label}  {name} 的 PDF 目标页与排版记录不符。")
+            target = (page, point[1] if point else None)
+            if (len(targets.get(name, [])) < 2 or
+                    not all(link_matches(doc, targets, name, positions.get((role, kind, i)), target)
+                            for role in ("ROW", "PAGE"))):
+                issues.append(f"{label}  {titles.get(kind, kind)}第 {i} 条没有跳回对应内容。")
+        if rows:
+            details.append(f"{label}  核对了 {len(index_pages)} 类索引、{len(rows)} 个条目。")
+    return style != "color", (left, even if duplex else left), width, min(62, top-9), versos, duplex
+
 
 def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
     if expected and base.with_suffix(".pending").exists():
@@ -429,9 +512,14 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
                 issues.append(label + "  文档模式与编译记录不符。")
             student_bar = check_front(doc[0], record, label, issues, warnings)
         outline = doc.get_toc(simple=False)
+        mono, margins, text_width, inset, versos, duplex = check_print(
+            doc, outline, texlog, label, issues, details)
+        if mono:
+            answer_color = 0x000000
         remote = check_teaching(doc, outline, texlog, record, edition, issues, details)
         toc = [(level, title, page) for level, title, page, dest in outline
-               if not (dest.get("nameddest") or "").startswith(("mcsol.batch.", "mcsol.key."))]
+               if not (dest.get("nameddest") or "").startswith(
+                   ("mcsol.batch.", "mcsol.key.", "mcidx.", "mcnav."))]
         first = check_toc(doc, toc, base, texlog, issues) if toc or mode == "book" else 1
         pages = set(map(int, re.findall(r"^MATHCRAFT-MAP: (\d+)", texlog, re.M)))
         regions, heading_ends, stems = question_regions(doc, texlog)
@@ -474,17 +562,21 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
             pg = doc[k-1]
             if k in chapter_at:
                 chapter, seq = chapter_at[k], []
-            if k in parts:
+            if k in parts or k in versos:
                 continue
+            if duplex and k-1 in parts and not pg.get_text().strip() and not pg.get_drawings():
+                continue
+            left = margins[(k-1) % 2]
             loc = f"{label} PDF 第 {k} 页  "
-            # Ignore running heads and folios. Coordinates are for the handout's A4 geometry.
-            blocks = [b for b in pg.get_text("blocks") if 62 < b[1] < pg.rect.height - 62]
+            # Ignore running heads and folios, including the compact print preset.
+            blocks = [b for b in pg.get_text("blocks") if inset < b[1] < pg.rect.height - inset]
             body = "\n".join(b[4] for b in blocks)
             if mode != "book" or k in regions or "例题" in body:
                 lines = [line for block in pg.get_text("dict")["blocks"] for line in block.get("lines", [])]
                 spans = [sp for line in lines for sp in line["spans"]
-                         if 62 < sp["bbox"][1] < pg.rect.height - 62]
-                count, answer_ids = check_slots(pg, spans, edition == "blank", loc, issues, answer_color, slot_width)
+                         if inset < sp["bbox"][1] < pg.rect.height - inset]
+                count, answer_ids = check_slots(pg, spans, edition == "blank", loc, issues,
+                                                answer_color, slot_width, left + text_width)
                 slots += count
                 for index, lo, hi in regions.get(k, []):
                     heading_end = heading_ends.get(index, (0, 0))
@@ -528,7 +620,7 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
                     if not line["spans"]:
                         continue
                     sp = line["spans"][0]
-                    if (abs(sp["bbox"][0] - 56.7) < 1 and
+                    if (abs(sp["bbox"][0] - left) < 1 and
                             re.fullmatch(r"\d+[.．]", sp["text"].strip())):
                         numbers.append(sp["text"].strip()[:-1])
                 if edition == "blank" and re.search(r"(?m)^(?:评注|解题思路|方法总结)", body):
@@ -564,7 +656,7 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
         if record:
             check_question_fields(stems, headings, record, label, issues, warnings)
             if not remote:
-                check_solution_marks(doc, regions, record, label, warnings)
+                check_solution_marks(doc, regions, record, label, warnings, inset)
             if mode == "practice" and record["count"] != len(numbers):
                 issues.append(label + "  印刷题号数量与编译记录不符。")
         return (numbers, [(level, title) for level, title, _ in toc], summaries, slot_ids, mode), stems, student_bar

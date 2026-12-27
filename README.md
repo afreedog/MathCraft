@@ -17,6 +17,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | [作答区和公式](examples/layout.tex) | 分问编号、固定或弹性留白、横线和方格、题号对齐、多行公式 |
 | [分层解析](examples/teaching.tex) | 解法自动编号、教师提示、四种解析位置、速查表与原题跳转 |
 | [简写与数学命令](examples/questions.tex) | 用一个 `question` 组织整题，按需启用八个数学命令及三组预设 |
+| [出版打印](examples/printing.tex) | 纸张、彩色或黑白、省纸模式、单双面装订、封面、目录和三类索引 |
 
 ## 三个目录
 
@@ -378,6 +379,10 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | [template/MathCraft-layout.sty](template/MathCraft-layout.sty) | 例题与习题、正文、公式和题组排版 |
 | [template/MathCraft-editions.sty](template/MathCraft-editions.sty) | 学生版与解析版的答案、解析及选择题显示规则 |
 | [template/MathCraft-writing.sty](template/MathCraft-writing.sty) | 作答区、题号样式、分问与公式排版 |
+| [template/MathCraft-teaching.sty](template/MathCraft-teaching.sty) | 多解法、逐题与集中解析、答案速查和跳转 |
+| [template/MathCraft-authoring.sty](template/MathCraft-authoring.sty) | 简洁题目环境、数学命令和预设 |
+| [template/MathCraft-print.sty](template/MathCraft-print.sty) | 纸张、双面装订、灰度输出、极简封面与返回目录 |
+| [template/MathCraft-index.sty](template/MathCraft-index.sty) | 例题、定理和公式索引及对应页码 |
 | [template/MathCraft-space.sty](template/MathCraft-space.sty) | 题目分页与作答区高度 |
 | [template/MathCraft-fonts.sty](template/MathCraft-fonts.sty) | 字体设置 |
 | [template/MathCraft-pages.sty](template/MathCraft-pages.sty) | 页眉、页码及版本标记 |
@@ -418,11 +423,12 @@ python -B -X utf8 template/MathCraft-check.py MathCraft
 
 两条命令的报告分别保存为 `output/build/MathCraft-preview-check.txt` 和 `output/build/MathCraft-check.txt`。检查其他讲义时，将第二行最后的 `MathCraft` 换成主文件名，例如 `sample-mistakes` 或 `"张三 复习.tex"`，可再加 `preview`、`blank` 或 `full` 只检查一个版本。检查前请保留预览旁的日志和 `output/build/` 中相应的辅助文件。检查项目包括字体与溢出警告、书签、纸面目录（如启用）、例题编号、答题括号、学生版疑似答案和导图节点。脚本只能提示排版异常，题目和解答的数学正确性需要另行核对。
 
-## 升级到 2.0
+## 从旧版升级到 2.x
 
 1. 同步更新根目录下的 `mathcraft.cls` 和整个 `template/`。保留自己的主文件、`content/`、`local/` 和 `output/`。若曾直接改过模板，先备份并核对这些改动。
 2. 原有的 `\documentclass`、`\MathCraftSetup`、题目写法、F6 预览和 TeXstudio 四条用户命令继续使用。旧版的两个组件目录可移出工程。自定义内容若直接调用其他模板的内部命令，需要单独核对。
-3. 先用 XeLaTeX 预览两遍，再按需导出双版本。正式检查会校验源文件指纹，升级前的 PDF 依然可以阅读，重新导出后才能用当前源码核对。
+3. 想试用进阶功能时，一并复制 `MathCraft-examples.tex`、`examples/` 和 `MathCraft-advanced.tex`。两册手册分别编译，原有的主文件无需引入手册或示例。
+4. 先用 XeLaTeX 预览两遍，再按需导出双版本。正式检查会校验源文件指纹，升级前的 PDF 依然可以阅读，重新导出后才能用当前源码核对。
 
 ### 模板回归检查
 

@@ -11,7 +11,7 @@
   \csdef{the#1}{\thechapter.\arabic{#1}}}
 \forcsvlist{\MC@questionCounter}{exam,exer,prob}
 \newcommand*\MC@questionStart[4]{%
-  \refstepcounter{#1}\par\noindent\MC@tagQuestion{#1}%
+  \refstepcounter{#1}\par\noindent\MC@tagQuestion{#1}\MC@indexExample{#1}{#4}%
   \ifMC@customLabel
     \MC@numberedTitle{#1}{#4}%
   \else

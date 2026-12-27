@@ -23,6 +23,9 @@
 \GGroup{03}{日常编写}
 \GEntry{question}{用一个环境组织整题}
 \GEntry{shortcuts}{常用数学命令与旧稿兼容}
+\GGroup{04}{出版与打印}
+\GEntry{printing}{纸张、装订与黑白打印}
+\GEntry{indexes}{封面、目录与三类索引}
 \GuideSection{试一份完整示例}
 打开项目根目录的 \MCfile{MathCraft-examples.tex}，只保留一行未注释的
 \GCmd{\input}。在 TeXstudio 中按两次 F6 预览。
@@ -227,4 +230,67 @@
 \]
 \GNote{在 \MCfile{examples/questions.tex} 中可以看到三科的完整例子。
 绝对值与范数会随分式或矩阵的高度自动调整。}
+\GuideTitle{printing}{02.4 / PRINT}{纸张、装订与黑白打印}
+\MCfile{examples/printing.tex} 演示一本适合装订的 B5 教材。将下面的设置放到导言区。
+\begin{CodeExample}
+\MathCraftSetup{
+  paper=b5, sides=double, binding=6mm, print=mono
+}
+\end{CodeExample}
+\GuideSection{按需要选择输出方式}
+\MCfile{print=color} 保持原配色。电子讲义或彩色打印可使用这项默认设置。
+\GGap
+\MCfile{print=mono} 将模板的文字、线条、边框和示意图转换为灰度，
+选择题答案用黑色显示。已有图片和外部 PDF 仍然保留文件自身的颜色，
+印前请单独核对这些素材。
+\GGap
+\MCfile{print=economy} 使用灰度版面，缩小纸边和列表空隙，允许章节在偶数页开始。
+固定作答区仍按指定长度保留，实际页数与题目长度和答题空间有关。
+\GuideSection{纸张尺寸和装订}
+\MCfile{paper=a4} 对应 $210\times297$ 毫米。
+\MCfile{paper=b5} 对应 ISO B5，尺寸为 $176\times250$ 毫米。
+纸张名称也可以用大写。窄版心中的导图会整体缩放。
+\GGap
+\MCfile{sides=single} 用于单面打印。选择 \MCfile{sides=double} 后，
+双面版心随奇偶页镜像，章首页前可能留出空白背页。装订量 \MCfile{binding}
+按内侧额外增加，例如 6 毫米。窄纸上建议先试印包含长公式、图表和装订边的两页。
+\GuideSection{保留实际书写高度}
+打印机纸型应与 PDF 一致。使用“实际大小”或 100\% 比例，
+并按长边翻页。打印后可以用尺子量一处固定高度的作答区。
+\GNote{纸张与颜色设置同时作用于学生版和解析版。需要不同的纸型时，
+可以复制主文件并改用新的文件名，让两组输出分别保存。}
+
+\GuideTitle{indexes}{02.4 / NAVIGATION}{用封面、目录和索引组织教材}
+\GuideSection{封面与目录}
+\begin{CodeExample}
+\MathCraftSetup{
+  cover=minimal, toc-columns=1, toc-return=true,
+  indexes={examples,theorems,equations}
+}
+\end{CodeExample}
+在书籍模式中，保留正文开头的 \GCmd{\maketitle}。
+\MCfile{cover=default} 使用原图形封面，\MCfile{minimal} 改成文字封面，
+\MCfile{none} 跳过封面。短讲义与习题仍使用各自的首页题头。
+\GGap
+需要目录时使用 \GCmd{\MathCraftContents}，它会同时切换到正文。
+\MCfile{toc-columns=1} 适合标题较长或纸张较窄的教材，默认值为 2。
+开启 \MCfile{toc-return=true} 后，可以从正文页脚返回目录。
+\begin{CodeExample}
+\maketitle
+\MathCraftContents
+\MathCraftDivider[第一单元]{变化率与累积量}
+\chapter{变上限积分}
+\end{CodeExample}
+分隔扉页是可选的，标题进入书签，不改变篇、章或题目编号。
+\GuideSection{从索引跳到原文}
+\MCfile{indexes} 只填需要的类别，用英文逗号分隔。索引自动排在正文和解析之后。
+点击条目编号或页码即可跳到相应内容。
+\GGap
+\MCfile{examples} 收录例题。\MCfile{theorems} 收录有编号的定义、定理、
+引理等环境。可选题名请写简短文字，把标签和其他命令留在正文里。
+\GGap
+\MCfile{equations} 收录自动编号的公式，包括 \MCfile{MathCraftAlign}
+中带编号的行。无编号公式、手写 \GCmd{\tag} 和引用本身不重复收录。
+\GNote{增加或删减索引后，预览要编译两次。正式导出会自动编译两次。
+两版独立生成索引，因此仅在解答中出现的公式也只进入解析版的索引。}
 \end{document}

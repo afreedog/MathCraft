@@ -64,8 +64,8 @@
   \begingroup
     \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}%
     \small\color{\MC@ink{MethodTitle}}\MC@titleBrand
-    \centering\HandoutChapterSize{\MC@titleFace\@title}\par
-    \ifdefvoid{\@subtitle}{}{\smallskip\normalfont\MC@subtitleSize\@subtitle\par}%
+    \centering\HandoutChapterSize{\MC@titleFace\MC@shortTitle{\@title}}\par
+    \ifdefvoid{\@subtitle}{}{\smallskip\normalfont\MC@subtitleSize\MC@shortTitle{\@subtitle}\par}%
   \endgroup
   \par\addvspace{.6\baselineskip}%
   \ifMathCraftPractice\ifHandoutStudentInfo\MC@studentBar\fi\fi}
@@ -120,7 +120,7 @@
     \begingroup
       \parindent=0pt\parskip=0pt\relax
       \normalfont\fontsize{10.5pt}{12.6pt}\selectfont
-      \noindent\hbox to \linewidth{%
+      \noindent\MC@fitBar{%
         \MC@infoField{姓名}{\MC@infoValue{\MC@studentName}{20mm}}\hfill
         \MC@infoField{收录时间}{\MC@infoValue{\MC@collectionPeriod}{44mm}}\hfill
         \MC@infoField{题数}{\MC@questionTotal}\hfill
@@ -137,7 +137,7 @@
 
   % 三种环境共用一条题号序列，原有选择题、解答与作答空间机制不变。
   \renewenvironment{example}[1][]{%
-    \refstepcounter{exam}\par\noindent\MC@tagQuestion{exam}%
+    \refstepcounter{exam}\par\noindent\MC@tagQuestion{exam}\MC@indexExample{exam}{#1}%
     \ifMC@customLabel\MC@number{example}{exam}{MethodTitle}%
     \else{\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\MC@questionLink{\theexam.}}\enspace\fi
     \MC@mistakeHeading

@@ -189,7 +189,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
 }
 
 function Compare-EditionRecords($student, $teacher) {
-    $head = [ordered]@{ mode='文档模式'; solutions='解析位置'; answerKey='答案速查'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
+    $head = [ordered]@{ mode='文档模式'; printStyle='打印方式'; coverMode='封面'; solutions='解析位置'; answerKey='答案速查'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
         sourcePolicy='出处显示规则'; knowledgePolicy='知识点显示规则'; errorPolicy='原错因显示规则'
         title='主标题'; subtitle='副标题'; name='学生姓名'; period='收录时间'; printedTotal='首页题数' }
     foreach ($k in $head.Keys) {

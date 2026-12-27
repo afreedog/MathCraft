@@ -23,6 +23,8 @@ DEMOS = {
     "solutions-section": ("handout", 3), "solutions-inline": ("practice", 2),
     "questions": ("handout", 5), "question-aliases": ("practice", 2),
     "question-forms": ("practice", 1), "question-legacy": ("practice", 1),
+    "printing": ("book", 3), "print-economy": ("practice", 4),
+    "print-book": ("book", 1), "print-map": ("book", 2),
 }
 BANNED = re.compile(r"^(?:elegantbook|exam-zh(?:-.*)?)\.(?:sty|cls)$", re.I)
 
@@ -33,6 +35,10 @@ def require(ok, message):
 
 
 def variants(work):
+    source = (work / "MathCraft.tex").read_text(encoding="utf-8-sig")
+    small = r"\MathCraftSetup{paper=b5,sides=single,print=mono}"
+    (work / "print-map.tex").write_text(
+        source.replace(r"\begin{document}", small + "\n" + r"\begin{document}"), encoding="utf-8")
     source = (work / "question-forms.tex").read_text(encoding="utf-8-sig")
     (work / "question-legacy.tex").write_text(
         "\\def\\UseLegacy{1}\n" + source, encoding="utf-8")
@@ -55,7 +61,7 @@ def prepare(work):
     for name in ("choices.tex", "structure.tex", "compatibility.tex"):
         shutil.copyfile(ROOT / "tests" / name, work / name)
     for name in DEMOS:
-        if name == "question-legacy":
+        if name in ("question-legacy", "print-map"):
             continue
         demo = ROOT / "examples" / (name + ".tex")
         if demo.exists():
@@ -80,6 +86,41 @@ def dependencies(recorder, *, export=False):
     required = {"book.cls", "mathcraft.cls"} | {f"MathCraft-{key}.sty" for key in modules}
     require(required <= names, f"{recorder}: missing {required - names}")
     require(("MathCraft-audit.sty" in names) == export, f"{recorder}: wrong audit mode")
+
+
+def check_print_sample(doc, rel):
+    a4 = rel.stem == "print-book"
+    w, h = (210, 297) if a4 else (176, 250)
+    for page in doc:
+        require(abs(page.rect.width - w*72/25.4) < .3 and
+                abs(page.rect.height - h*72/25.4) < .3, f"{rel}: paper size")
+        if not a4:
+            pixels = page.get_pixmap(dpi=48, colorspace=pdf.csRGB, alpha=False).samples
+            colored = sum(1 for r, g, b in zip(pixels[::3], pixels[1::3], pixels[2::3])
+                          if max(r, g, b) - min(r, g, b) > 4)
+            require(colored == 0, f"{rel} page {page.number+1}: {colored} colored pixels")
+    page1 = "".join(doc[0].get_text().split())
+    if rel.stem in ("printing", "print-book"):
+        key = rel.stem == "printing"
+        counts = (3, 2, 3) if key else (1, 2, int(rel.parent.name == "full"))
+        links = [a for pg in doc for a in pg.get_links()]
+        for tag, count in zip(("examples", "theorems", "equations"), counts):
+            entries = {a.get("nameddest", "") for a in links
+                       if a.get("nameddest", "").startswith("mc.idx." + tag + ".")}
+            require(len(entries) == count, f"{rel}: wrong {tag} index: {entries}")
+        require(any(a.get("nameddest") == "mc.contents" for a in links),
+                f"{rel}: no link back to contents")
+        require(("目录" in page1) == a4, f"{rel}: cover mode")
+        if key:
+            require("高等数学中的函数、导数与积分" in page1, f"{rel}: long cover title")
+            require(not doc[1].get_text().strip() and not doc[1].get_drawings(),
+                    f"{rel}: reverse of cover should be empty")
+    if rel.stem == "print-economy":
+        for i, value in enumerate(("1.", "3.")):
+            tag = next(s for b in doc[i].get_text("dict")["blocks"]
+                       for l in b.get("lines", []) for s in l["spans"] if s["text"].strip() == value)
+            require(abs(tag["bbox"][0] - (20 if i == 0 else 13)*72/25.4) < .8,
+                    f"{rel}: wrong odd/even binding margin")
 
 
 def verify_pdf(work, rel, baseline):
@@ -180,10 +221,18 @@ def verify_pdf(work, rel, baseline):
                 return json.loads(file.read_text(encoding="utf-8-sig"))["questions"]
             require(questions("question-forms") == questions("question-legacy"),
                     f"{rel}: short form changed the question audit")
+        if rel.stem in ("printing", "print-economy", "print-book", "print-map"):
+            check_print_sample(doc, rel)
         if rel.name == "MathCraft-advanced.pdf":
             require(all(p.get_links() and all(0 <= a.get("page", -1) < len(doc)
                                               for a in p.get_links()) for p in doc),
                     "Broken navigation in the advanced manual")
+            require({a["page"] for a in doc[0].get_links()} == set(range(1, len(doc))),
+                    "The advanced manual contents must link to every topic exactly by page")
+            require(all(any(a.get("page") == 0 for a in pg.get_links()) for pg in list(doc)[1:]),
+                    "Every topic needs a link back to the contents")
+            require([p for _, _, p in doc.get_toc()] == list(range(1, len(doc)+1)),
+                    "Expected one advanced topic per page")
         print(f"  {rel} ({len(doc)} pages)")
 
 
@@ -216,44 +265,55 @@ def check_fields(path, fields, policies, edition):
         require((FIELDS[key] in heading) == visible, f"{path}: wrong {key} visibility")
 
 
+class SwappedLinks:
+    """Exchange two links on one physical page, keeping the saved PDF untouched."""
+
+    def __init__(self, doc, prefix):
+        self.doc = doc
+        first, second = prefix + "1", prefix + "2"
+        self.swap = {first: second, second: first}
+        self.anchors = {a["nameddest"]: a for p in doc for a in p.get_links()
+                        if a.get("nameddest") in self.swap}
+        require(len(self.anchors) == 2 and
+                self.anchors[first]["page"] == self.anchors[second]["page"],
+                f"Test requires two different {prefix} destinations on the same page")
+
+    def __len__(self):
+        return len(self.doc)
+
+    def __getitem__(self, index):
+        return self.doc[index]
+
+    def resolve_names(self):
+        return self.doc.resolve_names() if hasattr(self.doc, "resolve_names") else {}
+
+    def __iter__(self):
+        from types import SimpleNamespace
+        for page in self.doc:
+            links = page.get_links()
+            for link in links:
+                name = link.get("nameddest")
+                if name in self.swap:
+                    other = self.swap[name]
+                    link["nameddest"] = other
+                    link["to"] = self.anchors[other]["to"]
+            yield SimpleNamespace(number=page.number, rect=page.rect,
+                                  get_links=lambda rows=links: rows)
+
+
 def check_link_validation(work):
-    """Simulate two wrong destinations on the same page, without writing either PDF."""
     import runpy
-    from types import SimpleNamespace
     checker = runpy.run_path(str(work / "template/MathCraft-check.py"))
     base = work / "output/build/teaching/full/document"
     log = base.with_suffix(".log").read_text(encoding="utf-8")
     record = json.loads(base.with_suffix(".json").read_text(encoding="utf-8-sig"))
     with pdf.open(work / "output/full/teaching.pdf") as doc:
-        anchors = {a["nameddest"]: a for p in doc for a in p.get_links()
-                   if a.get("nameddest") in ("mc.sol.1", "mc.sol.2")}
-        require(len(anchors) == 2 and anchors["mc.sol.1"]["page"] == anchors["mc.sol.2"]["page"],
-                "Test requires two different solutions on the same page")
-
-        class Swapped:
-            def __len__(self):
-                return len(doc)
-
-            def __getitem__(self, index):
-                return doc[index]
-
-            def __iter__(self):
-                for page in doc:
-                    links = page.get_links()
-                    for link in links:
-                        name = link.get("nameddest")
-                        if name in anchors:
-                            other = "mc.sol.2" if name == "mc.sol.1" else "mc.sol.1"
-                            link["nameddest"] = other
-                            link["to"] = anchors[other]["to"]
-                    yield SimpleNamespace(number=page.number, get_links=lambda rows=links: rows)
-
         check = checker["check_teaching"]
         outline = doc.get_toc(simple=False)
         issues = []
         check(doc, outline, log, record, "full", issues, [])
         require(not issues, f"Original link validation failed: {issues}")
-        check(Swapped(), outline, log, record, "full", issues, [])
+        check(SwappedLinks(doc, "mc.sol."), outline, log, record, "full", issues, [])
         require(sum("题号未链接" in item for item in issues) == 2, "Swapped links went unnoticed")
         issues.clear()
         check(doc, outline, log, record, "blank", issues, [])
@@ -262,7 +322,16 @@ def check_link_validation(work):
         missing = re.sub(r"^MATHCRAFT-SOLUTION: 1 .*$", "", log, count=1, flags=re.M)
         check(doc, outline, missing, record, "full", issues, [])
         require(any("漏题" in item for item in issues), "Missing solution went unnoticed")
-    print("  Link checks caught swapped targets, a missing answer and teacher-only navigation.")
+    log = (work / "output/build/print-book/full/document.log").read_text(encoding="utf-8")
+    with pdf.open(work / "output/full/print-book.pdf") as doc:
+        check = checker["check_print"]
+        outline = doc.get_toc(simple=False)
+        issues = []
+        check(doc, outline, log, "print", issues, [])
+        require(not issues, f"Original index validation failed: {issues}")
+        check(SwappedLinks(doc, "mc.idx.theorems."), outline, log, "print", issues, [])
+        require(sum("没有跳回" in item for item in issues) == 2, "Swapped index links went unnoticed")
+    print("  Detected swapped solutions, swapped indexes, a missing answer and teacher-only navigation.")
 
 
 def run(work, baseline, extended, fields):
@@ -281,7 +350,9 @@ def run(work, baseline, extended, fields):
         subprocess.run([sys.executable, "-B", "-X", "utf8", "template/MathCraft-check.py",
                         name + ".tex"], cwd=work, check=True)
         report = work / "output/build" / (name + "-check.txt")
-        require("检查通过" in report.read_text(encoding="utf-8-sig").splitlines()[0], str(report))
+        result = report.read_text(encoding="utf-8-sig")
+        require("检查通过" in result.splitlines()[0] and
+                re.search(r"错误 0 项 +警告 0 项 +未完成 0 项", result), str(report))
         for ed in EDITIONS:
             base = work / "output/build" / name / ed
             dependencies(base / "document.fls", export=True)

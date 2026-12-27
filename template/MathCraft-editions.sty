@@ -131,5 +131,5 @@
     \makebox[\ifdim\wd\MC@slotBox>\HandoutChoiceWidth \wd\MC@slotBox\else\HandoutChoiceWidth\fi]%
       {\usebox{\MC@slotBox}})}}
 \NewDocumentCommand{\HandoutChoiceAnswer}{m}{%
-  \MC@answerSlot{\normalfont\bfseries\color{\MC@ink{red}}#1}}
+  \MC@answerSlot{\normalfont\bfseries\color{\ifMC@mono black\else\MC@ink{red}\fi}#1}}
 \endinput

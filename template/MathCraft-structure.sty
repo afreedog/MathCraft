@@ -48,15 +48,17 @@
 \setlength{\cftsecindent}{1em}
 \setlength{\cftsubsecindent}{2em}
 \apptocmd{\l@section}{\nopagebreak[4]}{}{\PackageError{MathCraft-structure}{Cannot group section entries}{}}
+\newcommand*\MC@tocList{%
+  \renewcommand{\numberline}[1]{\@cftbsnum##1\@cftasnum\nobreakspace\@cftasnumb\nobreakspace}%
+  \@starttoc{toc}}
 \renewcommand{\tableofcontents}{%
-  \chapter*{\contentsname}%
+  \chapter*{\contentsname}\MC@tocAnchor
   \begingroup
   \hypersetup{linktoc=all,linkcolor=black}%
   \setlength{\columnsep}{2em}%
-  \begin{multicols*}{2}%
-    \renewcommand{\numberline}[1]{\@cftbsnum##1\@cftasnum\nobreakspace\@cftasnumb\nobreakspace}%
-    \@starttoc{toc}%
-  \end{multicols*}\endgroup}
+  \ifMC@singleToc\MC@tocList
+  \else\begin{multicols*}{2}\MC@tocList\end{multicols*}\fi
+  \endgroup}
 \hypersetup{bookmarksdepth=2}
 \pdfstringdefDisableCommands{\def\quad{ }}
 \endinput

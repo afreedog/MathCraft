@@ -1,0 +1,155 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-print}[2026/12/27 Print, paper and navigation options]
+\newif\ifMC@newpaper
+\newif\ifMC@mono
+\newif\ifMC@economy
+\newif\ifMC@singleToc
+\newif\ifMC@tocReturn
+\newif\ifMC@hasToc
+\newdimen\MC@binding
+\def\MC@paper{a4}
+\def\MC@coverType{default}
+\def\MC@printStyle{color}
+\ExplSyntaxOn
+\keys_define:nn {mathcraft/setup}
+  {
+    print .choices:nn = {color,mono,economy}
+      { \cs_set:Npx \MC@printStyle {\l_keys_choice_tl} },
+    paper .choices:nn = {a4,b5,A4,B5}
+      { \cs_set:Npe \MC@paper {\str_lowercase:f {\l_keys_choice_tl}} \MC@newpapertrue },
+    sides .choice:,
+    sides / single .code:n = {\MC@newpapertrue\@twosidefalse},
+    sides / double .code:n = {\MC@newpapertrue\@twosidetrue},
+    binding .code:n =
+      {
+        \dim_compare:nNnTF {#1}<{0pt}
+          {\msg_error:nnnn{mathcraft}{bad-value}{binding}{#1}}
+          {\MC@binding=\dim_eval:n{#1}\relax\MC@newpapertrue}
+      },
+    cover .choices:nn = {default,minimal,none}
+      { \cs_set:Npx \MC@coverType {\l_keys_choice_tl} },
+    toc-columns .choice:,
+    toc-columns / 1 .code:n = \MC@singleToctrue,
+    toc-columns / 2 .code:n = \MC@singleTocfalse,
+    toc-return .choice:,
+    toc-return / true .code:n = \MC@tocReturntrue,
+    toc-return / false .code:n = \MC@tocReturnfalse
+  }
+\ExplSyntaxOff
+\newcommand*\MC@configurePaper{%
+  \ifdefstring{\MC@printStyle}{color}{}{\MC@monotrue}%
+  \ifdefstring{\MC@printStyle}{economy}{\MC@economytrue\MC@newpapertrue}{}%
+  \ifMC@mono
+    \selectcolormodel{gray}%
+    \hypersetup{allcolors=black}%
+    \setchoices{answer-color=black}%
+  \fi
+  \ifMC@newpaper
+    \ifdim\MC@binding>40mm
+      \PackageError{MathCraft-print}{Binding margin is too large}{Choose a length between 0 and 40mm.}%
+    \fi
+    \ifdefstring{\MC@paper}{b5}{\def\MC@margin{16mm}}{\def\MC@margin{20mm}}%
+    \ifMC@economy
+      \def\MC@margin{13mm}\def\MC@vertical{20mm}\def\MC@headheight{14mm}%
+      \setlength{\parskip}{.12\baselineskip}%
+      \setlist[enumerate]{itemsep=.22\baselineskip,topsep=.28\baselineskip,parsep=0pt}%
+      \@openrightfalse
+    \else
+      \def\MC@vertical{25.4mm}\def\MC@headheight{21.7mm}%
+    \fi
+    \if@twoside\RequirePackage{emptypage}\fi
+    \edef\MC@paperOptions{\MC@paper paper,twoside=\if@twoside true\else false\fi,
+      hmargin=\MC@margin,vmargin=\MC@vertical,bindingoffset=\the\MC@binding,
+      headheight=\MC@headheight,headsep=4mm,footskip=12mm}%
+    \expandafter\geometry\expandafter{\MC@paperOptions}%
+    \setlength{\headwidth}{\textwidth}%
+  \fi}
+\newsavebox\MC@fitbox
+\newcommand{\MC@limitWidth}[2]{%
+  \sbox\MC@fitbox{#2}%
+  \ifdim\wd\MC@fitbox>#1\relax\resizebox{#1}{!}{\usebox\MC@fitbox}%
+  \else\usebox\MC@fitbox\fi}
+\newcommand{\MC@shortTitle}[1]{\ifMC@newpaper\MC@limitWidth{\linewidth}{#1}\else #1\fi}
+\newcommand{\MC@fitBar}[1]{%
+  \ifMC@newpaper
+    \setbox\MC@fitbox=\hbox{#1}%
+    \ifdim\wd\MC@fitbox>\linewidth
+      \resizebox{\linewidth}{!}{\box\MC@fitbox}%
+    \else\hbox to\linewidth{\unhbox\MC@fitbox}\fi
+  \else\hbox to\linewidth{#1}\fi}
+\newcommand{\MC@coverMinimal}{%
+  \MC@selectcover
+  \node[anchor=west,text=MCSea] at (22,248)
+    {\MC@fit{166mm}{\MC@captionface\fontsize{12pt}{13pt}\selectfont\MC@english}};
+  \draw[MCInk,line width=1pt] (22,221)--(188,221);
+  \node[anchor=west,text=MCInk] at (21,190)
+    {\MC@fit{167mm}{\MC@coverface\fontsize{48pt}{52pt}\selectfont\@title}};
+  \ifdefvoid{\@subtitle}{}{%
+    \node[anchor=west,text=MCInk] at (22,163){\MC@fit{166mm}{\MC@subtitletext}};}
+  \draw[MCGold,line width=2pt] (22,147)--(51,147);
+  \node[anchor=west,text=MCInk] at (22,39)
+    {\MC@fit{166mm}{\normalfont\small
+      \ifdefvoid{\@author}{}{\@author\quad}%
+      \ifdefvoid{\@institute}{}{\@institute\quad}%
+      \ifdefvoid{\@date}{}{\@date\quad}%
+      \ifdefvoid{\@version}{}{\@version}}};}
+\newcommand*\MC@tocAnchor{%
+  \ifMC@tocReturn
+    \global\MC@hasToctrue\hypertarget{mc.contents}{}%
+    \pdfbookmark[0]{目录}{mcnav.contents}%
+  \fi}
+\newcommand*\MC@tocBack{%
+  \ifMC@hasToc\if@mainmatter
+    \hyperlink{mc.contents}{{\normalfont\fontsize{8pt}{10pt}\selectfont
+      \color{structurecolor!74!black}返回目录}}%
+  \fi\fi}
+\newcommand*\MC@runningHeads{%
+  \ifMC@newpaper
+    \if@twoside
+      \fancyhead[LE,RO]{\HO@headtext{\MC@limitWidth{.56\textwidth}{\HO@chaptername}}}%
+      \fancyhead[LO,RE]{\HO@headtext{\MC@limitWidth{.41\textwidth}{\HO@partname}}}%
+    \else
+      \fancyhead[R]{\HO@headtext{\MC@limitWidth{.56\textwidth}{\HO@chaptername}}}%
+      \fancyhead[L]{\HO@headtext{\MC@limitWidth{.41\textwidth}{\HO@partname}}}%
+    \fi
+  \fi
+  \if@twoside
+    \renewcommand{\HO@foot}{%
+      \fancyfoot[C]{\color{\MC@ink{structurecolor}}\small\thepage}%
+      \fancyfoot[LE,RO]{\HO@edition}\fancyfoot[LO,RE]{\MC@tocBack}}%
+  \else
+    \renewcommand{\HO@foot}{%
+      \fancyfoot[C]{\color{\MC@ink{structurecolor}}\small\thepage}%
+      \fancyfoot[R]{\HO@edition}\fancyfoot[L]{\MC@tocBack}}%
+  \fi
+  \HO@foot}
+\newcounter{mcdivider}
+\NewDocumentCommand{\MathCraftDivider}{O{} m}{%
+  \ifdefstring{\MC@position}{end}{}{\PrintSolutions}%
+  \clearpage\thispagestyle{empty}\stepcounter{mcdivider}%
+  \pdfbookmark[0]{#2}{mcnav.divider.\arabic{mcdivider}}%
+  \vspace*{.27\textheight}\noindent
+  {\small\bfseries\color{MethodEdge}#1\par}\vspace{3mm}%
+  \noindent\MC@limitWidth{\textwidth}{\bfseries\color{MethodTitle}\Huge #2}\par
+  \vspace{6mm}{\color{MethodEdge}\hrule height .8pt}\clearpage}
+\AtEndPreamble{%
+  \MC@configurePaper
+  \if@twoside
+    \@ifundefined{emptypage@emptypage}{}{%
+      \pretocmd{\emptypage@emptypage}{%
+        \typeout{MATHCRAFT-VERSO: \number\numexpr\ReadonlyShipoutCounter+1\relax}}%
+        {}{\PackageError{MathCraft-print}{Cannot identify blank pages}{}}}%
+  \fi
+  \ifMC@newpaper\MC@runningHeads\else\ifMC@tocReturn\MC@runningHeads\fi\fi
+  \ifMathCraftBook
+    \ifdefstring{\MC@coverType}{minimal}{\let\MC@coverart\MC@coverMinimal}{}%
+  \fi}
+\AtBeginDocument{%
+  \typeout{MATHCRAFT-PRINT: \MC@printStyle\space\MC@paper\space
+    \if@twoside double\else single\fi\space\MC@coverType\space
+    \ifMC@newpaper set\else original\fi}%
+  \typeout{MATHCRAFT-TEXT: \strip@pt\dimexpr1in+\oddsidemargin\relax\space
+    \strip@pt\dimexpr1in+\evensidemargin\relax\space\strip@pt\textwidth\space
+    \strip@pt\dimexpr1in+\topmargin+\headheight+\headsep\relax}}
+\endinput

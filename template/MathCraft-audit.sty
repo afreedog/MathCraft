@@ -14,6 +14,8 @@
 \AtBeginDocument{%
   \immediate\openout\MC@stream=\jobname.mca\relax
   \MC@record{mode}{\MathCraftMode}%
+  \MC@record{printStyle}{\MC@printStyle}%
+  \MC@record{coverMode}{\ifMathCraftBook\MC@coverType\else default\fi}%
   \MC@record{edition}{\MC@output}%
   \MC@record{mistakeBook}{\ifMC@mistakeBook yes\else no\fi}%
   \MC@record{studentInfo}{\ifMathCraftPractice\ifHandoutStudentInfo yes\else no\fi\else no\fi}}

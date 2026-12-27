@@ -57,6 +57,7 @@
   \fi
   \NewDocumentEnvironment{#1}{g O{} t\label g}{%
     \def\MC@statementLabel{%
+      \MC@indexStatement{#2}{##1}{##2}%
       \IfValueT{##4}{\IfBooleanTF{##3}{\label{##4}}{\ifblank{##4}{}{\label{#3:##4}}}}}%
     \IfNoValueTF{##1}{\begin{MCframe#1}{##2}}{\begin{MCframe#1}{##1}}%
     \ignorespaces}{\end{MCframe#1}}%

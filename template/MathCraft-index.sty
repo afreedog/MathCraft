@@ -1,0 +1,119 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-index}[2026/12/27 Linked example, statement and equation indexes]
+\ExplSyntaxOn
+\clist_new:N \l__mc_indexes_clist
+\seq_new:N \g__mc_examples_seq
+\seq_new:N \g__mc_theorems_seq
+\seq_new:N \g__mc_equations_seq
+\bool_new:N \g__mc_printed_index_bool
+\prop_const_from_keyval:Nn \c__mc_index_titles_prop
+  {examples=例题索引,theorems=定理索引,equations=公式索引}
+\cs_new_protected:Npn \__mc_set_indexes:n #1
+  {
+    \clist_clear:N \l__mc_indexes_clist
+    \clist_map_inline:nn {#1}
+      {
+        \prop_if_in:NnTF \c__mc_index_titles_prop {##1}
+          {\clist_put_right:Nn \l__mc_indexes_clist {##1}}
+          {\msg_error:nnnn{mathcraft}{bad-value}{indexes}{##1}}
+      }
+    \clist_remove_duplicates:N \l__mc_indexes_clist
+  }
+\keys_define:nn {mathcraft/setup}
+  {indexes .code:n = \__mc_set_indexes:n{#1}}
+% 每类条目使用各自的流水号。跨篇时印刷号可重复，内部跳转目标保持唯一。
+\cs_new_protected:Npn \__mc_index_mark:nn #1#2
+  {
+    \pdfsavepos
+    \tex_write:D -1
+      {MATHCRAFT-INDEX-#1:~#2~\the\ReadonlyShipoutCounter\space\the\pdflastypos}
+  }
+\cs_new_protected:Npn \__mc_add_index:nnn #1#2#3
+  {
+    \clist_if_in:NnT \l__mc_indexes_clist {#1}
+      {
+        \exp_args:Nne \__mc_store_index:nnnn {#1}
+          {\int_eval:n {\seq_count:c{g__mc_#1_seq}+1}} {#2}{#3}
+      }
+  }
+\cs_new_protected:Npn \__mc_store_index:nnnn #1#2#3#4
+  {
+    \seq_gput_right:ce {g__mc_#1_seq}
+      {
+        \exp_not:N\__mc_index_row:nnn {#1.#2}
+          {
+            \int_compare:nNnT{\value{part}}>{0}{第\arabic{part}篇\exp_not:N\enspace}
+            #3
+          }
+          {\exp_not:n{#4}}
+      }
+    \hypertarget{mc.idx.#1.#2}{}
+    \__mc_index_mark:nn{TARGET}{#1.#2}
+    % 不占用 amsmath 的行标签，也不改变紧跟在环境后的用户 label。
+    \protected@write\@auxout{}
+      {\string\newlabel{mcidx:#1.#2}{{#2}{\thepage}{}{mc.idx.#1.#2}{}}}
+  }
+\cs_new_protected:Npn \MC@indexExample #1#2
+  {
+    \str_if_eq:nnT {#1}{exam}
+      {\__mc_add_index:nnn{examples}{例\exp_not:N\nobreakspace\theexam}{#2}}
+  }
+\cs_new_protected:Npn \MC@indexStatement #1#2#3
+  {
+    \IfNoValueTF{#2}
+      {\__mc_add_index:nnn{theorems}{#1\exp_not:N\nobreakspace\@currentlabel}{#3}}
+      {\__mc_add_index:nnn{theorems}{#1\exp_not:N\nobreakspace\@currentlabel}{#2}}
+  }
+\cs_new_protected:Npn \MC@indexEquation #1
+  {
+    \ifmeasuring@\else
+      \tl_if_eq:nnT {#1}{\theequation}
+        {\__mc_add_index:nnn{equations}{公式\exp_not:N\nobreakspace(\theequation)}{}}
+    \fi
+  }
+\cs_new_protected:Npn \__mc_index_row:nnn #1#2#3
+  {
+    \par\addvspace{.3\baselineskip}\noindent
+    \__mc_index_mark:nn{ROW}{#1}
+    \hyperlink{mc.idx.#1}{{\bfseries\color{MethodTitle}#2}}
+    \tl_if_blank:nF{#3}{\enspace #3}
+    \nobreak\enspace{\color{MethodEdge}\dotfill}\nobreak\enspace
+    \__mc_index_mark:nn{PAGE}{#1}
+    \hyperlink{mc.idx.#1}{\pageref*{mcidx:#1}}\par
+  }
+\cs_new_protected:Npn \__mc_print_index:nn #1#2
+  {
+    \seq_if_empty:cF {g__mc_#1_seq}
+      {
+        \bool_if:NF \g__mc_printed_index_bool
+          {\clearpage\bool_gset_true:N\g__mc_printed_index_bool}
+        \par\addvspace{\baselineskip}\Needspace{5\baselineskip}
+        \pdfbookmark[0]{#2}{mcidx.#1}
+        \noindent{\HandoutTopicSize\bfseries\color{MethodTitle}#2}\par
+        \nobreak\vskip3pt{\color{MethodEdge}\hrule height .5pt}\nobreak\smallskip
+        \seq_map_inline:cn {g__mc_#1_seq}{##1}
+      }
+  }
+\cs_new_protected:Npn \MC@printIndexes
+  {
+    \clist_map_inline:Nn \l__mc_indexes_clist
+      {
+        \exp_args:Nne \__mc_print_index:nn {##1}
+          {\prop_item:Nn \c__mc_index_titles_prop {##1}}
+      }
+  }
+\cs_new_protected:Npn \MC@enableIndexes
+  {
+    \clist_if_in:NnT \l__mc_indexes_clist {equations}
+      {
+        % 只在编号真正印出时收录，排除测量、无编号行和 eqref 中的引用。
+        \cs_set_eq:NN \MC@tagFormat \tagform@
+        \cs_set_protected:Npn \tagform@ ##1
+          {\MC@tagFormat{\MC@indexEquation{##1}##1}}
+      }
+  }
+\AtBeginDocument{\MC@enableIndexes}
+\AtEndDocument{\MC@printIndexes}
+\ExplSyntaxOff
+\endinput
