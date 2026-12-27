@@ -14,6 +14,8 @@
 \RequirePackage[UTF8,scheme=plain]{ctex}
 \RequirePackage{anyfontsize}
 \ifdefstring{\MC@math}{newtx}{%
+  % 简洁版须先载入 amsthm，再由 NewTX 提供 \openbox。
+  \ifdefstring{\MC@boxStyle}{simple}{\PassOptionsToPackage{amsthm}{newtxmath}}{}%
   % NewTX 的运算符与数字采用配套的 8 位字体，不改变正文的 TU 编码。
   \RequirePackage{newtxmath}
   \SetSymbolFont{operators}{normal}{OT1}{ntxtlf}{m}{n}

@@ -164,6 +164,27 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | `handout` | 课堂讲义、专题讲解 | 标题下直接进入正文。用 `\section`、`\subsection` 分层，例题、定理和公式各自从 1 连续编号 |
 | `practice` | 错题复练、专项练习 | 首页直接排题。以 **1.**、**2.** 连续编号，换节、换文件都不重置。解析紧随各题 |
 
+### 简洁版的定理标题
+
+在 `simple` 模式下，可以让定义、定理、引理、推论、命题、公理和公设的标题独占一行。正文从下一行左端开始，独立公式仍居中，列表沿用原来的缩进。
+
+~~~latex
+\documentclass[handout,font=auto,simple]{mathcraft}
+\MathCraftSetup{theorem-heading=separate}
+~~~
+
+题名写法保持不变。例如 `\begin{theorem}[极限的不等式性质]` 会排成“定理 1（极限的不等式性质）”。省略题名时不显示括号，带星号的环境不显示编号。省略该设置或使用 `theorem-heading=inline` 可恢复原来的行内标题。例题、证明和解答不受影响。
+
+### 框式定理的右下角花饰
+
+在默认框式版（`fancy`）的导言区加一行即可切换花饰。
+
+~~~latex
+\MathCraftSetup{theorem-mark=ornament}
+~~~
+
+定义用四瓣花，定理、引理、推论、公理和公设用空心四角星，命题用菱花。花饰与边框同色，带星号的环境也适用。省略该设置或用 `theorem-mark=classic` 保留原花色，`theorem-mark=none` 隐藏角标。`simple` 和隐藏角标的知序专用主题保持原样。
+
 ### 书籍与默认封面
 
 ~~~latex
@@ -218,7 +239,19 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 \end{document}
 ~~~
 
-`\MathCraftContents` 包含前置页、双栏目录和正文切换。`\MathCraftPart{篇名}` 让下一章从第一章开始，默认的例题、定理和公式随章编号。PDF 链接会区分各篇的同号章节，手写的 `\label` 名称仍需全书唯一。若要跨篇连续编号，继续使用普通的 `\part`。
+`\MathCraftContents` 包含前置页、目录和正文切换。`\MathCraftPart{篇名}` 让下一章从第一章开始，默认的例题、定理和公式随章编号。PDF 链接会区分各篇的同号章节，手写的 `\label` 名称仍需全书唯一。若要跨篇连续编号，继续使用普通的 `\part`。
+
+### 切换书籍目录
+
+原稿不用改。默认使用经典双栏目录。需要知序单栏目录时，在导言区加入
+
+~~~latex
+\MathCraftSetup{toc-style=zhixu}
+~~~
+
+知序目录将篇名、章名和节名左端对齐，章号与节号在左侧单独对齐，标题与页码之间用浅色点线引导。无编号的导图保留空白编号位。将 `zhixu` 改为 `classic` 即可切回经典样式。
+
+如果原稿已经指定 `toc-columns=1` 或 `toc-columns=2`，该设置优先。删除这一项即可让栏数随样式切换。两种目录都能配合 `toc-return=true`，并且可以独立搭配 `fancy` 或 `simple` 正文。切换后用 XeLaTeX 连续编译两遍，或运行原来的导出命令。
 
 ### 封面细节
 
@@ -379,7 +412,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | [mathcraft.cls](mathcraft.cls) | 文档类、模式和版本选择、模板名、标语与共同创作题记 |
 | [template/MathCraft-base.sty](template/MathCraft-base.sty) | 版心、文档信息与基础宏包 |
 | [template/MathCraft-theme.sty](template/MathCraft-theme.sty) | 正文配色、列表和链接样式 |
-| [template/MathCraft-structure.sty](template/MathCraft-structure.sty) | 篇章标题、附录、双栏目录和书签 |
+| [template/MathCraft-structure.sty](template/MathCraft-structure.sty) | 篇章标题、附录、经典与知序目录、书签 |
 | [template/MathCraft-theorem.sty](template/MathCraft-theorem.sty) | 定义、定理、证明、编号和引用 |
 | [template/MathCraft-choices.sty](template/MathCraft-choices.sty) | 选项解析、标签、测宽与分栏 |
 | [template/MathCraft-layout.sty](template/MathCraft-layout.sty) | 例题与习题、正文、公式和题组排版 |

@@ -38,6 +38,8 @@ def require(ok, message):
 
 
 def variants(work):
+    toc = (work / "toc-zhixu.tex").read_text(encoding="utf-8-sig")
+    (work / "toc-zhixu-two.tex").write_text("\\def\\TwoColumnTest{1}\n" + toc, encoding="utf-8")
     source = (work / "MathCraft.tex").read_text(encoding="utf-8-sig")
     small = r"\MathCraftSetup{paper=b5,sides=single,print=mono}"
     (work / "print-map.tex").write_text(
@@ -61,7 +63,8 @@ def prepare(work):
         target = work / name
         target.parent.mkdir(exist_ok=True)
         shutil.copyfile(ROOT / name, target)
-    for name in ("choices.tex", "structure.tex", "compatibility.tex"):
+    for name in ("choices.tex", "structure.tex", "compatibility.tex", "theorem-heading.tex",
+                 "theorem-mark.tex", "toc-zhixu.tex"):
         shutil.copyfile(ROOT / "tests" / name, work / name)
     for name in DEMOS:
         if name in ("question-legacy", "print-map"):
@@ -163,9 +166,80 @@ def check_graph_geometry(doc, rel):
                 f"{rel} page {page.number+1}: wrong shaded geometry {ratios}")
 
 
+def check_theorem_headings(doc):
+    require(len(doc) == 3, "Expected two pages of statements and one index")
+    for page, headings in zip(doc, (
+        ("定义1（正数）", "定理2（平方非负）", "引理（平方为零）", "命题3", "公理（加法与大小关系）", "公设"),
+        ("推论4（平方和）",),
+    )):
+        lines = [("".join("".join(s["text"] for s in line["spans"]).split()), line["bbox"])
+                 for block in page.get_text("dict")["blocks"] for line in block.get("lines", [])]
+        for heading in headings:
+            i = next((i for i, (text, _) in enumerate(lines) if text == heading), None)
+            require(i is not None and i + 1 < len(lines), f"Missing or run-in heading: {heading}")
+            title, body = lines[i][1], lines[i + 1][1]
+            require(title[3] < body[1] < title[1] + 32, f"Wrong first line below {heading}")
+            if not heading.startswith(("定理", "公理")):  # display math and list
+                require(abs(title[0] - body[0]) < 1, f"Indented body below {heading}")
+    targets = {(a.get("nameddest"), a["page"]) for a in doc[2].get_links()}
+    require(targets == {(f"mc.idx.theorems.{i}", page) for i, page in enumerate((0, 0, 0, 1), 1)},
+            "Wrong statement index after moving a heading to the next page")
+
+
+def check_theorem_marks(doc):
+    """Check the three silhouettes even when the palette is monochrome."""
+    require(len(doc) == 1, "Statement ornaments changed pagination")
+    fills = [d for d in doc[0].get_drawings() if d.get("fill") and min(d["fill"]) < .9]
+    frames = [d for d in fills if d["rect"].width > 450]
+    require(len(frames) == 7, "Expected all seven framed statements")
+    for i, frame in enumerate(frames):
+        x, y = frame["rect"].br
+        corner = pdf.Rect(x - 14, y - 14, x - 2, y - 2)
+        paths = [d for d in fills if corner.contains(d["rect"])]
+        star = i not in (0, 4)  # The definition and proposition have four solid petals.
+        require(len(paths) == (1 if star else 4) and
+                all(d["fill"] == frame["fill"] and d["even_odd"] == star and
+                    any(item[0] == "c" for item in d["items"]) == (i != 4) for d in paths),
+                f"Wrong ornament on statement {i + 1}")
+
+
+def check_zhixu_contents(doc, two_columns):
+    page = doc[0]
+    outline = doc.get_toc(simple=False)
+    require(outline[0][1:3] == ["目录", 1] and len(outline) == 12, "Missing contents entries")
+    links = page.get_links()
+    for _, title, target, dest in outline[1:]:
+        hits = [a for a in links if a.get("nameddest") == dest.get("nameddest")]
+        require(len(hits) >= 2 and all(a.get("page") == target-1 for a in hits),
+                f"Incorrect title or page link for {title}")
+    require(any(a.get("nameddest") == "mc.contents" and a.get("page") == 0
+                for a in doc[-1].get_links()), "Missing link back to contents")
+    require("附录A" in "".join(page.get_text().split()), "Lost appendix label")
+    part = page.search_for("高等数学")[0]
+    for text in ("极限与连续", "知识结构网络图", "函数极限", "用左右极限"):
+        require(abs(page.search_for(text)[0].x0 - part.x0) < 1, f"Misaligned contents entry: {text}")
+    second = page.search_for("第二篇")[0]
+    require((second.x0 > page.rect.width/2) == two_columns, "Unexpected contents column count")
+    if two_columns:
+        require(len(page.search_for("概率论与数理统计")) == 1, "B5 part name split across lines")
+        require(all(s["color"] >> 16 == (s["color"] >> 8 & 255) == (s["color"] & 255)
+                    for b in page.get_text("dict")["blocks"]
+                    for line in b.get("lines", []) for s in line["spans"]), "Colored text in mono contents")
+
+
 def verify_pdf(work, rel, baseline):
     with pdf.open(work / rel) as doc:
         require(len(doc) > 0, f"{rel}: empty PDF")
+        if rel.stem == "theorem-heading":
+            check_theorem_headings(doc)
+        elif rel.stem == "theorem-mark":
+            check_theorem_marks(doc)
+        elif rel.stem in {"toc-zhixu", "toc-zhixu-two"}:
+            check_zhixu_contents(doc, rel.stem == "toc-zhixu-two")
+        # Earlier comparison directories predate these fixtures.
+        if (rel.stem in {"theorem-heading", "theorem-mark", "toc-zhixu", "toc-zhixu-two"} and baseline
+                and not (baseline / rel).exists()):
+            baseline = None
         if baseline:
             with pdf.open(baseline / rel) as ref:
                 require(len(doc) == len(ref), f"{rel}: page count changed")
@@ -459,7 +533,8 @@ def run(work, baseline, extended, fields, jobs=1):
                 check_fields(work / rel, record["fields"], cases[name], ed)
     if extended:
         check_link_validation(work)
-    previews = ["structure", "compatibility"]
+    previews = ["structure", "compatibility", "theorem-heading", "theorem-mark",
+                "toc-zhixu", "toc-zhixu-two"]
     if extended:
         previews.extend(["MathCraft-manual", "MathCraft-advanced"])
 

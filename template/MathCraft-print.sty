@@ -5,6 +5,8 @@
 \newif\ifMC@mono
 \newif\ifMC@economy
 \newif\ifMC@singleToc
+\newif\ifMC@tocColumnsSet
+\newif\ifMC@zhixuToc
 \newif\ifMC@tocReturn
 \newif\ifMC@hasToc
 \newdimen\MC@binding
@@ -29,9 +31,12 @@
       },
     cover .choices:nn = {default,minimal,none}
       { \cs_set:Npx \MC@coverType {\l_keys_choice_tl} },
+    toc-style .choice:,
+    toc-style / classic .code:n = \MC@zhixuTocfalse,
+    toc-style / zhixu .code:n = \MC@zhixuToctrue,
     toc-columns .choice:,
-    toc-columns / 1 .code:n = \MC@singleToctrue,
-    toc-columns / 2 .code:n = \MC@singleTocfalse,
+    toc-columns / 1 .code:n = {\MC@tocColumnsSettrue\MC@singleToctrue},
+    toc-columns / 2 .code:n = {\MC@tocColumnsSettrue\MC@singleTocfalse},
     toc-return .choice:,
     toc-return / true .code:n = \MC@tocReturntrue,
     toc-return / false .code:n = \MC@tocReturnfalse
@@ -135,6 +140,12 @@
   \vspace{6mm}{\color{MethodEdge}\hrule height .8pt}\clearpage}
 \AtEndPreamble{%
   \MC@configurePaper
+  % 先收齐设置，再为书籍目录选择默认栏数。显式栏数始终优先。
+  \ifMathCraftBook
+    \ifMC@zhixuToc\ifMC@tocColumnsSet\else\MC@singleToctrue\fi\fi
+  \else
+    \MC@zhixuTocfalse
+  \fi
   \if@twoside
     \@ifundefined{emptypage@emptypage}{}{%
       \pretocmd{\emptypage@emptypage}{%

@@ -1,0 +1,29 @@
+% 编号、无编号、两种题名写法、独立公式、列表与页末标题。
+\documentclass[handout,font=portable,simple,usesamecnt]{mathcraft}
+\MathCraftSetup{theorem-heading=separate,indexes=theorems}
+\begin{document}
+\begin{definition}[正数]\label{def:positive}
+大于零的实数称为正数。
+\end{definition}
+\begin{theorem}{平方非负}{square}
+\[x^2\ge 0,\qquad x\in\mathbb R.\]
+\end{theorem}
+\begin{lemma*}[平方为零]
+若实数的平方为零，则这个实数为零。
+\end{lemma*}
+\begin{proposition}
+正数的平方是正数。
+\end{proposition}
+\begin{axiom*}[加法与大小关系]
+\begin{enumerate}
+  \item 不等式两边加上同一个实数，不等号方向不变。
+\end{enumerate}
+\end{axiom*}
+\begin{postulate*}任意两个不同的点确定一条直线。\end{postulate*}
+\par\vspace*{\dimexpr\pagegoal-\pagetotal-2\baselineskip\relax}
+\begin{corollary}[平方和]\label{cor:sum}
+两个实数的平方和非负。
+\end{corollary}
+\begin{proof}对两数分别应用定理~\ref{thm:square}，再相加即可。\end{proof}
+参见定义~\ref{def:positive} 和推论~\ref{cor:sum}。
+\end{document}

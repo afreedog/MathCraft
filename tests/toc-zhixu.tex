@@ -1,0 +1,24 @@
+% 目录试排。核对篇、章、无编号导图、长节名和附录，以及栏数设置的优先级。
+\documentclass[book,font=portable]{mathcraft}
+\ifdefined\TwoColumnTest
+  \MathCraftSetup{paper=b5,print=mono,toc-columns=2}
+\fi
+\MathCraftSetup{toc-style=zhixu,toc-return=true}
+\begin{document}
+\MathCraftContents
+\MathCraftPart{高等数学}
+\chapter{极限与连续}
+\sourceoverview{知识结构网络图}
+\section{函数极限}
+\subsection{局部有界性}
+\section{用左右极限判别分段函数在分界点处的连续性，并讨论该点附近函数值的变化范围及其局部有界性}
+% 旧书中的人工分栏在单栏模式应当失效。
+\addtocontents{toc}{\protect\newcolumn}
+\MathCraftPart{概率论与数理统计}
+\chapter{随机事件与概率}
+\section{独立重复试验与伯努利公式}
+\appendix
+\chapter{常用公式}
+\section{积分表}
+正文。
+\end{document}

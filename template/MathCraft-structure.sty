@@ -47,14 +47,75 @@
   \addtocontents{toc}{\protect\renewcommand{\protect\cftchappresnum}{附录\space}}}
 \setlength{\cftsecindent}{1em}
 \setlength{\cftsubsecindent}{2em}
-\apptocmd{\l@section}{\nopagebreak[4]}{}{\PackageError{MathCraft-structure}{Cannot group section entries}{}}
+\apptocmd{\l@section}{\ifMC@zhixuToc\else\nopagebreak[4]\fi}{}{\PackageError{MathCraft-structure}{Cannot group section entries}{}}
+% 知序目录只调整 tocloft 的局部排版。保留原目录条目、链接和层级。
+\newcommand*\MC@tocPartFace{\bfseries}
+\newcommand*\MC@zhixuTocHeading{%
+  \begingroup
+  \titleformat{name=\chapter,numberless}[block]
+    {\normalfont\color{MCInk}\MC@tocPartFace\fontsize{25}{28}\selectfont}{}{0pt}{}
+    [{\vskip 7pt\color{MCInk}\hrule height .67pt}]%
+  \titlespacing{name=\chapter,numberless}{0pt}{-16pt}{18pt}%
+  \chapter*{\contentsname}%
+  \endgroup}
+\newcommand*\MC@tocDots{%
+  \nobreak\hskip.8em\relax
+  {\color{MCInk!50}\leaders\hbox to .5em{\hss
+    \raisebox{.25em}[0pt][0pt]{\rule{.68pt}{.68pt}}\hss}\hfill}}
+% 编号在标题左侧右对齐。无编号的导图与有编号的节共用标题起点。
+\newcommand*\MC@tocNumber[1]{%
+  \llap{\normalfont\sffamily\color{MCSea}\MC@tocNumberFont
+    \MC@limitWidth{\dimexpr\leftskip-11pt\relax}{\@cftbsnum#1\@cftasnum}\hskip11pt}%
+  \@cftasnumb}
+\newcommand*\MC@zhixuContents{%
+  \hypersetup{linktoc=all,hidelinks}%
+  \parskip=0pt\linespread{1.15}\normalsize
+  \cftsetpnumwidth{2em}\cftsetrmarg{2.6em plus 1.5em}%
+  \def\MC@tocPartSize{\fontsize{14}{18}\selectfont}%
+  \def\MC@tocChapSize{\fontsize{11.5}{14}\selectfont}%
+  \setlength{\cftbeforepartskip}{13pt minus 2pt}%
+  \setlength{\cftbeforechapskip}{8pt minus 1pt}%
+  \setlength{\cftbeforesecskip}{3.4pt minus .6pt}%
+  \setlength{\cftbeforesubsecskip}{1.5pt minus .3pt}%
+  \ifMC@singleToc
+    \let\newcolumn\relax % 兼容已有的双栏目录分栏指令。
+  \else
+    \def\MC@tocPartSize{\fontsize{12}{15}\selectfont}%
+    \ifdim\textwidth<440pt % B5 双栏和较宽的装订边
+      \fontsize{9.5}{11.5}\selectfont
+      \def\MC@tocChapSize{\fontsize{10}{12}\selectfont}%
+      \cftsetpnumwidth{1.8em}\cftsetrmarg{2.2em plus 1.5em}%
+    \fi
+  \fi
+  \renewcommand{\cftpartfont}{\normalfont\MC@tocPartFace\MC@tocPartSize\color{MCInk}}%
+  % 配合篇号及其后一字空白，换行时仍与标题左端对齐。
+  \settowidth{\cftchapindent}{\cftpartfont 第一篇\hspace{1em}}%
+  \setlength{\cftpartnumwidth}{\cftchapindent}\setlength{\cftchapnumwidth}{0pt}%
+  \setlength{\cftsecindent}{\cftchapindent}\setlength{\cftsecnumwidth}{0pt}%
+  \setlength{\cftsubsecindent}{\dimexpr\cftsecindent+1.5em\relax}\setlength{\cftsubsecnumwidth}{0pt}%
+  \renewcommand{\cftpartpagefont}{\normalfont\sffamily\bfseries\fontsize{11.5}{14}\selectfont\color{MCSea}}%
+  \def\MC@tocNumberFont{\fontsize{9.5}{12}\selectfont}%
+  \renewcommand{\cftchapfont}{\let\numberline\MC@tocNumber
+    \def\MC@tocNumberFont{\heiti\fontsize{10}{12}\selectfont}%
+    \normalfont\heiti\MC@tocChapSize\color{MCInk}}%
+  \renewcommand{\cftchappagefont}{\normalfont\sffamily\color{MCInk}}%
+  \renewcommand{\cftchapafterpnum}{\vadjust{\nobreak}}%
+  \renewcommand{\cftsecfont}{\let\numberline\MC@tocNumber\normalfont\color{MCInk!85!black}}%
+  \renewcommand{\cftsecpagefont}{\normalfont\sffamily\color{MCInk!85}}%
+  \renewcommand{\cftsubsecfont}{\let\numberline\MC@tocNumber\normalfont\small\color{MCInk!85}}%
+  \renewcommand{\cftsubsecpagefont}{\normalfont\sffamily\small\color{MCInk!85}}%
+  \let\cftchapleader\MC@tocDots
+  \let\cftsecleader\MC@tocDots
+  \let\cftsubsecleader\MC@tocDots}
 \newcommand*\MC@tocList{%
   \renewcommand{\numberline}[1]{\@cftbsnum##1\@cftasnum\nobreakspace\@cftasnumb\nobreakspace}%
   \@starttoc{toc}}
 \renewcommand{\tableofcontents}{%
-  \chapter*{\contentsname}\MC@tocAnchor
+  \ifMC@zhixuToc\MC@zhixuTocHeading\else\chapter*{\contentsname}\fi
+  \MC@tocAnchor
   \begingroup
-  \hypersetup{linktoc=all,linkcolor=black}%
+  \ifMC@zhixuToc\MC@zhixuContents
+  \else\hypersetup{linktoc=all,linkcolor=black}\fi
   \setlength{\columnsep}{2em}%
   \ifMC@singleToc\MC@tocList
   \else\begin{multicols*}{2}\MC@tocList\end{multicols*}\fi
