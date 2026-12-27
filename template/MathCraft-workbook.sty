@@ -1,0 +1,46 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-workbook}[2026/12/28 Practice workbook cover]
+\RequirePackage{MathCraft-cover}
+
+% 仅封面使用思源宋体。Windows 按用户安装的字体有时无法通过字体名找到。
+\edef\MC@localFonts{\string$LOCALAPPDATA/Microsoft/Windows/Fonts/}
+\IfFileExists{\MC@localFonts SourceHanSerifCN-Bold.otf}
+  {\newCJKfontfamily\MC@workbookFace[Path=\MC@localFonts]{SourceHanSerifCN-Bold.otf}}
+  {\IfFontExistsTF{Source Han Serif CN Bold}
+    {\newCJKfontfamily\MC@workbookFace{Source Han Serif CN Bold}}
+    {\newCJKfontfamily\MC@workbookFace{FandolSong-Bold.otf}}}
+
+\renewcommand*\MC@coverart{%
+  \MC@selectcover
+  \node[anchor=west,text=MCSea] at (21,268.6)
+    {\MC@fit{109mm}{\MC@captionface\fontsize{12.5}{14}\selectfont\MC@english}};
+  \ifdefempty{\MC@examYear}{}{%
+    \node[anchor=east,text=MCSea!77!MCInk] at (189,268.6)
+      {\MC@fit{52mm}{\sffamily\heiti\fontsize{12.5}{14}\selectfont\MC@examYear\enspace 考研数学}};}
+  % 横排两端独立限宽，给长科目名和册名保留中间的安全间距。
+  \node[anchor=west,text=MCInk] at (20.2,236)
+    {\MC@fit{91mm}{\MC@workbookFace\fontsize{57}{62}\selectfont
+      \xeCJKsetup{CJKglue={\hskip 2.6mm}}\@title}};
+  \ifdefvoid{\@subtitle}{}{%
+    \node[anchor=east,text=MCSea] at (189.5,231.6)
+      {\MC@fit{71mm}{\heiti\fontsize{33}{38}\selectfont
+        \xeCJKsetup{CJKglue={\hskip 2.8mm}}\@subtitle}};}
+  \begin{scope}[shift={(105,135)},scale=.9,shift={(-105,-109)}]
+    \MC@drawing
+  \end{scope}
+  \foreach \y/\field in {40/姓名,26/班级}{
+    \node[anchor=west,text=MCInk] at (21,\y)
+      {\heiti\fontsize{12.5}{15}\selectfont\xeCJKsetup{CJKglue={\hskip 1.6mm}}\field};
+    \draw[MCAxis!83!MCPaper,line width=.6pt] (36,\y-2.1)--(98,\y-2.1);
+  }
+  \ifdefined\@logo\else\def\@logo{logo-blue.png}\fi
+  \ifdefempty{\@logo}{}{%
+    \node[anchor=east] at (188.6,33)
+      {\includegraphics[width=30mm,height=15mm,keepaspectratio]{\@logo}};}}
+
+\newcommand*\MC@workbookTitle{%
+  \HandoutRunningTitle{\@title}%
+  \AddToHookNext{env/titlepage/begin}{\pdfbookmark[0]{\@title}{mathcraft.title}}%
+  \MC@bookTitle}
+\endinput

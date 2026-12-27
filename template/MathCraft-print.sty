@@ -12,6 +12,8 @@
 \newdimen\MC@binding
 \def\MC@paper{a4}
 \def\MC@coverType{default}
+\newif\ifMC@workbook
+\newcommand*\MC@examYear{}
 \def\MC@printStyle{color}
 \ExplSyntaxOn
 \keys_define:nn {mathcraft/setup}
@@ -29,7 +31,8 @@
           {\msg_error:nnnn{mathcraft}{bad-value}{binding}{#1}}
           {\MC@binding=\dim_eval:n{#1}\relax\MC@newpapertrue}
       },
-    cover .choices:nn = {default,minimal,none}
+    exam-year .code:n = \def\MC@examYear{#1},
+    cover .choices:nn = {default,minimal,none,workbook}
       { \cs_set:Npx \MC@coverType {\l_keys_choice_tl} },
     toc-style .choice:,
     toc-style / classic .code:n = \MC@zhixuTocfalse,
@@ -139,6 +142,14 @@
   \noindent\MC@limitWidth{\textwidth}{\bfseries\color{MethodTitle}\Huge #2}\par
   \vspace{6mm}{\color{MethodEdge}\hrule height .8pt}\clearpage}
 \AtEndPreamble{%
+  \ifdefstring{\MC@coverType}{workbook}{%
+    \ifMathCraftPractice
+      \MC@workbooktrue
+      \MC@module{workbook}\RequirePackage{MathCraft-workbook}%
+    \else
+      \PackageError{MathCraft-print}{Workbook cover requires practice mode}%
+        {Use practice mode or choose cover=default.}%
+    \fi}{}%
   \MC@configurePaper
   % 先收齐设置，再为书籍目录选择默认栏数。显式栏数始终优先。
   \ifMathCraftBook

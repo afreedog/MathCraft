@@ -153,11 +153,12 @@
 \graphicspath{{./template/figure/}{./content/}{./content/figure/}}
 
 % 每章只列一次路径（省略 .tex）。缺少题目文件时由 \input 报出路径，不回退到整章。
-\NewDocumentCommand{\MathCraftChapter}{m}{%
+\NewDocumentCommand{\MathCraftChapter}{o m}{%
   \ifMathCraftPractice
-    \input{#1-questions.tex}%
+    \ifMC@practiceChapters\IfValueT{#1}{\chapter{#1}}\fi
+    \input{#2-questions.tex}%
   \else
-    \input{#1.tex}%
+    \input{#2.tex}%
   \fi}
 
 % 只有书籍模式显示英文题名。切换模式时可保留这项设置。

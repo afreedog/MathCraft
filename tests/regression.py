@@ -38,6 +38,15 @@ def require(ok, message):
 
 
 def variants(work):
+    # B5 单题与作答区可能把小节标题推到下一页，书签必须跟着移动。
+    workbook = (work / "sample-practice.tex").read_text(encoding="utf-8-sig")
+    opts = ("student-info=true,student-name={李明},collection-period={春季},"
+            "practice-numbering=continuous,paper=b5,sides=double,binding=4mm,"
+            "solutions=end,answer-key=true")
+    (work / "workbook-b5.tex").write_text(
+        workbook.replace("exam-year=2028,solutions=chapter", opts)
+        .replace("基础习题册", "强化习题册")
+        .replace(r"\begin{document}", r"\logo{}\begin{document}"), encoding="utf-8")
     toc = (work / "toc-zhixu.tex").read_text(encoding="utf-8-sig")
     (work / "toc-zhixu-two.tex").write_text("\\def\\TwoColumnTest{1}\n" + toc, encoding="utf-8")
     source = (work / "MathCraft.tex").read_text(encoding="utf-8-sig")
@@ -51,11 +60,11 @@ def variants(work):
 
 def prepare(work):
     # Copy an explicit list. Never copy output/, content/local/ or a personal master.
-    files = ["mathcraft.cls", "MathCraft.tex", "sample-mistakes.tex", "MathCraft-manual.tex",
+    files = ["mathcraft.cls", "MathCraft.tex", "sample-practice.tex", "sample-mistakes.tex", "MathCraft-manual.tex",
              "content/zero-product.tex", "content/zero-product-questions.tex",
              "content/mistake-questions.tex", "template/MathCraft-export.ps1",
              "template/MathCraft-check.py"]
-    files.extend(("MathCraft-advanced.tex", "MathCraft-examples.tex"))
+    files.extend(("MathCraft-advanced.tex", "MathCraft-examples.tex", "template/figure/logo-blue.png"))
     if (ROOT / "local/logo.pdf").is_file():
         files.append("local/logo.pdf")
     files.extend(p.relative_to(ROOT) for p in (ROOT / "template").glob("MathCraft-*.sty"))
@@ -230,14 +239,39 @@ def check_zhixu_contents(doc, two_columns):
 def verify_pdf(work, rel, baseline):
     with pdf.open(work / rel) as doc:
         require(len(doc) > 0, f"{rel}: empty PDF")
-        if rel.stem == "theorem-heading":
+        if rel.stem in {"sample-practice", "workbook-b5"}:
+            contents = "".join(doc[1].get_text().split())
+            require("目录" in contents and "函数的连续性" in contents and "导数与微分" in contents,
+                    "Workbook contents missing on the page after the cover")
+            require("复合函数求导" not in contents and "复练日期" not in contents,
+                    "Subsections or student information leaked into workbook contents")
+            links = {link.get("nameddest"): link.get("page") for link in doc[1].get_links()}
+            require(any(a.get("nameddest") == "mc.contents" and a.get("page") == 1
+                        for a in doc[2].get_links()), "Missing return link to workbook contents")
+            require(links.get("chapter.1") == 2 and links.get("chapter.2", 0) > 2,
+                    "Workbook contents links must point to the correct chapters")
+        if rel.stem == "workbook-b5":
+            cover = "".join(doc[0].get_text().split())
+            require("强化习题册" in cover and "考研数学" not in cover and not doc[0].get_images(),
+                    "Unexpected workbook year or logo")
+            require("李明" in doc[2].get_text(), "Student information missing from first body page")
+        elif rel.stem == "sample-practice":
+            cover = "".join(doc[0].get_text().split())
+            require(all(word in cover for word in ("CALCULUS", "2028考研数学", "高等数学", "基础习题册", "姓名", "班级")),
+                    "Workbook cover text changed")
+            require(not any(word in cover for word in ("学生版", "解析版", "第一册", "基础阶段")),
+                    "Extra edition or volume on workbook cover")
+            title, subtitle = [doc[0].search_for(t)[0] for t in ("高等数学", "基础习题册")]
+            require(title.x1 < subtitle.x0 and title.y0 < subtitle.y0 < title.y1,
+                    "Workbook titles must share a row without overlap")
+        elif rel.stem == "theorem-heading":
             check_theorem_headings(doc)
         elif rel.stem == "theorem-mark":
             check_theorem_marks(doc)
         elif rel.stem in {"toc-zhixu", "toc-zhixu-two"}:
             check_zhixu_contents(doc, rel.stem == "toc-zhixu-two")
         # Earlier comparison directories predate these fixtures.
-        if (rel.stem in {"theorem-heading", "theorem-mark", "toc-zhixu", "toc-zhixu-two"} and baseline
+        if (rel.stem in {"theorem-heading", "theorem-mark", "toc-zhixu", "toc-zhixu-two", "sample-practice", "workbook-b5"} and baseline
                 and not (baseline / rel).exists()):
             baseline = None
         if baseline:
@@ -488,7 +522,7 @@ def run(work, baseline, extended, fields, jobs=1):
     shell = shutil.which("pwsh") or shutil.which("powershell")
     require(shell, "PowerShell is required for the MathCraft export commands.")
     prepare(work)
-    names = ["MathCraft", "handout", "practice", "sample-mistakes", "choices"]
+    names = ["MathCraft", "handout", "practice", "sample-practice", "workbook-b5", "sample-mistakes", "choices"]
     if extended:
         names.append("portable")
         names.extend(DEMOS)
@@ -514,10 +548,30 @@ def run(work, baseline, extended, fields, jobs=1):
             dependencies(base / "document.fls", export=True)
             record = json.loads((base / "document.json").read_text(encoding="utf-8-sig"))
             mode = {"MathCraft": "book", "portable": "book", "handout": "handout"}.get(name, "practice")
-            count = {"sample-mistakes": 8, "choices": 6}.get(name, 8 if name in cases else 2)
+            count = {"sample-mistakes": 8, "sample-practice": 5, "workbook-b5": 5, "choices": 6}.get(name, 8 if name in cases else 2)
             mode, count = DEMOS.get(name, (mode, count))
             require(record["fields"]["mode"] == mode, f"{name}: wrong mode")
             require(record["count"] == count, f"{name}: wrong question count")
+            if name == "workbook-b5":
+                require([q["number"] for q in record["questions"]] == list("12345"),
+                        "Workbook must honor continuous numbering")
+            if name == "sample-practice":
+                questions = record["questions"]
+                require([q["number"] for q in questions] == ["1", "2", "3", "1", "2"],
+                        "Practice numbering must restart only at chapter boundaries")
+                require(record["fields"]["coverMode"] == "workbook", "Missing workbook cover")
+                require(questions[0]["page"] == 3 and questions[3]["page"] > questions[2]["endPage"],
+                        "Practice chapter pagination changed")
+                if ed == "blank":
+                    log = (base / "document.log").read_text(encoding="utf-8")
+                    marks = re.findall(r"^MATHCRAFT-STEM: (end|space) (\d+) (\d+)", log, re.M)
+                    require([kind for kind, _, _ in marks] == ["end", "space"] * 5,
+                            "Every student question needs its own work area")
+                    for start, stop, target, limit in zip(marks[::2], marks[1::2],
+                                                           (3, 4, 4, 6, 8), (5, 6.5, 6.5, 9, 12)):
+                        height = (int(start[2]) - int(stop[2])) * 2.54 / (65536 * 72.27)
+                        require(start[1] == stop[1] and target + .2 < height <= limit + .01,
+                                f"Workbook page did not distribute free space: {height:.2f} cm")
             if ed == "blank" and name == "flow":
                 first, *rest = record["questions"]
                 require(first["page"] < first["endPage"] and first.get("flowSplit") == "yes",
@@ -533,7 +587,7 @@ def run(work, baseline, extended, fields, jobs=1):
                 check_fields(work / rel, record["fields"], cases[name], ed)
     if extended:
         check_link_validation(work)
-    previews = ["structure", "compatibility", "theorem-heading", "theorem-mark",
+    previews = ["sample-practice", "structure", "compatibility", "theorem-heading", "theorem-mark",
                 "toc-zhixu", "toc-zhixu-two"]
     if extended:
         previews.extend(["MathCraft-manual", "MathCraft-advanced"])
@@ -550,6 +604,9 @@ def run(work, baseline, extended, fields, jobs=1):
         require(not re.search(r"Missing character:|Overfull \\[hv]box|undefined references|"
                               r"multiply defined|^!", log, re.M), f"Check {master}.log")
         verify_pdf(work, Path(master + ".pdf"), baseline)
+        if master == "sample-practice":
+            subprocess.run([sys.executable, "-B", "-X", "utf8", "template/MathCraft-check.py",
+                            master, "preview"], cwd=work, check=True)
     counters = (work / "compatibility.aux").read_text(encoding="utf-8")
     require(r"\newlabel{d:first}{{1.1}" in counters and r"\newlabel{t:next}{{1.2}" in counters,
             "Shared statement numbering changed")

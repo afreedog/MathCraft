@@ -13,9 +13,19 @@
   \ifdefvoid{#2}{\MC@record{#1}{}}{\MC@record{#1}{\expandafter\detokenize\expandafter{#2}}}}
 \AtBeginDocument{%
   \immediate\openout\MC@stream=\jobname.mca\relax
+  \ifMC@practiceChapters\ifMC@practiceToc
+    \MC@record{practiceToc}{yes}%
+  \fi\fi
+  \ifMC@practiceChapters\ifMC@restartQuestions
+    \MC@record{practiceNumbering}{chapter}%
+  \fi\fi
   \MC@record{mode}{\MathCraftMode}%
   \MC@record{printStyle}{\MC@printStyle}%
-  \MC@record{coverMode}{\ifMathCraftBook\MC@coverType\else default\fi}%
+  \ifMC@workbook
+    \MC@record{coverMode}{workbook}\MC@field{examYear}{\MC@examYear}%
+  \else
+    \MC@record{coverMode}{\ifMathCraftBook\MC@coverType\else default\fi}%
+  \fi
   \MC@record{edition}{\MC@output}%
   % 与 \pdflastypos 相同，从纸张底端起算，单位为 sp。
   \ifHandoutBlank

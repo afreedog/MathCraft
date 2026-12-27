@@ -97,6 +97,38 @@ def check_toc(doc, toc, base, texlog, issues):
         issues.append("目录链接缺失或目标页不符 " + ", ".join(bad[:8]))
     return first
 
+def check_practice_toc(doc, outline, base, start, body, label, issues, details):
+    """Page references in the contents are body folios, PDF targets are physical pages."""
+    if not 1 <= start < body <= len(doc):
+        raise ValueError(label + "  习题目录与正文起始页无效。")
+    targets = {dest.get("nameddest"): page for _, _, page, dest in outline}
+    if not any(targets.get(key) == start for key in ("mcnav.practicecontents.0", "mcnav.contents.0")):
+        issues.append(label + "  目录书签缺失或目标页不符。")
+    rows = re.findall(r"^\\contentsline\s*\{(?:chapter|section)\}.*\}\{(\d+)\}\{([^{}]+)\}%?\s*$",
+                      read(base.with_name(base.name + ".toc")), re.M)
+    if not rows:
+        issues.append(label + "  目录没有章、节条目，请检查章节配置并重新编译。")
+    links = {}
+    for i in range(start - 1, body - 1):
+        page = doc[i]
+        for a in page.get_links():
+            key = a.get("nameddest")
+            if key:
+                # 条目标题可换行，最右侧的独立链接是印刷页码。
+                links.setdefault(key, []).append((i, a))
+    for folio, key in rows:
+        expected = body - 1 + int(folio)
+        items = links.get(key, [])
+        if (targets.get(key) != expected or len(items) < 2
+                or any(a.get("page", -1) + 1 != expected for _, a in items)):
+            issues.append(f"{label}  目录标题或页码链接与书签不符 {key}。")
+            continue
+        i, entry = max(items, key=lambda item: item[1]["from"].x0)
+        if compact(doc[i].get_textbox(entry["from"] + (-1, -2, 1, 2))) != folio:
+            issues.append(f"{label}  目录中的 {key} 应标为正文第 {folio} 页。")
+    details.append(f"{label}  独立目录从 PDF 第 {start} 页开始，共 {len(rows)} 项，正文从第 {body} 页开始。")
+
+
 def check_map(pg, loc, issues):
     frame = [a["rect"] for a in pg.get_drawings()
              if a["type"] == "fs" and a["rect"].height > 16 and a["rect"].width > 32]
@@ -197,6 +229,7 @@ def question_regions(doc, texlog):
 
 HEADER_FIELDS = {
     "printStyle": "打印方式", "coverMode": "封面",
+    "examYear": "考试年份", "practiceNumbering": "习题编号", "practiceToc": "习题目录",
     "solutions": "解析位置", "answerKey": "答案速查",
     "mode": "文档模式", "mistakeBook": "错题本模式", "studentInfo": "学生信息栏",
     "sourcePolicy": "出处显示规则", "knowledgePolicy": "知识点显示规则", "errorPolicy": "原错因显示规则",
@@ -247,7 +280,8 @@ def readable(s):
         return None
     return compact(s).replace("--", "–")
 
-def check_front(page, record, label, issues, warnings):
+def check_front(doc, record, label, issues, warnings, body):
+    page = doc[0]
     fields = record["fields"]
     page_text = compact(page.get_text())
     loc = label + " PDF 第 1 页  "
@@ -257,6 +291,17 @@ def check_front(page, record, label, issues, warnings):
             warnings.append(loc + HEADER_FIELDS[key] + "含公式或自定义命令，请人工核对。")
         elif value and value not in page_text:
             issues.append(loc + HEADER_FIELDS[key] + "与编译记录不符。")
+    if fields.get("coverMode") == "workbook":
+        year = readable(fields.get("examYear"))
+        if year and year + "考研数学" not in page_text:
+            issues.append(loc + "封面年份与编译记录不符。")
+        if not all(t in page_text for t in ("姓名", "班级")):
+            issues.append(loc + "习题册封面缺少姓名或班级。")
+    if body > 1:
+        if len(doc) < body:
+            raise ValueError(loc + "习题册缺少正文。")
+        page_text = compact(doc[body - 1].get_text())
+        loc = f"{label} PDF 第 {body} 页  "
     bar = re.search(r"姓名(.*?)收录时间(.*?)题数(.*?)复练日期", page_text)
     if fields["studentInfo"] == "yes":
         if not bar:
@@ -559,12 +604,17 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
     if pdf is None:
         raise RuntimeError("未找到 PyMuPDF，无法检查 PDF。请安装 pymupdf。")
     with pdf.open(pdf_path) as doc:
+        start = re.search(r"^MATHCRAFT-WORKBOOK: (\d+) (\d+)$", texlog, re.M)
+        body_first = int(start[1]) + 1 if start else 1
+        ptoc = re.search(r"^MATHCRAFT-PRACTICE-TOC: (\d+)$", texlog, re.M)
         student_bar = ()
         if record:
             if (record["fields"]["mode"] != mode
                     or (record["fields"]["mistakeBook"] == "yes") != mistake_book):
                 issues.append(label + "  文档模式与编译记录不符。")
-            student_bar = check_front(doc[0], record, label, issues, warnings)
+            if (record["fields"].get("practiceToc") == "yes") != bool(ptoc):
+                issues.append(label + "  习题目录与导出设置不符，请检查是否调用了 maketitle。")
+            student_bar = check_front(doc, record, label, issues, warnings, body_first)
         outline = doc.get_toc(simple=False)
         mono, margins, text_width, inset, versos, duplex = check_print(
             doc, outline, texlog, label, issues, details)
@@ -574,7 +624,10 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
         toc = [(level, title, page) for level, title, page, dest in outline
                if not (dest.get("nameddest") or "").startswith(
                    ("mcsol.batch.", "mcsol.key.", "mcidx.", "mcnav."))]
-        first = check_toc(doc, toc, base, texlog, issues) if toc or mode == "book" else 1
+        if mode == "practice" and ptoc:
+            check_practice_toc(doc, outline, base, int(ptoc[1]), body_first, label, issues, details)
+        else:
+            first = check_toc(doc, toc, base, texlog, issues) if toc or mode == "book" else 1
         pages = set(map(int, re.findall(r"^MATHCRAFT-MAP: (\d+)", texlog, re.M)))
         regions, heading_ends, stems = question_regions(doc, texlog)
         headings = [""] * len(stems)
@@ -597,10 +650,12 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
         chapters = [(p, t) for _, t, p, dest in outline
                     if (dest.get("nameddest") or "").startswith("chapter.")]
         if mode != "book":
-            # 讲义标题是根书签。短文档也可从第一题开始，没有章或封面。
-            first, chapters = 1, []
+            # 习题册封面不参与题号检查。正文印刷页码可能从 1 重新开始。
+            first = body_first
+            offset = first - int(start[2]) if start else 0
+            chapters = []
             # 即使没有纸面目录，也可用标题实际落页检查跨页后的书签。
-            section_pages = {key: int(p) for p, key in re.findall(
+            section_pages = {key: int(p) + offset for p, key in re.findall(
                 r"\}\{(\d+)\}\{((?:sub)?section\.(?:topic\.)?[\d.]+)\}", read(base.with_name(base.name + ".aux")))}
             for _, title, page, target in outline:
                 key = target.get("nameddest")
@@ -688,7 +743,18 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
             numbers = check_labels(labels, headings, stems, heading_ends, record, mode, label, issues)
         if mode != "book":
             printed = re.findall(r"^MATHCRAFT-QUESTION:\s*(\S+)", texlog, re.M)
-            if numbers != printed or printed != [str(i + 1) for i in range(len(printed))]:
+            if record and record["fields"].get("practiceNumbering") == "chapter":
+                groups = [q["location"].split(".")[1] for q in record["questions"]]
+            else:
+                groups = re.findall(r"^MATHCRAFT-QUESTION-CHAPTER: (\d+)$", texlog, re.M)
+            expected_numbers = []
+            ordinal = 0
+            previous = None
+            for current in groups or ["0"] * len(printed):
+                ordinal = ordinal + 1 if current == previous else 1
+                expected_numbers.append(str(ordinal))
+                previous = current
+            if numbers != printed or printed != expected_numbers:
                 issues.append(label + "  请核对连续题号与实际排版数量。")
         slot_ids = re.findall(r"^HANDOUT-SLOT:\s*(\S+)", texlog, re.M)
         if slots != len(slot_ids):

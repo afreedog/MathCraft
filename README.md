@@ -162,7 +162,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | --- | --- | --- |
 | `book` | 全书、单章 | 简约封面，按章编排例题 1.1、定理 1.1 等。可启用双栏目录 |
 | `handout` | 课堂讲义、专题讲解 | 标题下直接进入正文。用 `\section`、`\subsection` 分层，例题、定理和公式各自从 1 连续编号 |
-| `practice` | 错题复练、专项练习 | 首页直接排题。以 **1.**、**2.** 连续编号，换节、换文件都不重置。解析紧随各题 |
+| `practice` | 章节习题册、错题复练、专项练习 | 默认从首页排题并连续编号。章节习题册自动生成独立目录，支持横排封面、按章编号和章末解析 |
 
 ### 简洁版的定理标题
 
@@ -202,7 +202,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 \end{document}
 ~~~
 
-书籍模式按 `\title` 中的完整书名自动选择主图和英文题名。四款主图均由 TikZ 绘制，无需额外图片。学生版和解析版共用封面，讲义和习题模式仍从标题及正文开始。
+书籍模式按 `\title` 中的完整书名自动选择主图和英文题名。四款主图均由 TikZ 绘制，无需额外图片。学生版和解析版共用封面。讲义和普通习题从标题及正文开始，习题可单独启用[横排封面](#章节习题本与专项训练)。
 
 | 书名设置 | 封面主图 | 英文题名 |
 | --- | --- | --- |
@@ -293,6 +293,40 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 - 导出格式见 [共用题目示例](content/zero-product-questions.tex)。每道题用 `answerblock` 包住题干和 `solution`，题干写在 `example` 中。习题模式也接受 `exercise`、`problem`，三者共用题号。题目按文件顺序直接排版，无需数据库或选题脚本。
 - 只导出正文片段，省去文档类、封面和手写题号。可用 `\section{选择题}` 等标题分组。每题写全条件，便于单独抽取。
 - 学生版留出作答区，解析版在题后显示解答。习题模式两版都跳过 `ChapterMap` 和 `methodsummary`，学生版另隐藏 `\sourceguide` 和 `\sourceremark`。普通正文会照常排出，请将答案和提示放进 `solution`。
+
+### 章节习题本与专项训练
+
+[章节习题本样例](sample-practice.tex) 使用同一份题目生成学生版和章末解析版。在习题入口的导言区开启章节版式，正文用标准的章、节和小节命令编排。
+
+~~~latex
+\documentclass[practice,font=auto]{mathcraft}
+\MathCraftSetup{practice-type=chapter,practice-toc=true,cover=workbook,exam-year=2028,solutions=chapter}
+\title{线性代数}
+\subtitle{基础习题册}
+\begin{document}
+\maketitle
+\chapter{矩阵}
+\section{矩阵乘法}
+\subsection{零乘积问题}
+\input{content/zero-product-questions}
+\end{document}
+~~~
+
+**独立目录**在 `practice-type=chapter` 下默认开启。沿用 `\maketitle` 即可，无需另写 `\tableofcontents` 或 `\MathCraftContents`。有封面时目录从下一页开始，没有封面时首页为目录。正文另起一页，从第 1 页编号。
+
+- 目录列出章和节，长目录自动续页。点击标题或页码可跳转到正文。小节仍可通过 PDF 书签访问。加上 `toc-return=true` 可在正文页脚显示“返回目录”。
+- 学生版和解析版分别生成目录。F6 预览时，首次生成或改变章、节和分页后请连续编译两遍。正式导出自动完成两遍编译。
+- 短册可用 `practice-toc=false` 取消目录，保留章标题与编号。专项训练和普通错题本默认不显示目录。
+
+**横排封面**由 `cover=workbook` 开启，仅用于 `practice`。`\title` 填学科名，按上方书籍封面表自动选图。`\subtitle` 填“基础习题册”或“强化习题册”。`exam-year` 填考试年份，省略时隐藏右上角年份及“考研数学”。去掉 `cover=workbook` 即恢复原来的首页标题。
+
+- 学科名和册名横向并排，A4 标准字号分别为 57 pt 和 33 pt。长标题会自动缩小。学科名优先使用思源宋体粗体，未安装时使用 Fandol 粗宋体。
+- 两版共用封面，左下角保留姓名、班级手写栏，右下角默认使用手写 M 标志。用 `\logo{文件名}` 替换，`\logo{}` 隐藏。另开 `student-info=true` 时，带题数和收录时间的信息栏排在正文第一页。
+- 第一章从正文首页开始，后续各章另起一页。节编号为 1.1、1.2，小节用一、二、三分组。没有分组时可直接写题。
+- 学生版每道题下方保留演算空间。每章最后一页的剩余空间会按各题可增高的幅度分配，达到上限后多余空间留在页底。选择题 `choice` 最多 5 cm，短题 `small` 最多 6.5 cm，中题 `medium` 最多 9 cm，大题和证明题最多 12 cm，综合题最多 14 cm。`answer-mode=fixed` 保留指定高度，`none` 和 `0cm` 不分配空间。解析版仍按原设置排解答。
+- 题号默认每章从 1 开始。加上 `practice-numbering=continuous` 可全册连续编号。学生信息栏始终统计全册题数。
+- 按文件编排时，可用 `\MathCraftChapter[矩阵]{content/zero-product}` 一次生成章标题并读入配套题目，不要再重复写章标题。省略方括号只读取题目。
+- 专项训练默认使用 `practice-type=special`，忽略文件入口的可选章名，按全文连续编号。直接编写专项训练时省略 `\chapter`，可用 `\section` 分组。错题本仍由 `mistake-book=true` 独立控制。
 
 ### 使用错题本版式
 
@@ -428,6 +462,8 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | [template/MathCraft-pages.sty](template/MathCraft-pages.sty) | 页眉、页码及版本标记 |
 | [template/MathCraft-mindmap.sty](template/MathCraft-mindmap.sty) | 章节思维导图 |
 | [template/MathCraft-methodsummary.sty](template/MathCraft-methodsummary.sty) | 方法总结框 |
+| [template/MathCraft-practice-toc.sty](template/MathCraft-practice-toc.sty) | 章节习题册的独立目录、跳转和正文起始页码 |
+| [template/MathCraft-workbook.sty](template/MathCraft-workbook.sty) | 习题册横排封面、年份、手写栏及标志 |
 | [template/MathCraft-cover.sty](template/MathCraft-cover.sty) | 书籍封面的标题、配色、综合与分科 TikZ 主图及自选图片 |
 | [template/MathCraft-modes.sty](template/MathCraft-modes.sty) | 讲义和习题的首页、层级与连续编号 |
 | [template/MathCraft-mistake.sty](template/MathCraft-mistake.sty) | 错题环境、出处、知识点和原错因 |

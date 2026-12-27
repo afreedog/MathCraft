@@ -1,0 +1,64 @@
+% !TeX program = xelatex
+\documentclass[practice,font=auto]{mathcraft}
+\MathCraftOutput{blank}
+\MathCraftSetup{
+  practice-type=chapter,
+  practice-toc=true, % 目录独立成页。短册可改为 false
+  toc-return=true, % 正文页脚可返回目录
+  cover=workbook,exam-year=2028,solutions=chapter
+}
+\title{高等数学} % 也可用线性代数、概率论、考研数学
+\subtitle{基础习题册} % 或强化习题册
+\begin{document}
+\maketitle
+\chapter{函数、极限与连续}
+\section{函数极限}
+\begin{answerblock}
+  \begin{exercise}
+    当 $x\to 0$ 时，与 $1-\cos x$ 等价的无穷小是
+    \begin{choices}
+      \item $x$ \item $x^2$ \item* $\dfrac{x^2}{2}$ \item $2x^2$
+    \end{choices}
+  \end{exercise}
+  \begin{solution}[choice]
+    由 $1-\cos x=2\sin^2(x/2)$ 及 $\sin(x/2)\sim x/2$，得 $1-\cos x\sim x^2/2$，故选 C。
+  \end{solution}
+\end{answerblock}
+\begin{answerblock}
+  \begin{exercise}求极限 $\displaystyle\lim_{x\to0}\frac{\sqrt{1+2x}-1}{\sin x}$。\end{exercise}
+  \begin{solution}[small]
+    将分子有理化，原式 $=\displaystyle\lim_{x\to0}\frac{2}{\sqrt{1+2x}+1}\cdot\frac{x}{\sin x}=1$。
+  \end{solution}
+\end{answerblock}
+\section{函数的连续性}
+\begin{answerblock}
+  \begin{exercise}设 $f(x)=\dfrac{\ln(1+ax)}{x}$（$x\ne0$），$f(0)=2$。若 $f$ 在原点连续，求 $a$。\end{exercise}
+  \begin{solution}[small]
+    因 $\ln(1+ax)=ax+o(x)$，故 $\displaystyle\lim_{x\to0}f(x)=a$。由连续性得 $a=f(0)=2$。
+  \end{solution}
+\end{answerblock}
+
+\chapter{导数与微分}
+\section{一元函数求导}
+\subsection{导数的定义}
+\begin{answerblock}
+  \begin{exercise}已知 $f'(1)=3$，求 $\displaystyle\lim_{h\to0}\frac{f(1+2h)-f(1-h)}{h}$。\end{exercise}
+  \begin{solution}[medium]
+    在分子中加减 $f(1)$，由导数定义得
+    \[
+      \lim_{h\to0}\left(2\frac{f(1+2h)-f(1)}{2h}
+      +\frac{f(1-h)-f(1)}{-h}\right)=3f'(1)=9.
+    \]
+  \end{solution}
+\end{answerblock}
+\subsection{复合函数求导}
+\begin{answerblock}
+  \begin{exercise}设 $y=\ln(1+\sin^2 x)$，求 $y'$ 及曲线在 $x=\pi/4$ 处的切线方程。\end{exercise}
+  \begin{solution}[large]
+    由链式法则得 $y'=\dfrac{\sin 2x}{1+\sin^2 x}$。在 $x=\pi/4$ 处，斜率为 $2/3$，切线方程为
+    \[
+      y-\ln\frac32=\frac23\left(x-\frac\pi4\right).
+    \]
+  \end{solution}
+\end{answerblock}
+\end{document}

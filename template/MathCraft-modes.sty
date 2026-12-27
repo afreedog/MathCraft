@@ -58,6 +58,18 @@
       \fancyhead[L]{\HO@headtext{\includegraphics[width=21mm]{\MC@practiceLogo}}}}}
 \fi
 \renewcommand{\maketitle}{%
+  \ifMC@workbook
+    \MC@workbookTitle
+  \else
+    \ifMC@practiceToc\HandoutRunningTitle{\@title}\else\MC@shortDocumentTitle\fi
+  \fi
+  \ifMC@practiceToc\MC@practiceContents\fi
+  \ifMathCraftPractice
+    % 日志注明正文前实际页数和正文起始页码，单面、双面分别核对。
+    \typeout{MATHCRAFT-WORKBOOK: \the\ReadonlyShipoutCounter\space\arabic{page}}%
+    \ifHandoutStudentInfo\MC@studentBar\fi
+  \fi}
+\newcommand*\MC@shortDocumentTitle{%
   \thispagestyle{mcfirst}%
   \HandoutRunningTitle{\@title}%
   \pdfbookmark[0]{\@title}{mathcraft.title}%
@@ -67,8 +79,7 @@
     \centering\HandoutChapterSize{\MC@titleFace\MC@shortTitle{\@title}}\par
     \ifdefvoid{\@subtitle}{}{\smallskip\normalfont\MC@subtitleSize\MC@shortTitle{\@subtitle}\par}%
   \endgroup
-  \par\addvspace{.6\baselineskip}%
-  \ifMathCraftPractice\ifHandoutStudentInfo\MC@studentBar\fi\fi}
+  \par\addvspace{.6\baselineskip}}
 \AtEndEnvironment{example}{\typeout{MATHCRAFT-QUESTION: \theexam}}
 \ifMathCraftHandout\RequirePackage{MathCraft-topic}\fi
 
@@ -89,12 +100,44 @@
     \if@nobreak\HO@keepHeadingtrue\@nobreakfalse\else\HO@keepHeadingfalse\fi
   \fi}
 
+\AtEndPreamble{%
+  \ifMC@practiceChapters\else\MC@practiceTocfalse\fi
+  \ifMC@practiceToc
+    \MC@module{practice-toc}\RequirePackage{MathCraft-practice-toc}%
+  \fi}
+
 \ifMathCraftPractice
+  % 第一章紧接首页信息，后续各章另起页。沿用标准章节的书签、页眉和解析钩子。
+  \AtEndPreamble{%
+    \ifMC@practiceChapters
+      \titleclass{\chapter}{straight}%
+      \newcommand{\chapterbreak}{\nobreak}%
+      \AddToHook{cmd/chapter/before}[mcpractice]{%
+        \ifnum\value{chapter}>0\relax\HO@finishPracticePage\clearpage\fi}%
+      \AtEndDocument{\HO@finishPracticePage}%
+      \DeclareHookRule{cmd/chapter/before}{mcpractice}{after}{mcsolutions}%
+      \titleformat{\chapter}[hang]
+        {\HandoutTopicSize\bfseries\color{\MC@ink{MethodTitle}}}
+        {\MC@chapterLabel}{1em}{}%
+      \titlespacing{\chapter}{0pt}{.85\baselineskip}{.45\baselineskip}%
+      \renewcommand{\thesection}{\thechapter.\arabic{section}}%
+      \renewcommand{\thesubsection}{\zhnumber{\arabic{subsection}}、}%
+      % 标题随首题换页时，不能在 hyperref 锚点和标题首行之间断页。
+      \titleformat{\section}[hang]{\large\bfseries\color{\MC@ink{MethodTitle}}\nobreak}{\thesection}{.65em}{}%
+      \titleformat{\subsection}[hang]{\normalsize\bfseries\nobreak}{\thesubsection}{0pt}{}%
+      \ifMC@restartQuestions
+        \counterwithin*{exam}{chapter}%
+        \renewcommand{\theexam}{\arabic{exam}}%
+        \providecommand{\theHexam}{}%
+        \renewcommand{\theHexam}{\theHchapter.\arabic{exam}}%
+      \fi
+    \fi}
+  \newcounter{MCpracticeTotal}
   % 首页读取上一遍的题数。各版使用各自的辅助文件，只记录数字。
   \def\MC@questionTotal{?}
   \AtEndDocument{%
     \ifHandoutStudentInfo\if@filesw
-      \edef\MC@finalTotal{\arabic{exam}}%
+      \edef\MC@finalTotal{\arabic{MCpracticeTotal}}%
       \ifx\MC@questionTotal\MC@finalTotal\else
         \PackageWarningNoLine{MathCraft-modes}{Rerun XeLaTeX to update the question count}%
       \fi
@@ -137,6 +180,11 @@
 
   % 三种环境共用一条题号序列，原有选择题、解答与作答空间机制不变。
   \renewenvironment{example}[1][]{%
+    \stepcounter{MCpracticeTotal}%
+    % F6 预览没有导出记录，保留章号以便独立核对跨章重编号。
+    \ifMC@practiceChapters\ifMC@restartQuestions
+      \typeout{MATHCRAFT-QUESTION-CHAPTER: \arabic{chapter}}%
+    \fi\fi
     \refstepcounter{exam}\par\noindent\MC@tagQuestion{exam}\MC@indexExample{exam}{#1}%
     \ifMC@customLabel\MC@number{example}{exam}{MethodTitle}%
     \else{\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\MC@questionLink{\theexam.}}\enspace\fi

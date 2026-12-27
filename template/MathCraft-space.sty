@@ -38,7 +38,9 @@
       \ifdim\HO@minimum<4cm \global\HO@minimum=4cm\fi
       \global\advance\HO@maximum by 2cm
     \else
-      \ifdim\HO@target>0pt \global\advance\HO@maximum by 1cm\fi
+      \ifdim\HO@target>0pt
+        \global\advance\HO@maximum by \MC@spaceCap{1cm}{2cm}\relax
+      \fi
     \fi
   \fi
   \ifMC@fixedSpace
@@ -61,8 +63,7 @@
       \fi
     \fi
   \fi}
-% 仅在下一题确实排不下时，利用页内普通伸缩胶分配余量。
-% 超出上限的部分留在页底。自然换页、章末和解析版保持原有输出流程。
+% 下一题放不下或章节练习结束时，把余量分配到各题，超过上限的部分留在页底。
 \AddToHook{shipout/after}{\global\HO@extra=0pt\relax}
 \newcommand{\HO@break}{%
   \begingroup
@@ -75,6 +76,11 @@
     \fi\fi
     \penalty-\@M
   \endgroup}
+% 在 clearpage 的无限伸缩胶加入前结算章末页，最后一章同样处理。
+\newcommand*\HO@finishPracticePage{%
+  \ifHandoutBlank\ifHO@spread\ifdim\HO@extra>0pt
+    \par\ifdim\pagegoal<\maxdimen\HO@break\fi
+  \fi\fi\fi}
 \newcommand{\HO@place}{%
   \HO@height=\dimexpr\ht\HO@question+\dp\HO@question\relax
   \ifdim\dimexpr\HO@height+\HO@minimum\relax>\textheight

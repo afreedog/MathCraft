@@ -80,6 +80,9 @@
     \prop_gput:NVx \g__mc_names_prop \g__mc_active_tl
       {
         \int_compare:nNnT {\value{part}}>{0} {第\arabic{part}篇\exp_not:N\enspace}
+        \ifMC@practiceChapters
+          \ifMC@restartQuestions 第\arabic{chapter}章\exp_not:N\enspace \fi
+        \fi
         \str_case:nn {#1} {{exam}{题}{exer}{练习}{prob}{问题}}
         \exp_not:N\nobreakspace\use:c{the#1}
       }
@@ -247,7 +250,7 @@
         \AtEndEnvironment{topic}{\PrintSolutions}%
       \fi}{}%
     \ifdefstring{\MC@position}{end}{}{%
-      \AddToHook{cmd/chapter/before}{\PrintSolutions}%
+      \AddToHook{cmd/chapter/before}[mcsolutions]{\PrintSolutions}%
       \AddToHook{cmd/part/before}{\PrintSolutions}%
       \AddToHook{cmd/appendix/before}{\PrintSolutions}%
       \AddToHook{cmd/backmatter/before}{\PrintSolutions}}%

@@ -142,6 +142,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
     if ($fields.studentInfo -eq 'yes' -and $fields.printedTotal -cne [string]$questions.Count) {
         throw "$ed 首页题数为 $($fields.printedTotal)，实际为 $($questions.Count)。"
     }
+    $expectedNumber = 0
     for ($i=0; $i -lt $questions.Count; $i++) {
         $q = $questions[$i]
         if ($pos+1 -ge $marks.Count) { throw "$ed 题干位置记录不完整。" }
@@ -153,7 +154,10 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
         $label = "$ed 第 $($i+1) 题（PDF 第 $($q.page) 页）"
         if (-not $q.number -or -not $q.stem -or $first[1].Value -ne 'start' -or
             $last[1].Value -ne 'end' -or $q.page -lt 1 -or $q.page -gt $q.endPage) { throw "$label 题号或题干记录不完整。" }
-        if ($fields.mode -eq 'practice' -and $q.number -ne [string]($i+1)) { throw "$label 题号不连续。" }
+        if ($fields['practiceNumbering'] -eq 'chapter' -and $i -gt 0 -and
+            $q.location.Split('.')[1] -ne $questions[$i-1].location.Split('.')[1]) { $expectedNumber = 0 }
+        $expectedNumber++
+        if ($fields.mode -eq 'practice' -and $q.number -ne [string]$expectedNumber) { throw "$label 题号不连续。" }
         if ($ed -eq 'blank' -and $q.grouped -eq 'yes') {
             if (-not $q.Contains('spaceMin')) {
                 throw "$label 缺少作答区。请在题组内指定 solution 或 \HandoutAnswerSpace，无需留白可用 [none]。"
@@ -218,7 +222,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
 }
 
 function Compare-EditionRecords($student, $teacher) {
-    $head = [ordered]@{ mode='文档模式'; printStyle='打印方式'; coverMode='封面'; solutions='解析位置'; answerKey='答案速查'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
+    $head = [ordered]@{ mode='文档模式'; printStyle='打印方式'; coverMode='封面'; examYear='考试年份'; practiceNumbering='习题编号'; practiceToc='习题目录'; solutions='解析位置'; answerKey='答案速查'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
         sourcePolicy='出处显示规则'; knowledgePolicy='知识点显示规则'; errorPolicy='原错因显示规则'
         title='主标题'; subtitle='副标题'; name='学生姓名'; period='收录时间'; printedTotal='首页题数' }
     foreach ($k in $head.Keys) {

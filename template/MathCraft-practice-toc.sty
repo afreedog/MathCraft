@@ -1,0 +1,36 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-practice-toc}[2026/12/28 Chapter workbook contents]
+
+% 目录单独成页。未启用封面时也能使用同一套目录样式。
+\providecolor{MCInk}{HTML}{112E49}
+\providecolor{MCSea}{HTML}{007E80}
+\newcommand*\MC@practiceContents{%
+  \begingroup
+    \pagestyle{empty}%
+    % 保留双面奇偶页，避免目录和正文使用同一页锚点。
+    \renewcommand{\thepage}{\roman{page}}%
+    \typeout{MATHCRAFT-PRACTICE-TOC: \number\numexpr\ReadonlyShipoutCounter+1\relax}%
+    \ifMC@tocReturn\MC@tocAnchor\else\pdfbookmark[0]{目录}{mcnav.practicecontents}\fi
+    \parindent=0pt\parskip=0pt
+    \noindent{\sffamily\fontsize{11}{14}\selectfont\color{MCSea}C\,O\,N\,T\,E\,N\,T\,S}%
+    \hfill\MC@limitWidth{.72\linewidth}{\heiti\fontsize{11}{14}\selectfont\color{MCSea}%
+      \@title\ifdefvoid{\@subtitle}{}{\quad\@subtitle}}\par
+    \vspace{7mm}%
+    {\color{MCInk}\heiti\fontsize{26}{32}\selectfont 目\hspace{.3em}录\par}%
+    \vspace{5mm}%
+    % 仅纸面目录收录章和节。小节仍保留在 PDF 书签中。
+    \c@tocdepth=1\relax
+    \MC@singleToctrue\MC@zhixuToctrue
+    \MC@zhixuContents
+    \setlength{\cftchapindent}{5.3em}%
+    \setlength{\cftsecindent}{5.3em}%
+    \setlength{\cftbeforechapskip}{15pt plus 1pt minus 2pt}%
+    \setlength{\cftbeforesecskip}{6pt plus 1pt minus 1pt}%
+    \def\MC@tocChapSize{\fontsize{14}{18}\selectfont}%
+    \renewcommand{\cftchappagefont}{\sffamily\bfseries\fontsize{13}{16}\selectfont\color{MCSea}}%
+    \MC@tocList
+    \cleardoublepage
+  \endgroup
+  \pagenumbering{arabic}}
+\endinput
