@@ -1,0 +1,39 @@
+\clearpage
+\section{秩不等式何时取等}
+\begin{definition}[矩阵的零空间]
+  设 $A$ 是 $m\times n$ 实矩阵。齐次方程组 $Ax=0$ 的全部解构成的向量空间称为 $A$ 的零空间，记作
+  \[
+      \ker A=\{x\in\mathbb R^n\mid Ax=0\}.
+  \]
+\end{definition}
+\begin{theorem}[等号成立的条件]
+  设 $A$ 有 $n$ 列，$B$ 有 $n$ 行，且 $AB=O$。则
+  \[
+    r(A)+r(B)=n \quad\Longleftrightarrow\quad
+    B\text{ 的列空间等于 }\ker A.
+  \]
+\end{theorem}
+\begin{proof}
+  将 $B$ 按列写成 $(\beta_1,\ldots,\beta_s)$。由 $AB=O$ 知每个 $\beta_j$ 都属于 $\ker A$，所以 $B$ 的列空间包含于 $\ker A$。这两个空间的维数分别为 $r(B)$ 与 $n-r(A)$。在已有包含关系的前提下，两者相等当且仅当维数相同。
+\end{proof}
+
+\section{由方程组构造矩阵}
+\begin{answerblock}
+\begin{sourcekeep}
+\begin{example}
+  设 $A=\begin{pmatrix}1&1&0&2\\0&1&1&1\end{pmatrix}$。构造一个 $4\times2$ 矩阵 $B$，使 $AB=O$ 且 $r(A)+r(B)=4$。
+\end{example}
+\end{sourcekeep}
+\begin{solution}[proof]
+  矩阵 $A$ 的两行线性无关，故 $r(A)=2$。要使等号成立，只需取 $\ker A$ 的一组基作为 $B$ 的两列。
+  令 $x_2=s$，$x_4=t$，解得 $x_1=-s-2t$，$x_3=-s-t$。于是
+  \[
+    x=s\begin{pmatrix}-1\\1\\-1\\0\end{pmatrix}
+     +t\begin{pmatrix}-2\\0\\-1\\1\end{pmatrix},
+     \qquad
+    B=\begin{pmatrix}-1&-2\\1&0\\-1&-1\\0&1\end{pmatrix}.
+  \]
+  取 $B$ 的第二、四行得到二阶单位矩阵，故 $r(B)=2$，满足题设。
+  \sourceremark{只取两个不同的非零解还不够。若两列互为倍数，就只有一个线性无关的解。}
+\end{solution}
+\end{answerblock}

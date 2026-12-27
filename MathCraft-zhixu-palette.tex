@@ -1,0 +1,75 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+\documentclass[handout,font=auto]{mathcraft}
+\usepackage{mathcraft-zhixu}
+\MathCraftOutput{full}
+\title{知序讲义配色}
+\hypersetup{hypertexnames=false}
+\newcommand{\tone}[2]{%
+  \textcolor{#1}{\rule[-.9pt]{3.1mm}{3.1mm}}\hspace{1.4mm}%
+  {\sffamily\color{ZXnote}\fontsize{9.5}{10.5}\selectfont\##2}}
+\newcommand{\pair}[4]{%
+  \ZXPalette{#1}%
+  \setcounter{definition}{0}\setcounter{theorem}{0}\setcounter{corollary}{0}%
+  \noindent\makebox[\ZXrail][l]{\ZXsans\bfseries\color{#3}\fontsize{18}{21}\selectfont #1%
+    \hspace{2.5mm}\textcolor{#3!62}{\rule[4pt]{5.5mm}{.85pt}}}%
+  {\ZXsans\color{ZXink}\bfseries\fontsize{15.5}{18}\selectfont 青绿\hspace{2mm}与\hspace{2mm}#2}%
+  \hfill\tone{ZXDef}{007879}\hspace{5mm}\tone{#3}{#4}\hspace{5mm}\tone{ZXExtra}{455D6C}\par
+  \vspace{7pt}
+  \begin{definition}[矩阵的零空间]
+    设 $A$ 是 $m\times n$ 实矩阵。齐次方程组 $Ax=0$ 的全部解构成的向量空间称为 $A$ 的零空间，记作
+    \[
+       \ker A=\{x\in\mathbb R^n\mid Ax=0\}.
+    \]
+  \end{definition}
+  \begin{theorem}[秩与零空间的维数]
+    设 $A$ 是 $m\times n$ 实矩阵，则
+    \[
+       r(A)+\dim\ker A=n.
+    \]
+  \end{theorem}
+  \begin{corollary}[列满秩的判别]
+    矩阵 $A$ 列满秩，当且仅当齐次方程组 $Ax=0$ 只有零解。
+  \end{corollary}}
+\newcommand{\sampletone}[2]{%
+  \begingroup\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{.32pt}%
+  \fcolorbox{#1!78!ZXnote}{#1}{\rule[-.55pt]{0pt}{2.75mm}\hspace{3.8mm}}\hspace{1.5mm}%
+  {\sffamily\fontsize{9.5}{11}\selectfont\color{ZXnote}\##2}\endgroup}
+\newcommand{\swatchrow}[5]{%
+  \noindent\makebox[.185\linewidth][l]{#1}%
+  \makebox[.194\linewidth][l]{#2}%
+  \makebox[.194\linewidth][l]{#3}%
+  \makebox[.194\linewidth][l]{#4}%
+  \makebox[.233\linewidth][l]{#5}\par}
+\begin{document}
+\thispagestyle{empty}
+\parindent=0pt
+\vspace*{-11pt}
+\noindent\ZXbrand\hspace{4mm}\ZXbar\hspace{4mm}%
+{\ZXsans\bfseries\fontsize{11.5}{13}\selectfont\color{ZXink}讲义配色}%
+\hfill{\ZXsans\fontsize{10}{12}\selectfont\color{ZXnote}线性代数\quad 定义、定理与推论}\par
+\vskip 10pt{\color{ZXink}\hrule height .65pt}
+\vskip 17pt
+\pair{A}{琥珀}{ZXAmber}{985316}
+\vskip 14pt{\color{ZXlight!75!ZXnote}\hrule height .5pt}
+\vskip 20pt
+\pair{B}{深蓝}{ZXBlue}{234F7D}
+\vfill
+\begingroup
+\ZXsans\fontsize{9.5}{11}\selectfont\color{ZXnote}
+{\color{ZXink}\bfseries
+  \swatchrow{颜色用法}{定义}{定理\enspace A}{定理\enspace B}{引理、命题与推论}}
+\vspace{2pt}{\color{ZXlight}\hrule height .45pt}\vspace{3pt}
+\swatchrow{标签与标题}{\sampletone{ZXDef}{007879}}{\sampletone{ZXAmber}{985316}}{\sampletone{ZXBlue}{234F7D}}{\sampletone{ZXExtra}{455D6C}}
+\swatchrow{方括号}{\sampletone{ZXDef}{007879}}{\sampletone{ZXAmberEdge}{C67B2F}}{\sampletone{ZXBlueEdge}{386C9A}}{\sampletone{ZXExtraEdge}{73899A}}
+\swatchrow{底色}{\sampletone{ZXDefFill}{EDF8F5}}{\sampletone{ZXAmberFill}{FFF5E8}}{\sampletone{ZXBlueFill}{EDF3FC}}{\sampletone{ZXExtraFill}{F2F5F7}}
+\endgroup
+\vskip 12pt
+{\color{ZXlight!75!ZXnote}\hrule height .5pt}
+\vspace{7pt}
+{\ZXsans\fontsize{9}{11}\selectfont\color{ZXnote}%
+  标题与页眉\hspace{2.5mm}\tone{ZXink}{112E49}\hfill
+  节号与例题\hspace{2.5mm}\tone{ZXDef}{007879}\hfill
+  证明与评注\hspace{2.5mm}\tone{ZXExtra}{455D6C}\hfill
+  正文与公式\hspace{2.5mm}\tone{black}{000000}}\par
+\end{document}

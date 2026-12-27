@@ -1,0 +1,201 @@
+% !TeX encoding = UTF-8
+% 知序 · 讲义风格试排。配合 MathCraft 2.5 的 handout 模式。
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{mathcraft-zhixu}[2026/12/27 Handout design study]
+\ifMathCraftHandout\else
+  \PackageError{mathcraft-zhixu}{This style requires the handout option}{Use the handout class option.}
+\fi
+\definecolor{ZXink}{HTML}{112E49}
+\definecolor{ZXteal}{HTML}{007879}
+\definecolor{ZXlight}{HTML}{D0E3E2}
+\definecolor{ZXfog}{HTML}{F1F7F6}
+\definecolor{ZXnote}{HTML}{455D6C}
+\definecolor{ZXgold}{HTML}{D38331}
+\colorlet{structurecolor}{ZXink}
+\colorlet{MethodTitle}{ZXink}
+\colorlet{MethodEdge}{ZXteal}
+\colorlet{main}{ZXteal}
+\colorlet{second}{ZXteal}
+\colorlet{third}{ZXteal}
+\AtBeginDocument{%
+  \ifMC@mono
+    \colorlet{ZXteal}{black!79}\colorlet{ZXink}{black}
+    \colorlet{ZXnote}{black!78}\colorlet{ZXlight}{black!24}
+    \colorlet{ZXgold}{black!74}\colorlet{ZXfog}{black!4}
+  \fi
+  \hypersetup{linkcolor=ZXink,urlcolor=ZXteal}}
+% 书名采用大宋体。没有安装时使用 TeX Live 的 Fandol。
+\ifdefstring{\MathCraftFontProfile}{portable}%
+  {\newCJKfontfamily\ZXdisplay{FandolSong-Bold.otf}}%
+  {\IfFontExistsTF{HYDaSongJ:script=hani}
+    {\newCJKfontfamily\ZXdisplay{HYDaSongJ}}
+    {\newCJKfontfamily\ZXdisplay{FandolSong-Bold.otf}}}
+\MathCraftSetup{line-spread=1.36,question-label=standard}
+\newcommand*\ZXsans{\sffamily\heiti}
+\newcommand*\ZXtwo[1]{\ifnum#1<10 0\fi\number#1}
+\newlength{\ZXrail}\setlength{\ZXrail}{17mm}
+% 方括号和折线组成 Z 形记号。
+\newcommand*\ZXglyph{%
+  \begin{tikzpicture}[baseline=1mm,x=1mm,y=1mm,line join=miter]
+    \draw[ZXink,line width=.48mm] (1.26,4.5)--(0,4.5)--(0,0)--(1.26,0)
+       (5.6,4.5)--(6.86,4.5)--(6.86,0)--(5.6,0);
+    \draw[ZXteal,line width=.56mm] (1.6,3.48)--(4.92,3.48)--(1.94,1.02)--(5.26,1.02);
+    \fill[ZXgold] (3.43,2.25) circle (.63);
+  \end{tikzpicture}}
+\newcommand*\ZXbrand{{\ZXglyph\hspace{2.3mm}%
+  \color{ZXink}\ZXsans\bfseries\fontsize{10.5}{12}\selectfont 知序\hspace{1.5mm}MathCraft}}
+% 从书籍封面的网格提取线性代数讲义的页首图。
+\newcommand*\ZXgrid{%
+  \begin{tikzpicture}[x=1mm,y=1mm,line join=round]
+    \path[use as bounding box] (0,0) rectangle (50,21);
+    \begin{scope}[shift={(4,1.8)},x={(5.7mm,1.05mm)},y={(2.75mm,4.25mm)}]
+      \fill[ZXfog] (1,0)--(5,0)--(5,3)--(1,3)--cycle;
+      \fill[ZXteal!15] (2,1)--(4,1)--(4,2)--(2,2)--cycle;
+      \foreach \k in {0,...,6}{\draw[ZXteal!46,line width=.34pt] (\k,0)--(\k,3);}
+      \foreach \k in {0,...,3}{\draw[ZXteal!40,line width=.34pt] (0,\k)--(6,\k);}
+      \draw[ZXteal,line width=.85pt] (2,1)--(4,1)--(4,2)--(2,2)--cycle;
+      \draw[ZXink,line width=.85pt] (0,0)--(6,3);
+      \foreach \i/\j in {0/0,1/1,2/1,2/2,3/3,4/1,4/2,5/2,6/3}
+        \fill[ZXteal] (\i,\j) circle[radius=.47mm];
+      \fill[ZXgold,draw=white,line width=.65pt] (4,2) circle[radius=1.12mm];
+    \end{scope}
+  \end{tikzpicture}}
+\newcommand*\ZXart{\ZXgrid}
+\newcommand*\ZXbar{\textcolor{ZXlight!80!ZXnote}{\rule[-1.6pt]{.6pt}{9pt}}}
+\renewcommand{\maketitle}{%
+  \thispagestyle{zxfirst}\HandoutRunningTitle{\@title}%
+  \pdfbookmark[0]{\@title}{mathcraft.title}%
+  \begingroup\parskip=0pt\parindent=0pt
+  \vspace*{-11pt}%
+  \noindent\hbox to\linewidth{%
+    \vbox to 21mm{\hsize=\dimexpr\linewidth-53mm\relax
+      \noindent\ZXbrand
+      \ifdefvoid{\@subtitle}{}{\hspace{4mm}\ZXbar\hspace{4mm}%
+        {\ZXsans\color{ZXnote}\fontsize{10}{12}\selectfont\@subtitle}}\par
+      \vfill
+      \noindent\MC@limitWidth{\hsize}{\fontsize{27}{30}\selectfont\ZXdisplay\color{ZXink}%
+       \xeCJKsetup{CJKglue={\hskip 1pt}}\@title}\par\vskip 1.6pt}%
+    \hfil\ZXart}\par
+  \vskip 3.5mm
+  {\color{ZXink}\hrule height .67pt}
+  \endgroup
+  \vspace{1.9mm}}
+\newcommand*\ZXfoot{%
+  \fancyfoot[L]{{\color{ZXnote}\ZXsans\fontsize{8.5}{10}\selectfont
+     \ifHandoutEditionMark\ifHandoutBlank 学生版\else 解析版\fi\fi}}%
+  \fancyfoot[R]{{\ZXsans\bfseries\fontsize{11}{12}\selectfont\color{ZXink}
+     \textcolor{ZXteal}{\rule[2.4pt]{6mm}{.8pt}}\hspace{2.4mm}\ZXtwo{\value{page}}}}}
+\fancypagestyle{zxfirst}{\fancyhf{}\renewcommand{\headrule}{}\ZXfoot}
+\fancypagestyle{zxinner}{\fancyhf{}
+  \renewcommand{\headrule}{\ifHandoutHeader\begingroup\color{ZXlight!75!ZXnote}\hrule height .4pt\endgroup\fi}
+  \fancyhead[L]{\ifHandoutHeader\raisebox{4.5pt}{\ZXbrand}\fi}
+  \fancyhead[R]{\ifHandoutHeader\raisebox{4.5pt}{\ZXsans\color{ZXnote}\fontsize{9}{10}\selectfont
+    \MC@limitWidth{.63\textwidth}{\@title}}\fi}
+  \ZXfoot}
+\AtBeginDocument{\pagestyle{zxinner}}
+\renewcommand*\thesection{\ZXtwo{\value{section}}}
+\newcommand*\ZXsectionmark{%
+  \makebox[\ZXrail][l]{\sffamily\bfseries\fontsize{17pt}{19pt}\selectfont
+    \color{ZXteal}\thesection\hspace{2mm}%
+    \textcolor{ZXteal!58}{\rule[3.6pt]{4mm}{.8pt}}}}
+\titleformat{\section}[hang]{\ZXsans\bfseries\fontsize{15pt}{18pt}\selectfont\color{ZXink}}%
+  {\ZXsectionmark}{0pt}{}
+\titlespacing{\section}{0pt}{14pt}{8pt}
+\newcommand*\ZXmargin[1]{\makebox[\ZXrail][l]{#1}}
+\newcommand*\ZXlabel[1]{{\ZXsans\bfseries\color{ZXteal}\fontsize{10.5}{13}\selectfont #1}}
+\newcommand*\ZXaside[1]{{\ZXsans\color{ZXnote}\fontsize{9.5}{11}\selectfont #1}}
+
+
+% 知序彩色试样。沿用页首墨蓝、青绿和网格上的琥珀色。
+% 每类只改变标签、标题、方括号与底色，正文和公式沿用黑色。
+\definecolor{ZXDef}{HTML}{007879}
+\definecolor{ZXDefFill}{HTML}{EDF8F5}
+\definecolor{ZXAmber}{HTML}{985316}
+\definecolor{ZXAmberEdge}{HTML}{C67B2F}
+\definecolor{ZXAmberFill}{HTML}{FFF5E8}
+\definecolor{ZXBlue}{HTML}{234F7D}
+\definecolor{ZXBlueEdge}{HTML}{386C9A}
+\definecolor{ZXBlueFill}{HTML}{EDF3FC}
+\definecolor{ZXExtra}{HTML}{455D6C}
+\definecolor{ZXExtraEdge}{HTML}{73899A}
+\definecolor{ZXExtraFill}{HTML}{F2F5F7}
+\newcommand*\ZXPalette[1]{%
+  \ifstrequal{#1}{A}{\def\ZXrole{ZXAmber}}{%
+   \ifstrequal{#1}{B}{\def\ZXrole{ZXBlue}}{%
+     \PackageError{mathcraft-zhixu}{Unknown palette}{Choose A or B.}}}}
+\ZXPalette{A}
+\newcommand*\ZXuseRole[3]{%
+  \colorlet{ZXname}{#1}\colorlet{ZXedge}{#2}\colorlet{ZXsurface}{#3}}
+\newcommand*\ZXconcept{\ZXuseRole{ZXDef}{ZXDef}{ZXDefFill}}
+\newcommand*\ZXresult{\ZXuseRole{\ZXrole}{\ZXrole Edge}{\ZXrole Fill}}
+\newcommand*\ZXextra{\ZXuseRole{ZXExtra}{ZXExtraEdge}{ZXExtraFill}}
+\newcommand*\ZXbindRole[2]{%
+  \AtBeginEnvironment{#1}{#2}\AtBeginEnvironment{#1*}{#2}}
+\ZXbindRole{definition}{\ZXconcept}
+\ZXbindRole{postulate}{\ZXconcept}
+\ZXbindRole{axiom}{\ZXconcept}
+\ZXbindRole{theorem}{\ZXresult}
+\ZXbindRole{lemma}{\ZXextra}
+\ZXbindRole{corollary}{\ZXextra}
+\ZXbindRole{proposition}{\ZXextra}
+\ZXextra
+% 定理与定义由同一组开口括号标记，沿用原计数与交叉引用。
+\renewcommand*\MC@statementName[3]{%
+   \leavevmode\llap{\ZXmargin{\ZXlabel{\color{ZXname}#1\ifblank{#2}{}{\enspace #2}}}}#3}
+\renewcommand*\MC@statementMark[2]{}
+\tcbset{mc statement/.style={
+   enhanced,unbreakable,frame hidden,sharp corners,boxrule=0pt,boxsep=0pt,
+   colback=white,colbacktitle=white,coltitle=ZXname,
+   fonttitle=\ZXsans\bfseries\fontsize{11.5}{14}\selectfont,fontupper=\normalfont\normalsize,
+   left=\ZXrail,right=11pt,top=5pt,bottom=8pt,toptitle=10pt,bottomtitle=0pt,
+   titlerule=0pt,before skip=4pt,after skip=11pt,
+   underlay={%
+     \fill[ZXsurface] ([xshift=13.5mm]frame.north west) rectangle (frame.south east);
+     \draw[ZXedge,line width=.85pt] ([xshift=15.5mm]frame.north west)--([xshift=13.5mm]frame.north west)
+        --([xshift=13.5mm]frame.south west)--([xshift=15.5mm]frame.south west);
+     \draw[ZXedge,line width=.85pt] ([xshift=-2mm]frame.north east)--(frame.north east)
+        --(frame.south east)--([xshift=-2mm]frame.south east);},
+   before upper={\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{4pt}%
+     \setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{3pt}}}}
+\renewenvironment{proof}{%
+  \par\leftskip=\ZXrail\noindent
+  \llap{\ZXmargin{\ZXaside{证明}}}\ignorespaces}{\par}
+% 题干、答案、评注共用左侧标签列，选择题保留原版答题括号。
+\newcommand*\ZXindent{%
+  \advance\linewidth by -\ZXrail\relax
+  \advance\@totalleftmargin by \ZXrail\relax
+  \leftskip=\ZXrail\relax}
+\newcommand*\ZXnumber[2]{%
+  \typeout{MATHCRAFT-LABEL: \MC@numberStyle\space #1 \csuse{the#2}}%
+  \MC@questionLink{\MC@formatNumber{#1}{\csuse{the#2}}}}
+\renewcommand*\MC@numberedTitle[2]{%
+  \ZXindent
+  \llap{\ZXmargin{\ZXlabel{%
+    \ifstrequal{#1}{exam}{\ZXnumber{example}{exam}}{%
+      \ifstrequal{#1}{exer}{\ZXnumber{exercise}{exer}}{\ZXnumber{problem}{prob}}}}}}%
+  \ifblank{#2}{}{\textbf{#2}\enspace}}
+\patchcmd{\HO@solutionStart}{\par\Needspace{3.5\baselineskip}\noindent
+        \textbf{\color{main}\solutionname}\ }{%
+        \par\addvspace{9pt}\Needspace{3.5\baselineskip}\ZXindent\noindent
+        \llap{\ZXmargin{\ZXaside{\solutionname}}}}{}{\PackageWarning{mathcraft-zhixu}{Using original solution style}}
+\newcommand{\ZXnoteBlock}[3]{%
+  \par\begingroup
+  \linewidth=\textwidth\leftskip=0pt\@totalleftmargin=0pt\parshape=0
+  \begin{tcolorbox}[enhanced,frame hidden,boxrule=0pt,sharp corners,boxsep=0pt,
+    colback=white,coltext=black!93,left=\ZXrail,right=0pt,top=0pt,bottom=0pt,
+    before skip=11pt,after skip=10pt,fontupper=\normalfont\fontsize{10}{12.5}\selectfont,
+    #1]\noindent\llap{\ZXmargin{\ZXaside{#2}}}#3\par
+  \end{tcolorbox}
+  \endgroup}
+\renewcommand{\sourceanalysis}[2][]{\ifHandoutBlank\else\ZXnoteBlock{#1}{分析}{#2}\fi}
+\renewcommand{\sourceremark}[2][]{\ZXnoteBlock{#1}{评注}{#2}}
+\renewcommand{\sourcenote}[2][]{\ZXnoteBlock{#1}{注}{#2}}
+\renewcommand{\sourceguide}[2][]{\ZXnoteBlock{#1}{思路}{#2}}
+\renewtcolorbox{methodsummary}[1][]{%
+  enhanced,unbreakable,frame hidden,sharp corners,boxrule=0pt,boxsep=0pt,
+  colback=white,left=\ZXrail,right=0pt,top=11pt,bottom=10pt,
+  before skip=18pt,after skip=6pt,fontupper=\normalfont,
+  borderline north={.55pt}{0pt}{ZXink},borderline south={.4pt}{0pt}{ZXlight!75!ZXnote},
+  overlay={\draw[ZXteal,line width=1.8pt](frame.north west)--([xshift=12.5mm]frame.north west);},
+  before upper={\noindent\llap{\ZXmargin{\ZXlabel{方法总结}}}},#1}
+\endinput
