@@ -12,7 +12,11 @@
 \forcsvlist{\MC@questionCounter}{exam,exer,prob}
 \newcommand*\MC@questionStart[4]{%
   \refstepcounter{#1}\par\noindent
-  #2{\bfseries\color{main}#3\space\csuse{the#1}\ifblank{#4}{\space}{\space#4\hspace{.25em}}}%
+  \ifMC@customLabel
+    \MC@numberedTitle{#1}{#4}%
+  \else
+    #2{\bfseries\color{main}#3\space\csuse{the#1}\ifblank{#4}{\space}{\space#4\hspace{.25em}}}%
+  \fi
   \rmfamily\MC@questionSize\ignorespaces}
 \newenvironment{example}[1][]{%
   \MC@questionStart{exam}{}{\HandoutExampleSize\examplename}{#1}}{\par\ignorespacesafterend}
@@ -23,8 +27,12 @@
   \MC@questionStart{prob}{}{\problemname}{#1}}{\par\ignorespacesafterend}
 \RequirePackage{MathCraft-editions}
 % Leave a line between complete worked examples in both editions.
-\BeforeBeginEnvironment{example}{\par\addvspace{\baselineskip}\Needspace{4\baselineskip}\begin{samepage}}
-\AfterEndEnvironment{example}{\end{samepage}}
+\BeforeBeginEnvironment{example}{%
+  \par\addvspace{\baselineskip}%
+  \ifMC@flow
+    \Needspace{7\baselineskip}\begingroup\clubpenalty=10000\widowpenalty=10000\relax
+  \else\Needspace{4\baselineskip}\begin{samepage}\fi}
+\AfterEndEnvironment{example}{\ifMC@flow\endgroup\else\end{samepage}\fi}
 \allowdisplaybreaks[1]
 % align 等环境逐行推进 equation。链接跟随实际公式号，章锚点已区分各篇。
 \renewcommand{\theHequation}{\theHchapter.\arabic{equation}}
@@ -69,7 +77,6 @@
   #2\end{tcolorbox}}
 % Measure the printed heading and allow room for the first three text lines.
 \newsavebox{\sourceheadingbox}
-\makeatletter
 \newcommand{\sourceplainheading}[4]{%
   \par\begingroup
   \setbox\sourceheadingbox=\vbox{%
@@ -81,7 +88,6 @@
   \endgroup
   \nobreak\vskip#3\relax
   \@afterindenttrue\@afterheading}
-\makeatother
 \newcommand{\sourceleveltwo}[1]{%
   \sourceplainheading{\large\bfseries}{\baselineskip}{\medskipamount}{#1}}
 \newcommand{\sourcelevelthree}[1]{%
@@ -94,7 +100,9 @@
     \hsize=\linewidth
     \RenewDocumentCommand{\Needspace}{s m}{}%
     #2\par}%
-  \ifdim\dimexpr\ht\sourcekeepbox+\dp\sourcekeepbox\relax>\textheight
+  \dimen@=\textheight
+  \ifMC@flow\ifHO@collect\dimen@=0pt\fi\fi
+  \ifdim\dimexpr\ht\sourcekeepbox+\dp\sourcekeepbox\relax>\dimen@
     \Needspace{5\baselineskip}%
     \nointerlineskip\unvbox\sourcekeepbox
   \else

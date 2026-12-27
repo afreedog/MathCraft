@@ -17,6 +17,12 @@ if ($source.DirectoryName -ne $project -or $source.Extension -ne '.tex' -or
     throw '请选择与 mathcraft.cls 同目录的 .tex 主文件，文件名不要含 TeX 特殊字符。'
 }
 $text = [IO.File]::ReadAllText($source.FullName) -replace '(?m)%.*$', ''
+# 仅允许示例入口选择 examples 下的一份完整主文件。原有主文件检查仍然有效。
+if ($source.Name -eq 'MathCraft-examples.tex' -and
+    $text -match '^\s*\\input\{examples/([a-zA-Z0-9_-]+\.tex)\}\s*$') {
+    $example = Join-Path (Join-Path $project 'examples') $Matches[1]
+    $text = [IO.File]::ReadAllText($example) -replace '(?m)%.*$', ''
+}
 if ($text -notmatch '\\documentclass\s*(\[[^\]]*\]\s*)?\{\s*mathcraft\s*\}' -or
     $text -match '\\usepackage\s*\{template/MathCraft-manual\}' -or $source.Name -eq 'MathCraft-manual.tex') {
     throw '请选择 MathCraft 讲义主文件。手册只需用 F6 编译。'

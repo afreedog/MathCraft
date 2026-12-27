@@ -8,6 +8,14 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 
 2026 年 12 月 15 日，我们给这套讲义模板取名「知序 · MathCraft」。随附的线性代数小专题从矩阵零乘积出发，串起分块、齐次方程组和矩阵的秩。
 
+## 可选的进阶功能
+
+原有主文件可以直接使用。想试新功能时，打开 [演示入口](MathCraft-examples.tex)，每次只启用一个示例。按 F6 两次预览，导出与检查继续使用原有命令。排版参数和可复制的示例见[进阶手册](MathCraft-advanced.tex)和[更新记录](CHANGELOG.md)。
+
+| 示例 | 功能 |
+| --- | --- |
+| [作答区和公式](examples/layout.tex) | 分问编号、固定或弹性留白、横线和方格、题号对齐、多行公式 |
+
 ## 三个目录
 
 | 目录 | 用途 |
@@ -367,6 +375,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | [template/MathCraft-choices.sty](template/MathCraft-choices.sty) | 选项解析、标签、测宽与分栏 |
 | [template/MathCraft-layout.sty](template/MathCraft-layout.sty) | 例题与习题、正文、公式和题组排版 |
 | [template/MathCraft-editions.sty](template/MathCraft-editions.sty) | 学生版与解析版的答案、解析及选择题显示规则 |
+| [template/MathCraft-writing.sty](template/MathCraft-writing.sty) | 作答区、题号样式、分问与公式排版 |
 | [template/MathCraft-space.sty](template/MathCraft-space.sty) | 题目分页与作答区高度 |
 | [template/MathCraft-fonts.sty](template/MathCraft-fonts.sty) | 字体设置 |
 | [template/MathCraft-pages.sty](template/MathCraft-pages.sty) | 页眉、页码及版本标记 |

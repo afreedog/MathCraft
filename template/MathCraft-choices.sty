@@ -275,7 +275,7 @@
           }
         \__mc_cell:n {##1}
       }
-    \par\vspace*{\l__mc_bottom_skip}
+    \par\ifMC@flow \penalty 0\relax \fi \vspace*{\l__mc_bottom_skip}
   }
 \NewDocumentEnvironment{choices}{O{} +b}
   {

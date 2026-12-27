@@ -74,17 +74,17 @@ def check_map(pg, loc, issues):
             break
     return len(frame)
 
-def check_slots(pg, spans, blank, loc, issues, answer_color=0xff0000):
+def check_slots(pg, spans, blank, loc, issues, answer_color=0xff0000, width=0):
     """Find detached right-aligned parentheses without treating formulas as answers."""
     found = 0
     answer_ids = set()
     for op in spans:
         x, _, u, _ = op["bbox"]
-        if op["text"].strip() != "(" or x < pg.rect.width * .72:
+        if op["text"].strip() != "(" or x < min(pg.rect.width * .72, pg.rect.width - 80 - width):
             continue
         line = [a for a in spans if abs(a["origin"][1] - op["origin"][1]) < 1.6]
         close = next((a for a in line if a["text"].strip() == ")"
-                      and 15 < a["bbox"][0] - x < 65), None)
+                      and (3 if width else 15) < a["bbox"][0] - x < max(65, width + 16)), None)
         if not close:
             continue
         inside = [a for a in line if u - .5 <= a["bbox"][0] < close["bbox"][0] - .1]
@@ -103,6 +103,30 @@ def check_slots(pg, spans, blank, loc, issues, answer_color=0xff0000):
         if not blank:
             answer_ids.update(id(a) for a in inside)
     return found, answer_ids
+
+def check_labels(labels, headings, stems, heading_ends, record, mode, label, issues):
+    """Verify optional question labels against the printed start of each question."""
+    if len(labels) != len(stems):
+        raise ValueError(label + "  自定义题号数量与题干位置记录不一致。")
+    names = {"example": "例题", "exercise": "练习", "problem": "问题"}
+    numbers = []
+    for i, (style, kind, number) in enumerate(labels):
+        expected = {"short": "例" + number, "standard": names[kind] + number,
+                    "boxed": "【例" + number + "】", "ordinal": "第" + number + "题",
+                    "number": number + ".", "paren": "（" + number + "）"}[style]
+        # A visible mistake heading is on the same line as the number.
+        head = compact(headings[i] if i in heading_ends else stems[i])
+        if not head.startswith(expected):
+            issues.append(f"{label} 第 {i+1} 题的印刷题号与设置不符，期望 {expected}。")
+        elif i in heading_ends:
+            headings[i] = head[len(expected):]
+            stems[i] = expected + stems[i]
+        if record and (i >= record["count"] or record["questions"][i]["number"] != number):
+            issues.append(f"{label} 第 {i+1} 题的编号与导出记录不一致。")
+        if mode == "practice" or kind == "example":
+            numbers.append(number)
+    return numbers
+
 
 def question_regions(doc, texlog):
     """Group the shipped question ranges by PDF page, including split questions."""
@@ -321,6 +345,9 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
         pages = set(map(int, re.findall(r"^MATHCRAFT-MAP: (\d+)", texlog, re.M)))
         regions, heading_ends, stems = question_regions(doc, texlog)
         headings = [""] * len(stems)
+        labels = re.findall(r"^MATHCRAFT-LABEL: (\w+) (\w+) (\S+)", texlog, re.M)
+        width = re.search(r"^MATHCRAFT-CHOICE-WIDTH: ([\d.]+)", texlog, re.M)
+        slot_width = float(width[1]) * 72 / 72.27 if width else 0
         # The outline level of a chapter depends on whether a part precedes it.
         # Hyperref destination names are stable in both layouts.
         outline = doc.get_toc(simple=False)
@@ -367,7 +394,7 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
                 lines = [line for block in pg.get_text("dict")["blocks"] for line in block.get("lines", [])]
                 spans = [sp for line in lines for sp in line["spans"]
                          if 62 < sp["bbox"][1] < pg.rect.height - 62]
-                count, answer_ids = check_slots(pg, spans, edition == "blank", loc, issues, answer_color)
+                count, answer_ids = check_slots(pg, spans, edition == "blank", loc, issues, answer_color, slot_width)
                 slots += count
                 for index, lo, hi in regions.get(k, []):
                     heading_end = heading_ends.get(index, (0, 0))
@@ -377,7 +404,7 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
                             continue
                         text = sp["text"].replace(" ", "")
                         # Keep the number in the stem whether it precedes a header or the question.
-                        if (k, y) < heading_end and (stems[index] or not re.fullmatch(r"\d+[.．]", text)):
+                        if (k, y) < heading_end and (labels or stems[index] or not re.fullmatch(r"\d+[.．]", text)):
                             headings[index] += text
                         else:
                             stems[index] += text
@@ -400,6 +427,11 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
             if edition == "blank" and re.search(
                     r"(?m)^(?:分析(?:与求解|与解答)?|参考答案|答案|解)(?:\s|[：:])", body):
                 warnings.append(loc + "疑似含有单题分析或答案，请核实。")
+            if labels:
+                if mode == "practice" and edition == "blank" and re.search(
+                        r"(?m)^(?:评注|解题思路|方法总结)", body):
+                    warnings.append(loc + "习题学生版疑似包含提示。")
+                continue
             if mode == "practice":
                 # 题号独占版心左端的数字字形，避开解答中的缩进列表。
                 for line in lines:
@@ -420,6 +452,8 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
                     issues.append(loc + f"核对例题编号 {num}.{ex}")
                 seq.append(num)
                 numbers.append((chapter, num, ex))
+        if labels:
+            numbers = check_labels(labels, headings, stems, heading_ends, record, mode, label, issues)
         if mode != "book":
             printed = re.findall(r"^MATHCRAFT-QUESTION:\s*(\S+)", texlog, re.M)
             if numbers != printed or printed != [str(i + 1) for i in range(len(printed))]:

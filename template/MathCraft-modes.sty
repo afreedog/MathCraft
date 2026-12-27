@@ -8,8 +8,8 @@
 \renewcommand{\thesection}{\zhnumber{\arabic{section}}、}
 \renewcommand{\thesubsection}{（\zhnumber{\arabic{subsection}}）}
 \renewcommand{\thesubsubsection}{\arabic{subsubsection}.}
-\titleformat{\section}[hang]{\HandoutTopicSize\bfseries\color{\MC@ink{MethodTitle}}}{\thesection}{0pt}{}
-\titleformat{\subsection}[hang]{\large\bfseries}{\thesubsection}{0pt}{}
+\titleformat{\section}[hang]{\HandoutTopicSize\bfseries\color{\MC@ink{MethodTitle}}\ifMC@flow\nobreak\fi}{\thesection}{0pt}{}
+\titleformat{\subsection}[hang]{\large\bfseries\ifMC@flow\nobreak\fi}{\thesubsection}{0pt}{}
 \titlespacing{\section}{0pt}{.75\baselineskip}{.3\baselineskip}
 \titlespacing{\subsection}{0pt}{.8\baselineskip}{.4\baselineskip}
 
@@ -138,7 +138,8 @@
   % 三种环境共用一条题号序列，原有选择题、解答与作答空间机制不变。
   \renewenvironment{example}[1][]{%
     \refstepcounter{exam}\par\noindent
-    {\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\theexam.}\enspace
+    \ifMC@customLabel\MC@number{example}{exam}{MethodTitle}%
+    \else{\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\theexam.}\enspace\fi
     \MC@mistakeHeading
     % 题干和选项共用这一字号，离开题目环境后恢复正文大小。
     \MC@questionSize

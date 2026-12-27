@@ -105,6 +105,11 @@
     \else
       \ifMC@mistakeBook\colorlet{main}{black}\fi
       \par\clubpenalty=10000\relax
+      \ifMC@flow
+        \widowpenalties 2 10000 9000\relax
+        \clubpenalties 2 10000 9000\relax
+        \displaywidowpenalty=10000\relax
+      \fi
       \ifcsname sourcekeep\endcsname
         \HO@solutionStart #2\par
       \else

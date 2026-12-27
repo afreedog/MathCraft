@@ -40,13 +40,22 @@
     \else
       \ifdim\HO@target>0pt \global\advance\HO@maximum by 1cm\fi
     \fi
+  \fi
+  \ifMC@fixedSpace
+    \global\HO@minimum=\HO@target\global\HO@maximum=\HO@target
+  \fi
+  \ifdim\HO@target>\textheight
+    \PackageError{MathCraft-space}{Answer area taller than one page}{Split the area into smaller parts.}%
   \fi}
 \newcommand{\HandoutAnswerSpace}[1]{%
   \ifHandoutBlank
     \HO@read{#1}%
     \ifHO@collect\else
       % 独立 solution 的兼容写法。新题请用 answerblock 一并测量。
-      \ifdim\HO@target>0pt\par\nobreak\vspace*{\HO@target}\fi
+      \ifdim\HO@target>0pt
+        \ifdefstring{\MC@paperStyle}{blank}{\par\nobreak\vspace*{\HO@target}}%
+          {\MathCraftWorkArea{\HO@target}}%
+      \fi
     \fi
   \fi}
 % 仅在下一题确实排不下时，利用页内普通伸缩胶分配余量。
@@ -66,9 +75,15 @@
 \newcommand{\HO@place}{%
   \HO@height=\dimexpr\ht\HO@question+\dp\HO@question\relax
   \ifdim\dimexpr\HO@height+\HO@minimum\relax>\textheight
-    \PackageWarning{MathCraft-space}{Question too tall on input line \the\inputlineno; review this block}%
-    \Needspace{\textheight}\nointerlineskip\unvbox\HO@question
-    \nobreak\vspace*{\HO@target}%
+    \ifMC@flow
+      \Needspace{5\baselineskip}\nointerlineskip\unvbox\HO@question
+      \MathCraftWorkArea{\HO@target}%
+    \else
+      \PackageWarning{MathCraft-space}{Question too tall on input line \the\inputlineno; review this block}%
+      \Needspace{\textheight}\nointerlineskip\unvbox\HO@question
+      \ifdefstring{\MC@paperStyle}{blank}{\nobreak\vspace*{\HO@target}}%
+        {\MathCraftWorkArea{\HO@target}}%
+    \fi
   \else
     % 小节标题后的首题由 TeX 在标题前断页，题干和最小作答区一起计入。
     \par\ifHO@keepHeading\nobreak\else\penalty\z@\fi
@@ -93,7 +108,8 @@
       \dimen@=\dimexpr\HO@maximum-\HO@target\relax
       \ifHO@spread\else\dimen@=0pt\fi
       \global\advance\HO@extra by \dimen@
-      \nobreak\vskip\HO@target plus \dimen@\relax
+      \ifdefstring{\MC@paperStyle}{blank}{\nobreak\vskip\HO@target plus \dimen@\relax}%
+        {\MC@area{\MC@paperStyle}{\HO@target}{\dimen@}}%
       \hrule height0pt width0pt\relax
     \fi
     \penalty\z@

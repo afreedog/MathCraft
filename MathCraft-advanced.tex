@@ -1,0 +1,98 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% 进阶功能另成一册，原使用手册的页码不变。
+\documentclass[book,font=auto]{mathcraft}
+\usepackage{template/MathCraft-manual}
+\title{知序 · MathCraft}
+\subtitle{进阶排版与教学应用}
+\begin{document}
+\hypersetup{pdftitle={知序 · MathCraft 进阶排版与教学应用}}
+\ManualStart
+\fancyhead[R]{\MCsans\color{GuideMuted}\MCsize{9}{11}进阶排版与教学应用}
+\fancyfoot[L]{\MCsans\color{GuideMuted}\MCsize{9}{11}%
+  \ifnum\value{page}=1 知序 · MathCraft\else\hyperlink{guide.contents}{返回进阶目录}\fi}
+\GuideTitle{contents}{MATHCRAFT / PRACTICAL GUIDE}{进阶排版与教学应用}
+这本手册按实际任务组织。点击条目跳到对应页面，页脚可返回目录。
+旧稿继续使用原来的主文件和命令。新功能可以逐项开启。
+\GGroup{01}{编写与排版}
+\GEntry{writing}{固定留白、弹性留白与分问作答}
+\GEntry{formulas}{题号、选项与多行公式}
+\GuideSection{试一份完整示例}
+打开项目根目录的 \MCfile{MathCraft-examples.tex}，只保留一行未注释的
+\GCmd{\input}。在 TeXstudio 中按两次 F6 预览。
+\begin{CodeExample}
+\input{examples/layout.tex}
+\end{CodeExample}
+\GNote{从「构建」中调用原来的双版导出命令。以示例主文件名保存的结果与日常讲义相互独立。
+导出后可用原来的检查命令核对双版。}
+\GuideTitle{writing}{02.1 / WORKSHEETS}{让每一问都有合适的作答空间}
+在 \MCfile{MathCraft-examples.tex} 里启用 \MCfile{examples/layout.tex}。
+按 F6 两次预览，使用原有命令导出学生版与解析版。下列设置均可省略。
+\GuideSection{固定高度与弹性高度}
+\begin{CodeExample}
+\MathCraftSetup{answer-mode=fixed, answer-style=lines, answer-step=7mm}
+\end{CodeExample}
+使用 \MCfile{fixed} 时，\MCcode{\begin{solution}[4cm]} 留出恰好 4 厘米。
+使用默认的 \MCfile{adaptive} 时，模板在每道题的最小值与上限之间分配本页余量。
+两者都支持原有的 \MCfile{choice}、\MCfile{medium} 等档位。
+\GuideSection{分别为三问留出 3、5 和 8 厘米}
+\begin{CodeExample}
+\begin{answerblock}
+  \begin{example}
+    设 $f(x)=x^3-3x$。
+    \MathCraftSubquestion[3cm][lines]{求全部驻点。}
+    \MathCraftSubquestion[5cm][grid]{画出函数图像。}
+    \MathCraftSubquestion[8cm][blank]{求图像与横轴围成的总面积。}
+  \end{example}
+  \begin{solution}[none]
+    驻点的横坐标为 $-1,1$。由对称性，总面积为 $9/2$。
+  \end{solution}
+\end{answerblock}
+\end{CodeExample}
+\GCaption{各问自动编号。分问留白只在学生版出现，末尾使用 none 避免重复留白。}
+\GuideSection{三种作答区的实际效果}
+\noindent\begin{minipage}[t]{.31\linewidth}
+\GKey{横线}\quad\MCfile{lines}\par\HandoutBlanktrue\MathCraftWorkArea[lines]{24mm}
+\end{minipage}\hfill
+\begin{minipage}[t]{.31\linewidth}
+\GKey{方格}\quad\MCfile{grid}\par\HandoutBlanktrue\MathCraftWorkArea[grid]{24mm}
+\end{minipage}\hfill
+\begin{minipage}[t]{.31\linewidth}
+\GKey{空白}\quad\MCfile{blank}\par\HandoutBlanktrue\MathCraftWorkArea[blank]{24mm}
+\end{minipage}
+\GNote{也可在题干后单独写 \MCcode{\MathCraftWorkArea[grid]{5cm}}。单个区域不能超过一页。横线和方格只绘制完整的行，默认间距为 8 毫米。}
+
+\GuideTitle{formulas}{02.1 / TYPESETTING}{处理长题干与多行公式}
+\GuideSection{题号和题干分开对齐}
+\begin{CodeExample}
+\MathCraftSetup{
+  question-label=ordinal, number-width=4.5em, question-align=hanging,
+  paging=flow, choice-position=left, choice-width=3.2em
+}
+\end{CodeExample}
+题号示例依次为 \MCfile{standard} 例题 1、\MCfile{short} 例 1、
+\MCfile{boxed} 【例 1】、\MCfile{ordinal} 第 1 题、\MCfile{number} 1.、
+\MCfile{paren} （1）。用 \MCfile{default} 恢复模式自己的题号。书籍仍保留章号。
+\GGap
+\MCfile{number-width} 设置最小题号宽度。\MCfile{hanging} 让同一段的续行对齐题干。
+\MCfile{flow} 允许长题在段落或行间分页，保留题干末尾与第一行选项的连接。
+\GuideSection{选择题和填空题}
+使用 \MCfile{choice-position=left} 让字母与分式、图片居中对齐。
+也可逐题写 \MCcode{\begin{choices}[label-pos=bottom,columns=2]}。
+\MCfile{choice-width} 调整题干右侧括号的最小内宽。
+\GGap
+填空处写 \MCcode{\MathCraftBlank[24mm]}，两版均输出横线 \MathCraftBlank[24mm]。
+答案放在 \MCfile{solution} 中。
+\GuideSection{在等号处换行}
+\begin{CodeExample}
+\begin{MathCraftAlign*}[4pt]
+  \ln(1+2x) &= 2x-2x^2+o(x^2),\\
+  \frac{\ln(1+2x)-2x}{x^2} &= -2+o(1).
+\end{MathCraftAlign*}
+\end{CodeExample}
+\GSample
+去掉星号后按行编号，配合 \GCmd{\label}、\GCmd{\eqref} 和 \GCmd{\notag} 使用。
+\MCfile{math-spacing=balanced} 同时调整中西文间距与多行公式行距。
+\GNote{宽矩阵可在行间公式内使用 \MCcode{\MathCraftFitMath[.95\linewidth]{...}}。
+内容过宽时才会缩小。长推导优先用 \MCfile{MathCraftAlign} 自行标出换行位置。}
+\end{document}

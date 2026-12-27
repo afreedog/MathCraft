@@ -17,6 +17,7 @@ if os.getenv("LOCALAPPDATA"):
 import pymupdf as pdf
 
 EDITIONS = ("blank", "full")
+DEMOS = {"layout": ("practice", 4), "flow": ("practice", 3)}
 BANNED = re.compile(r"^(?:elegantbook|exam-zh(?:-.*)?)\.(?:sty|cls)$", re.I)
 
 
@@ -31,6 +32,7 @@ def prepare(work):
              "content/zero-product.tex", "content/zero-product-questions.tex",
              "content/mistake-questions.tex", "template/MathCraft-export.ps1",
              "template/MathCraft-check.py"]
+    files.extend(("MathCraft-advanced.tex", "MathCraft-examples.tex"))
     if (ROOT / "local/logo.pdf").is_file():
         files.append("local/logo.pdf")
     files.extend(p.relative_to(ROOT) for p in (ROOT / "template").glob("MathCraft-*.sty"))
@@ -40,6 +42,12 @@ def prepare(work):
         shutil.copyfile(ROOT / name, target)
     for name in ("choices.tex", "structure.tex", "compatibility.tex"):
         shutil.copyfile(ROOT / "tests" / name, work / name)
+    for name in DEMOS:
+        demo = ROOT / "examples" / (name + ".tex")
+        if demo.exists():
+            (work / "examples").mkdir(exist_ok=True)
+            shutil.copyfile(demo, work / "examples" / demo.name)
+        shutil.copyfile(demo if demo.exists() else ROOT / "tests" / demo.name, work / demo.name)
     source = (work / "MathCraft.tex").read_text(encoding="utf-8-sig")
     for mode in ("handout", "practice"):
         (work / (mode + ".tex")).write_text(
@@ -85,6 +93,38 @@ def verify_pdf(work, rel, baseline):
                         not any(d["rect"].y0 < 72 for d in doc[-1].get_drawings()),
                         "Header rule or edition still present")
             require(answers == expected, f"{rel}: unexpected choice answers {answers!r}")
+        if rel.stem in ("layout", "flow"):
+            # A grid has many vertical rules that do not occur in the teacher's copy.
+            bars = sum(1 for pg in doc for d in pg.get_drawings()
+                       if d["rect"].width < .5 and 12 < d["rect"].height < 25)
+            require((bars > 40) == (rel.parent.name == "blank"),
+                    f"{rel}: grid missing or leaked to the full edition")
+            for pg in doc:
+                colors = {s["color"] for b in pg.get_text("dict")["blocks"]
+                          for l in b.get("lines", []) for s in l["spans"] if s["text"].strip()}
+                require(0xc2c2c2 not in colors, f"{rel}: answer rule color leaked into text")
+            if rel.stem == "layout" and rel.parent.name == "blank":
+                title_page = next(i for _, title, i in doc.get_toc() if "综合应用" in title)
+                page = doc[title_page - 1]
+                require(page.search_for("综合应用"), f"{rel}: detached section bookmark")
+                # At 7 mm spacing the 30 mm ruled part has four lines and the 50 mm
+                # grid has seven complete rows. The last 80 mm part stays empty.
+                y = [page.search_for(f"（{i}）")[0].y0 for i in (1, 2, 3)]
+                rules = [d["rect"].y0 for d in page.get_drawings() if d["rect"].width > 400]
+                lines = [r for r in rules if y[0] < r < y[1]]
+                require(len(lines) == 4 and abs(lines[3]-lines[0]-21*72/25.4) < .2,
+                        f"{rel}: wrong ruling interval")
+                require(abs(y[1]-y[0]-(y[2]-y[1])+20*72/25.4) < 2 and
+                        not any(y[2] < r < y[2] + 80*72/25.4 for r in rules),
+                        f"{rel}: unexpected subquestion heights")
+            if rel.stem == "flow":
+                content = "".join("".join(page.get_text() for page in doc).split())
+                require(len(doc) >= 2 and content.count("两个端点") == 45,
+                        f"{rel}: part of a long question was lost")
+        if rel.name == "MathCraft-advanced.pdf":
+            require(all(p.get_links() and all(0 <= a.get("page", -1) < len(doc)
+                                              for a in p.get_links()) for p in doc),
+                    "Broken navigation in the advanced manual")
         print(f"  {rel} ({len(doc)} pages)")
 
 
@@ -124,6 +164,7 @@ def run(work, baseline, extended, fields):
     names = ["MathCraft", "handout", "practice", "sample-mistakes", "choices"]
     if extended:
         names.append("portable")
+        names.extend(DEMOS)
     cases = field_cases(work) if fields else {}
     names.extend(cases)
     for name in names:
@@ -138,8 +179,9 @@ def run(work, baseline, extended, fields):
             dependencies(base / "document.fls", export=True)
             record = json.loads((base / "document.json").read_text(encoding="utf-8-sig"))
             mode = {"MathCraft": "book", "portable": "book", "handout": "handout"}.get(name, "practice")
+            count = {"sample-mistakes": 8, "choices": 6}.get(name, 8 if name in cases else 2)
+            mode, count = DEMOS.get(name, (mode, count))
             require(record["fields"]["mode"] == mode, f"{name}: wrong mode")
-            count = 8 if name in cases or name == "sample-mistakes" else 6 if name == "choices" else 2
             require(record["count"] == count, f"{name}: wrong question count")
             rel = Path("output", ed, name + ".pdf")
             verify_pdf(work, rel, baseline)
@@ -147,7 +189,7 @@ def run(work, baseline, extended, fields):
                 check_fields(work / rel, record["fields"], cases[name], ed)
     previews = ["structure", "compatibility"]
     if extended:
-        previews.append("MathCraft-manual")
+        previews.extend(["MathCraft-manual", "MathCraft-advanced"])
     for master in previews:
         for _ in range(2):
             subprocess.run(["xelatex", "-halt-on-error", "-no-shell-escape", "-recorder",
@@ -173,7 +215,7 @@ def run(work, baseline, extended, fields):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--full", action="store_true", help="Include portable fonts and the manual")
+    parser.add_argument("--full", action="store_true", help="Include portable fonts, examples and manuals")
     parser.add_argument("--fields", action="store_true", help="Test all 27 mistake field policies")
     parser.add_argument("--compare", type=Path, help="Compare with a previous test directory")
     args = parser.parse_args()
