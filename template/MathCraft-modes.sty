@@ -137,9 +137,9 @@
 
   % 三种环境共用一条题号序列，原有选择题、解答与作答空间机制不变。
   \renewenvironment{example}[1][]{%
-    \refstepcounter{exam}\par\noindent
+    \refstepcounter{exam}\par\noindent\MC@tagQuestion{exam}%
     \ifMC@customLabel\MC@number{example}{exam}{MethodTitle}%
-    \else{\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\theexam.}\enspace\fi
+    \else{\HandoutExampleSize\bfseries\color{\MC@ink{MethodTitle}}\MC@questionLink{\theexam.}}\enspace\fi
     \MC@mistakeHeading
     % 题干和选项共用这一字号，离开题目环境后恢复正文大小。
     \MC@questionSize

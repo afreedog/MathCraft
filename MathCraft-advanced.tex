@@ -17,6 +17,9 @@
 \GGroup{01}{编写与排版}
 \GEntry{writing}{固定留白、弹性留白与分问作答}
 \GEntry{formulas}{题号、选项与多行公式}
+\GGroup{02}{组织解析}
+\GEntry{methods}{同一题的多种解法与讲解层次}
+\GEntry{solutions}{解析位置、答案速查与交叉引用}
 \GuideSection{试一份完整示例}
 打开项目根目录的 \MCfile{MathCraft-examples.tex}，只保留一行未注释的
 \GCmd{\input}。在 TeXstudio 中按两次 F6 预览。
@@ -95,4 +98,57 @@
 \MCfile{math-spacing=balanced} 同时调整中西文间距与多行公式行距。
 \GNote{宽矩阵可在行间公式内使用 \MCcode{\MathCraftFitMath[.95\linewidth]{...}}。
 内容过宽时才会缩小。长推导优先用 \MCfile{MathCraftAlign} 自行标出换行位置。}
+\GuideTitle{methods}{02.2 / TEACHING}{为同一题给出两种解法}
+\MCfile{examples/teaching.tex} 是一份两章的完整示例。下列代码放在
+\MCfile{solution} 内。每道题的解法自动从“一”重新编号，方括号内的标题可省略。
+\begin{CodeExample}
+\begin{mcanalysis}分母是二阶无穷小，应保留分子的二次项。\end{mcanalysis}
+\begin{solutionmethod}[泰勒展开]
+  由 $\mathrm{e}^x=1+x+x^2/2+o(x^2)$，极限为 $1/2$。
+\end{solutionmethod}
+\begin{solutionmethod}[洛必达法则]
+  两次确认是 $0/0$ 型，再分别对分子、分母求导。
+\end{solutionmethod}
+\begin{mcerror}只保留线性项会丢掉决定极限的二次项。\end{mcerror}
+\FinalAnswer{$1/2$}
+\end{CodeExample}
+\GSample
+\GuideSection{其他讲解环境}
+将上例中的 \MCfile{mcanalysis} 换成 \MCfile{mchint}、\MCfile{mccaution}、
+\MCfile{mcreview}、\MCfile{mcsummary} 或 \MCfile{mcextension}，
+就能分别排出提示、注意、评注、小结或推广。证明可沿用 \MCfile{proof}。
+\GNote{新增讲解环境在学生版中全部隐藏。将讲解写在 \MCfile{solution} 里面，
+它们就会跟着解答一起移动。旧稿中公开的正文、图注和题干不受这个开关控制。}
+
+\GuideTitle{solutions}{02.2 / ANSWERS}{决定解答出现的位置}
+\GuideSection{在导言区选择一个位置}
+\begin{CodeExample}
+\MathCraftSetup{solutions=chapter, answer-key=true}
+\end{CodeExample}
+\MCfile{inline} 是默认值，在每题后排解答。选择 \MCfile{section}，在下一节之前排出本节解析。
+选择 \MCfile{chapter}，在下一章之前排出本章解析。选择 \MCfile{end}，在文末按原题顺序集中排出。
+没有章节的短讲义在文末自动收尾。
+\GGap
+自定义分界处可插入 \GCmd{\PrintSolutions}，只输出尚未排过的解答。
+集中解析时，建议每组 \MCfile{answerblock} 只放一道题和一个 \MCfile{solution}。
+在解析版点击题号可看解答，点击“返回原题”可回到题干。
+\GuideSection{为速查表提供简短答案}
+\begin{CodeExample}
+\begin{answerblock}
+  \begin{example}\label{q:sin}求 $\lim_{x\to0}\sin x/x$。\end{example}
+  \begin{solution}[small]
+    由基本极限直接得到结论。
+    \FinalAnswer{$1$}
+  \end{solution}
+\end{answerblock}
+\end{CodeExample}
+启用 \MCfile{answer-key=true} 后，速查表出现在解析版末尾。标准大写字母选项
+会读取 \GCmd{\item} 后面的星号，手写的 \GCmd{\FinalAnswer} 优先。
+该命令只填一行简短文字或公式，不放计数器、标签和环境。未指定时，速查表会给出回看链接。
+\GuideSection{引用和发放}
+题干中的 \MCcode{\label{q:sin}} 可在两版引用。集中解析内的编号公式使用
+\MCfile{S1}、\MCfile{S2} 等独立编号，在另一道解答里用 \GCmd{\eqref} 引用。
+集中排版时会在输出解析的位置执行正文，局部命令请移到导言区定义。
+\GNote{学生版不执行解答。只有解析版才能引用解答中的标签。
+发给学生时只取 \MCfile{output/blank} 下的 PDF，源文件、内部检查记录和编译目录留在本机。}
 \end{document}

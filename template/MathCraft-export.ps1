@@ -150,6 +150,26 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
             }
         }
     }
+    # 记录只含题目序号和物理页码。检查通过后才发布两份 PDF。
+    if ($log -match '(?m)^MATHCRAFT-TEACH: (inline|section|chapter|end) (yes|no)\r?$') {
+        $fields.solutions = $Matches[1]
+        $fields.answerKey = $Matches[2]
+        $solved = [regex]::Matches($log, '(?m)^MATHCRAFT-SOLUTION: (\d+) (\d+)')
+        $keyed = [regex]::Matches($log, '(?m)^MATHCRAFT-KEY: (\d+) (\d+)')
+        $wanted = @()
+        if ($ed -eq 'full' -and $fields.solutions -ne 'inline') {
+            $wanted = @(for ($i=0; $i -lt $questions.Count; $i++) {
+                if ($questions[$i].solution -eq 'present') { $i + 1 }
+            })
+        }
+        $actual = @($solved | ForEach-Object { $_.Groups[1].Value })
+        if (($wanted -join ',') -ne ($actual -join ',')) { throw "$ed 集中解析记录与原题不匹配。" }
+        $count = if ($ed -eq 'full' -and $fields.answerKey -eq 'yes') { $questions.Count } else { 0 }
+        if ($keyed.Count -ne $count) { throw "$ed 答案速查条数异常。" }
+        for ($i=0; $i -lt $keyed.Count; $i++) {
+            if ([int]$keyed[$i].Groups[1].Value -ne ($i+1)) { throw "$ed 答案速查顺序异常。" }
+        }
+    }
     $sections = foreach ($line in [IO.File]::ReadLines("$base.aux")) {
         if ($line -match '^\\@writefile\{toc\}\{\\contentsline\s*(\{(?:part|chapter|section|subsection)\}\{.*\})\{[^{}]*\}\{[^{}]*\}') { $Matches[1] }
     }
@@ -169,7 +189,7 @@ function Read-EditionRecord([string]$base, [string]$ed, [string]$log) {
 }
 
 function Compare-EditionRecords($student, $teacher) {
-    $head = [ordered]@{ mode='文档模式'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
+    $head = [ordered]@{ mode='文档模式'; solutions='解析位置'; answerKey='答案速查'; mistakeBook='错题本模式'; studentInfo='学生信息栏'
         sourcePolicy='出处显示规则'; knowledgePolicy='知识点显示规则'; errorPolicy='原错因显示规则'
         title='主标题'; subtitle='副标题'; name='学生姓名'; period='收录时间'; printedTotal='首页题数' }
     foreach ($k in $head.Keys) {

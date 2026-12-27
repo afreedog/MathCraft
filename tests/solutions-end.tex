@@ -1,0 +1,31 @@
+% 合订本中两道题都编号为 1.1，链接与解析公式不可共用锚点。
+\documentclass[book,font=auto]{mathcraft}
+\title{高等数学}
+\subtitle{跨篇解析检查}
+\MathCraftSetup{solutions=end,answer-key=true}
+\begin{document}
+\maketitle
+\MathCraftContents
+\MathCraftPart{极限}
+\chapter{等价无穷小}
+\begin{answerblock}
+  \begin{example}\label{p:first}求 $\lim_{x\to0}\sin x/x$。\end{example}
+  \begin{solution}[small]
+    由基本极限得
+    \begin{equation}\label{hidden:limit}\lim_{x\to0}\sin x/x=1.\end{equation}
+    \FinalAnswer{$1$}
+  \end{solution}
+\end{answerblock}
+\MathCraftPart{微分}
+\chapter{函数求导}
+\begin{answerblock}
+  \begin{sourcekeep}
+    \begin{example}\label{p:second}求函数 $f(x)=\sin(2x)$ 在原点的导数。\end{example}
+  \end{sourcekeep}
+  \begin{solution}[small]
+    利用第一篇第 \ref{p:first} 题中的式 \eqref{hidden:limit}，有
+    \begin{equation}\label{hidden:slope}f'(0)=2\lim_{t\to0}\sin t/t=2.\end{equation}
+    \FinalAnswer{$2$}
+  \end{solution}
+\end{answerblock}
+\end{document}

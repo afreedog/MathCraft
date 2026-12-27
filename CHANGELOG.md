@@ -1,5 +1,12 @@
 # 知序 · MathCraft 更新记录
 
+## 2.2　分层讲解与集中解析
+
+- `solutions=inline|section|chapter|end` 控制解析位置，默认仍逐题讲解。集中的解答可跳回原题，在 `answerblock` 中也可点击题号查看解析。
+- 多解法自动编号，提供分析、提示、注意、易错提醒、评注、小结和推广等教师专用环境。
+- `answer-key=true` 在解析版末尾增加答案速查。标准字母选择题可读取星号标记，其他题使用 `\FinalAnswer{...}`。详见[分层解析示例](examples/teaching.tex)。
+- 导出时核对解析与速查表的题目顺序，检查时继续核对实际 PDF 链接、书签和学生版可见性。
+
 ## 2.1　作答区与公式排版
 
 - `answer-mode=fixed` 固定作答高度，默认 `adaptive` 继续分配页内余量。`answer-style` 可选 `blank`、`lines`、`grid`，每问可用 `\MathCraftSubquestion[高度][样式]{题干}` 单独指定。

@@ -17,7 +17,11 @@ if os.getenv("LOCALAPPDATA"):
 import pymupdf as pdf
 
 EDITIONS = ("blank", "full")
-DEMOS = {"layout": ("practice", 4), "flow": ("practice", 3)}
+DEMOS = {
+    "layout": ("practice", 4), "flow": ("practice", 3),
+    "teaching": ("book", 4), "solutions-end": ("book", 2),
+    "solutions-section": ("handout", 3), "solutions-inline": ("practice", 2),
+}
 BANNED = re.compile(r"^(?:elegantbook|exam-zh(?:-.*)?)\.(?:sty|cls)$", re.I)
 
 
@@ -121,6 +125,38 @@ def verify_pdf(work, rel, baseline):
                 content = "".join("".join(page.get_text() for page in doc).split())
                 require(len(doc) >= 2 and content.count("两个端点") == 45,
                         f"{rel}: part of a long question was lost")
+        if rel.stem == "teaching" or rel.stem.startswith("solutions-"):
+            text = "".join("".join(p.get_text() for p in doc).split())
+            full = rel.parent.name == "full"
+            names = [dest.get("nameddest", "") for _, _, _, dest in doc.get_toc(simple=False)]
+            expected = {"teaching": 2, "solutions-end": 1, "solutions-section": 3,
+                        "solutions-inline": 0}[rel.stem]
+            require(sum(n.startswith("mcsol.batch.") for n in names) == (expected if full else 0),
+                    f"{rel}: wrong solution placement")
+            require(("答案速查" in text) == full, f"{rel}: wrong answer key visibility")
+            if not full:
+                protected = ["教师核验标记", "洛必达法则", "易错提醒", "解法一", "返回原题", "解析核验"]
+                require(all(s not in text for s in protected), f"{rel}: solution in student copy")
+                directory = work / "output/build" / rel.stem / "blank"
+                for ext in ("aux", "out", "toc", "json", "mca"):
+                    path = directory / f"document.{ext}"
+                    if path.exists():
+                        data = path.read_text(encoding="utf-8-sig")
+                        require(not any(s in data for s in ("hidden:limit", "hidden:slope",
+                                                             "教师核验标记", "洛必达法则")),
+                                f"{rel}: teacher content found in {ext}")
+            elif rel.stem == "teaching":
+                require(text.count("解法一") == text.count("解法二") == 2,
+                        "Method numbering should restart for each question")
+                require("B" in text.split("答案速查")[-1], "Missing automatic choice key")
+            elif rel.stem == "solutions-inline":
+                require("A,C" in text.split("答案速查")[-1], "Missing multiple-choice key")
+            elif rel.stem == "solutions-end":
+                dests = {a["nameddest"]: a["page"] for p in doc for a in p.get_links()
+                         if a.get("nameddest") in ("mc.q.1", "mc.q.2")}
+                require(len(set(dests.values())) == 2, "Repeated question numbers share a target")
+                require("??" not in text and all(f"S{i}" in text for i in (1, 2)),
+                        "Collected equations or cross references failed")
         if rel.name == "MathCraft-advanced.pdf":
             require(all(p.get_links() and all(0 <= a.get("page", -1) < len(doc)
                                               for a in p.get_links()) for p in doc),

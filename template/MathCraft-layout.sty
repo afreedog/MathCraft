@@ -11,11 +11,11 @@
   \csdef{the#1}{\thechapter.\arabic{#1}}}
 \forcsvlist{\MC@questionCounter}{exam,exer,prob}
 \newcommand*\MC@questionStart[4]{%
-  \refstepcounter{#1}\par\noindent
+  \refstepcounter{#1}\par\noindent\MC@tagQuestion{#1}%
   \ifMC@customLabel
     \MC@numberedTitle{#1}{#4}%
   \else
-    #2{\bfseries\color{main}#3\space\csuse{the#1}\ifblank{#4}{\space}{\space#4\hspace{.25em}}}%
+    #2{\bfseries\color{main}\MC@questionLink{#3\space\csuse{the#1}}\ifblank{#4}{\space}{\space#4\hspace{.25em}}}%
   \fi
   \rmfamily\MC@questionSize\ignorespaces}
 \newenvironment{example}[1][]{%

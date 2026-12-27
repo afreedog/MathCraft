@@ -284,6 +284,7 @@
     \ifHandoutBlank \bool_set_false:N \l__mc_show_answer_bool
     \else \bool_set_true:N \l__mc_show_answer_bool \fi
     \__mc_parse_choices:n {#2}
+    \MC@choiceKey
     \int_compare:nNnTF {\l__mc_count_int} > {0}
       {
         \bool_if:NT \l__mc_slot_bool

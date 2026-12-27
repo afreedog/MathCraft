@@ -156,6 +156,7 @@ def question_regions(doc, texlog):
     return regions, headings, [""] * (len(marks) // 2)
 
 HEADER_FIELDS = {
+    "solutions": "解析位置", "answerKey": "答案速查",
     "mode": "文档模式", "mistakeBook": "错题本模式", "studentInfo": "学生信息栏",
     "sourcePolicy": "出处显示规则", "knowledgePolicy": "知识点显示规则", "errorPolicy": "原错因显示规则",
     "title": "主标题", "subtitle": "副标题", "name": "学生姓名", "period": "收录时间",
@@ -269,6 +270,91 @@ def check_question_fields(stems, headings, record, label, issues, warnings):
         if record["fields"]["mode"] == "practice":
             check_heading(headings[i-1], q, record, loc, issues, warnings)
 
+def check_teaching(doc, outline, texlog, record, edition, issues, details):
+    """Validate teacher-only destinations and each printed pair, including repeated numbers."""
+    setup = re.search(r"^MATHCRAFT-TEACH: (inline|section|chapter|end) (yes|no)$", texlog, re.M)
+    place, key = setup.groups() if setup else ("inline", "no")
+    batches = [(title, page) for _, title, page, dest in outline
+               if (dest.get("nameddest") or "").startswith("mcsol.batch.")]
+    keys = [page for _, _, page, dest in outline
+            if (dest.get("nameddest") or "").startswith("mcsol.key.")]
+    marks, positions = {}, {}
+    for tag in ("ORIGINAL", "SOLUTION", "KEY"):
+        values = re.findall(rf"^MATHCRAFT-{tag}: (\d+) (\d+) (\d+)$", texlog, re.M)
+        marks[tag] = [(int(i), int(p)) for i, p, _ in values]
+        for i, p, y in values:
+            positions[tag, int(i)] = (int(p), int(y) / 65536 * 72 / 72.27)
+    links = {}
+    for pg in doc:
+        for link in pg.get_links():
+            name = link.get("nameddest") or ""
+            if name.startswith(("mc.q.", "mc.sol.")):
+                links.setdefault(name, []).append((pg.number+1, link))
+
+    def matches(name, source, target):
+        # Check the source rectangle as well as the destination. Several answers
+        # and the key can share one physical page, even in an exercise booklet.
+        if not source or not target:
+            return False
+        for number, link in links.get(name, []):
+            if number != source[0] or link.get("page", -1)+1 != target[0]:
+                continue
+            rect = link["from"]
+            y = doc[number-1].rect.height - source[1]
+            if not rect.y0-4 <= y <= rect.y1+4:
+                continue
+            point = link.get("to")
+            if hasattr(point, "y") and min(abs(point.y-target[1]),
+                                           abs(doc[target[0]-1].rect.height-point.y-target[1])) > 8:
+                continue
+            return True
+        return False
+    answers, quick = marks["SOLUTION"], marks["KEY"]
+    if edition == "blank":
+        if batches or keys or answers or quick or links or marks["ORIGINAL"]:
+            issues.append("学生版出现集中解析、答案速查或其跳转链接。")
+        return False
+    remote = place != "inline"
+    if (answers or batches) and not remote or (quick or keys) and key == "no":
+        issues.append("解析版出现未启用的集中解析或答案速查。")
+    if any(not 1 <= p <= len(doc) for _, p in batches + answers + quick):
+        issues.append("解析版集中解析或速查表页码越界。")
+    if answers:
+        title = {"section": "本节解析", "chapter": "本章解析", "end": "集中解析"}.get(place)
+        if not batches or any(t != title or t not in compact(doc[p-1].get_text())
+                              for t, p in batches if 1 <= p <= len(doc)):
+            issues.append("集中解析书签与实际标题不符。")
+    if quick and (len(keys) != 1 or not 1 <= keys[0] <= len(doc)
+                  or "答案速查" not in compact(doc[keys[0]-1].get_text())):
+        issues.append("答案速查书签缺失或目标不正确。")
+    if record:
+        questions = record["questions"]
+        expected = [i for i, q in enumerate(questions, 1) if q["solution"] == "present"]
+        if remote and [i for i, _ in answers] != expected:
+            issues.append("集中解析存在漏题、重复或顺序错误。")
+        if key == "yes" and [i for i, _ in quick] != list(range(1, len(questions)+1)):
+            issues.append("答案速查表的题号与实际题目不一致。")
+        if remote or key == "yes":
+            if marks["ORIGINAL"] != [(i, q["page"]) for i, q in enumerate(questions, 1)]:
+                issues.append("解析版的原题链接标记与题目记录不一致。")
+        for tag in ("SOLUTION", "KEY"):
+            for i, page in marks[tag]:
+                if not 1 <= i <= len(questions):
+                    issues.append(f"解析版第 {i} 条跳转记录找不到原题。")
+                    continue
+                q = questions[i-1]
+                origin, dest = positions.get(("ORIGINAL", i)), positions.get((tag, i))
+                if not matches(f"mc.q.{i}", dest, origin):
+                    issues.append(f"解析版第 {i} 题的返回链接缺失或目标错误（PDF 第 {page} 页）。")
+                if tag == "SOLUTION" and q["grouped"] == "yes":
+                    if not matches(f"mc.sol.{i}", origin, dest):
+                        issues.append(f"解析版第 {i} 题的题号未链接到对应解析。")
+    if remote or key == "yes":
+        layout = f"{len(batches)} 组集中解析，{len(answers)} 道解答" if remote else "逐题解析"
+        details.append(f"解析版  {layout}，答案速查 {len(quick)} 条。")
+    return remote
+
+
 def check_solution_marks(doc, regions, record, label, warnings):
     """Look between the end of a stem and the next one, even across a page break."""
     starts, ends, labels = {}, {}, []
@@ -284,7 +370,9 @@ def check_solution_marks(doc, regions, record, label, warnings):
                     continue
                 sp = line["spans"][0]
                 y = (sp["bbox"][1] + sp["bbox"][3]) / 2
-                if 62 < y < pg.rect.height-62 and sp["text"].strip() in {"解", "分析", "参考答案", "解题思路"}:
+                if 62 < y < pg.rect.height-62 and sp["text"].strip() in {
+                        "解", "分析", "参考答案", "解题思路", "解法一", "答案", "提示",
+                        "注意", "易错提醒", "评注", "小结", "推广"}:
                     labels.append((k, y))
     labels.sort()
     for index, q in enumerate(record["questions"]):
@@ -340,7 +428,10 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
                     or (record["fields"]["mistakeBook"] == "yes") != mistake_book):
                 issues.append(label + "  文档模式与编译记录不符。")
             student_bar = check_front(doc[0], record, label, issues, warnings)
-        toc = doc.get_toc()
+        outline = doc.get_toc(simple=False)
+        remote = check_teaching(doc, outline, texlog, record, edition, issues, details)
+        toc = [(level, title, page) for level, title, page, dest in outline
+               if not (dest.get("nameddest") or "").startswith(("mcsol.batch.", "mcsol.key."))]
         first = check_toc(doc, toc, base, texlog, issues) if toc or mode == "book" else 1
         pages = set(map(int, re.findall(r"^MATHCRAFT-MAP: (\d+)", texlog, re.M)))
         regions, heading_ends, stems = question_regions(doc, texlog)
@@ -350,7 +441,6 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
         slot_width = float(width[1]) * 72 / 72.27 if width else 0
         # The outline level of a chapter depends on whether a part precedes it.
         # Hyperref destination names are stable in both layouts.
-        outline = doc.get_toc(simple=False)
         topics = re.findall(r"^MATHCRAFT-TOPIC: (\d+)", texlog, re.M)
         if topics:
             entries = [(t, p) for _, t, p, dest in outline
@@ -469,11 +559,12 @@ def inspect(base, pdf_path, expected, details, issues, warnings, record=None):
             chapter_count = f"{len(topics)} 个专题，"
         kind = "习题" if mode == "practice" else "例题"
         details.append(f"{label} ({mode})  {len(doc)} 页，{chapter_count}{len(numbers)} 道{kind}，{slots} 个选择题答题位置，"
-                       f"{len(toc)} 个书签，{len(pages)} 幅导图，{node_count} 个节点，"
+                       f"{len(outline)} 个书签，{len(pages)} 幅导图，{node_count} 个节点，"
                        f"{summaries} 处方法总结。")
         if record:
             check_question_fields(stems, headings, record, label, issues, warnings)
-            check_solution_marks(doc, regions, record, label, warnings)
+            if not remote:
+                check_solution_marks(doc, regions, record, label, warnings)
             if mode == "practice" and record["count"] != len(numbers):
                 issues.append(label + "  印刷题号数量与编译记录不符。")
         return (numbers, [(level, title) for level, title, _ in toc], summaries, slot_ids, mode), stems, student_bar

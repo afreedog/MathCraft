@@ -103,19 +103,22 @@
     \ifHandoutBlank
       \HandoutAnswerSpace{#1}%
     \else
-      \ifMC@mistakeBook\colorlet{main}{black}\fi
-      \par\clubpenalty=10000\relax
-      \ifMC@flow
-        \widowpenalties 2 10000 9000\relax
-        \clubpenalties 2 10000 9000\relax
-        \displaywidowpenalty=10000\relax
-      \fi
-      \ifcsname sourcekeep\endcsname
-        \HO@solutionStart #2\par
-      \else
-        \begin{MCsolutionLead}#2\end{MCsolutionLead}%
-      \fi
+      \MC@submitSolution{#2}%
     \fi}{}
+\newcommand{\MC@printSolution}[1]{%
+  \global\MC@methodNo=0\relax
+  \ifMC@mistakeBook\colorlet{main}{black}\fi
+  \par\clubpenalty=10000\relax
+  \ifMC@flow
+    \widowpenalties 2 10000 9000\relax
+    \clubpenalties 2 10000 9000\relax
+    \displaywidowpenalty=10000\relax
+  \fi
+  \ifcsname sourcekeep\endcsname
+    \MC@solutionLead{#1}\par
+  \else
+    \begin{MCsolutionLead}#1\end{MCsolutionLead}%
+  \fi}
 
 % 题干答案与选项表共用一套标签。检查器按原有记录顺序核对各题。
 \newsavebox{\MC@slotBox}

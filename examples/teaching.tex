@@ -1,0 +1,95 @@
+% !TeX root = ../MathCraft-examples.tex
+% !TeX encoding = UTF-8
+\documentclass[book,font=auto]{mathcraft}
+\title{高等数学}
+\subtitle{局部近似与积分平均值}
+\MathCraftSetup{solutions=chapter,answer-key=true,paging=flow}
+\begin{document}
+\maketitle
+\MathCraftContents
+
+\chapter{局部近似}
+\section{寻找首个非零项}
+\begin{answerblock}
+  \begin{sourcekeep}
+    \begin{example}\label{q:exp}
+      求极限 $\displaystyle\lim_{x\to0}\frac{\mathrm{e}^x-1-x}{x^2}$。
+    \end{example}
+  \end{sourcekeep}
+  \begin{solution}[medium]
+    \begin{mcanalysis}
+      分母是二阶无穷小。分子中的常数项与一次项已经抵消，应保留二次项。
+    \end{mcanalysis}
+    \begin{solutionmethod}[泰勒展开]
+      在原点附近，$\mathrm{e}^x=1+x+\frac12 x^2+o(x^2)$。
+      代入后原式趋于 $1/2$。
+    \end{solutionmethod}
+    \begin{solutionmethod}[洛必达法则]
+      两次求导前分别确认是 $0/0$ 型。于是
+      \begin{equation}\label{eq:exp}
+        \lim_{x\to0}\frac{\mathrm{e}^x-1-x}{x^2}
+          =\lim_{x\to0}\frac{\mathrm{e}^x-1}{2x}
+          =\lim_{x\to0}\frac{\mathrm{e}^x}{2}=\frac12 .
+      \end{equation}
+    \end{solutionmethod}
+    \begin{mcerror}
+      直接用 $x$ 替换 $\mathrm e^x-1$ 会丢掉决定极限的二次项。
+    \end{mcerror}
+    \FinalAnswer{$1/2$}
+  \end{solution}
+\end{answerblock}
+\begin{answerblock}
+  \begin{example}
+    当 $x\to0$ 时，下列各式与 $1-\cos x$ 等价的是
+    \begin{choices}
+      \item $x$ \item* $x^2/2$ \item $x^2$ \item $x^3$
+    \end{choices}
+  \end{example}
+  \begin{solution}[choice]
+    由 $1-\cos x=2\sin^2(x/2)$ 以及 $\sin t\sim t$，得 $1-\cos x\sim x^2/2$。
+    \begin{mcreview}
+      比较第 \ref{q:exp} 题的式 \eqref{eq:exp}，两题都需要识别二次项的系数。
+    \end{mcreview}
+    % 默认字母选项的星号可自动生成速查答案。
+  \end{solution}
+\end{answerblock}
+
+\chapter{积分平均值}
+\section{从局部到整体}
+\begin{answerblock}
+  \begin{example}\label{q:avg}
+    设 $f$ 在原点附近连续。证明
+    $\displaystyle\lim_{x\to0}\frac1x\int_0^x f(t)\,\mathrm{d}t=f(0)$。
+  \end{example}
+  \begin{solution}[medium]
+    \begin{mchint}把变上限积分写成一个新函数。注意原点两侧都要成立。\end{mchint}
+    \begin{solutionmethod}[导数定义]
+      令 $F(x)=\int_0^x f(t)\,\mathrm{d}t$。由 $F(0)=0$ 与微积分基本定理，原极限
+      等于 $F'(0)=f(0)$。
+    \end{solutionmethod}
+    \begin{solutionmethod}[积分中值定理]
+      存在介于 $0$ 和 $x$ 之间的 $\xi$，使得
+      $\int_0^x f(t)\,\mathrm{d}t=xf(\xi)$。当 $x\to0$ 时，$\xi\to0$，
+      由连续性得证。
+    \end{solutionmethod}
+    \begin{mccaution}
+      当 $x<0$ 时，先调换积分上下限，再对区间 $[x,0]$ 使用中值定理。
+    \end{mccaution}
+    \FinalAnswer{极限等于 $f(0)$。}
+  \end{solution}
+\end{answerblock}
+\begin{answerblock}
+  \begin{example}
+    利用第 \ref{q:avg} 题的结论，求
+    $\displaystyle\lim_{x\to0}\frac1x\int_0^{2x}\cos(t^2)\,\mathrm{d}t$。
+  \end{example}
+  \begin{solution}[small]
+    令 $u=2x$，原式等于 $2\lim_{u\to0}u^{-1}\int_0^u\cos(t^2)\,\mathrm{d}t=2$。
+    \begin{mcsummary}先让积分上限与平均值的分母一致，再代入连续函数的端点值。\end{mcsummary}
+    \begin{mcextension}
+      若把上限改为 $ax$，其中 $a$ 是任意常数，极限为 $a$。当 $a=0$ 时被积区间退化。
+    \end{mcextension}
+    \FinalAnswer{$2$}
+  \end{solution}
+\end{answerblock}
+\end{document}

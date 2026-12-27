@@ -71,7 +71,7 @@
 \newcommand*\MC@number[3]{%
   \typeout{MATHCRAFT-LABEL: \MC@numberStyle\space #1 \csuse{the#2}}%
   \sbox{\MC@labelBox}{\HandoutExampleSize\bfseries\color{\MC@ink{#3}}%
-    \MC@formatNumber{#1}{\csuse{the#2}}}%
+    \MC@questionLink{\MC@formatNumber{#1}{\csuse{the#2}}}}%
   \dimen@=\MC@labelWidth\relax
   \ifdim\dimen@<\wd\MC@labelBox \dimen@=\wd\MC@labelBox\fi
   \ifMC@hanging\hangindent=\dimexpr\dimen@+.5em\relax\hangafter=1\relax\fi

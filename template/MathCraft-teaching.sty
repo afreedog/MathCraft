@@ -1,0 +1,255 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-teaching}[2026/12/27 Teaching notes and collected solutions]
+\newif\ifMC@remote
+\newif\ifMC@key
+\newif\ifMC@insideBlock
+\def\MC@position{inline}
+\newcount\MC@methodNo
+\newcounter{mcsolutionequation}
+\AtBeginEnvironment{answerblock}{\MC@insideBlocktrue}
+
+% 这些环境只排在解析版。学生版不展开正文，连计数、标签和写文件也一起跳过。
+\newcommand*\MC@noteEnv[3]{%
+  \NewDocumentEnvironment{#1}{+b}{%
+    \ifHandoutBlank\else
+      \par\Needspace{3.5\baselineskip}%
+      \begin{tcolorbox}[enhanced,breakable,sharp corners,boxrule=0pt,
+          borderline west={1.35pt}{0pt}{\MC@ink{#3}},boxsep=0pt,
+          colback=#3!5!white,left=9pt,right=8pt,top=7pt,bottom=7pt,
+          before skip=8pt,after skip=8pt]
+        \textbf{\color{\MC@ink{#3}}#2}\quad ##1
+      \end{tcolorbox}%
+    \fi\ignorespaces}{}}
+\definecolor{MCCaution}{HTML}{8F541B}
+\MC@noteEnv{mcanalysis}{分析}{MethodTitle}
+\MC@noteEnv{mchint}{提示}{MethodTitle}
+\MC@noteEnv{mccaution}{注意}{MCCaution}
+\MC@noteEnv{mcerror}{易错提醒}{MCCaution}
+\MC@noteEnv{mcreview}{评注}{MethodTitle}
+\MC@noteEnv{mcsummary}{小结}{MethodTitle}
+\MC@noteEnv{mcextension}{推广}{MethodTitle}
+\NewDocumentEnvironment{solutionmethod}{O{} +b}{%
+  \ifHandoutBlank\else
+    \global\advance\MC@methodNo by 1
+    \par\addvspace{.6\baselineskip}\Needspace{3.5\baselineskip}%
+    \noindent\textbf{\color{\MC@ink{MethodTitle}}解法\zhnumber{\number\MC@methodNo}}%
+    \ifblank{#1}{}{\enspace{\bfseries #1}}\quad #2\par
+  \fi\ignorespaces}{}
+
+\ExplSyntaxOn
+\keys_define:nn {mathcraft/setup}
+  {
+    solutions .choices:nn = {inline,section,chapter,end}
+      { \cs_set:Npx \MC@position {\l_keys_choice_tl}
+        \str_if_eq:VnTF \l_keys_choice_tl {inline} {\MC@remotefalse}{\MC@remotetrue} },
+    answer-key .choice:,
+    answer-key / true  .code:n = \MC@keytrue,
+    answer-key / false .code:n = \MC@keyfalse
+  }
+\int_new:N \g__mc_serial_int
+\int_new:N \g__mc_batch_int
+\seq_new:N \g__mc_pending_seq
+\seq_new:N \l__mc_print_seq
+\prop_new:N \g__mc_names_prop
+\prop_new:N \g__mc_numbers_prop
+\prop_new:N \g__mc_keys_prop
+\prop_new:N \g__mc_solved_prop
+\tl_new:N \g__mc_active_tl
+\tl_new:N \l__mc_choice_key_tl
+\msg_new:nnn {mathcraft}{solution-pair}
+  {Invalid~solution~pairing~(#1).~Use~one~question~and~one~solution~per~answerblock.}
+\cs_new_protected:Npn \MC@tagQuestion #1
+  {
+    \ifHandoutBlank\else
+      \ifMC@remote \__mc_tag_question:n {#1}
+      \else \ifMC@key \__mc_tag_question:n {#1} \fi\fi
+    \fi
+  }
+\cs_new_protected:Npn \__mc_link_position:nn #1#2
+  {
+    \pdfsavepos
+    \tex_write:D -1 {MATHCRAFT-#1:~#2~\the\ReadonlyShipoutCounter\space\the\pdflastypos}
+  }
+\cs_new_protected:Npn \__mc_tag_question:n #1
+  {
+    \int_gincr:N \g__mc_serial_int
+    \tl_gset:Ne \g__mc_active_tl {\int_use:N\g__mc_serial_int}
+    \prop_gput:NVx \g__mc_names_prop \g__mc_active_tl
+      {
+        \int_compare:nNnT {\value{part}}>{0} {第\arabic{part}篇\exp_not:N\enspace}
+        \str_case:nn {#1} {{exam}{题}{exer}{练习}{prob}{问题}}
+        \exp_not:N\nobreakspace\use:c{the#1}
+      }
+    \prop_gput:NVx \g__mc_numbers_prop \g__mc_active_tl {\use:c{the#1}}
+    \hypertarget{mc.q.\g__mc_active_tl}{}
+    \exp_args:NnV \__mc_link_position:nn {ORIGINAL} \g__mc_active_tl
+  }
+% 无 answerblock 的旧例题可能完全没有解答，不创建指向未知目标的链接。
+\cs_new_protected:Npn \MC@questionLink #1
+  {
+    \ifHandoutBlank #1
+    \else
+      \ifMC@remote
+        \ifMC@insideBlock
+          \colorlet{MCLabelInk}{.}
+          \hyperlink{mc.sol.\g__mc_active_tl}{\color{MCLabelInk}#1}
+        \else #1 \fi
+      \else #1 \fi
+    \fi
+  }
+\cs_new_protected:Npn \MC@choiceKey
+  {
+    \ifHandoutBlank\else
+      \ifMC@key
+        \tl_if_eq:NnT \l__mc_label_tl {\Alph*.}
+          {
+            \tl_clear:N \l__mc_choice_key_tl
+            \seq_map_indexed_inline:Nn \l__mc_correct_seq
+              {
+                \int_compare:nNnT {##1}>{1} {\tl_put_right:Nn \l__mc_choice_key_tl {,\,}}
+                \tl_put_right:Ne \l__mc_choice_key_tl {\int_to_Alph:n{\l__mc_first_int+##2-1}}
+              }
+            \tl_if_empty:NF \l__mc_choice_key_tl
+              { \prop_gput:NVV \g__mc_keys_prop \g__mc_active_tl \l__mc_choice_key_tl }
+          }
+      \fi
+    \fi
+  }
+\NewDocumentCommand{\FinalAnswer}{m}
+  {
+    \ifHandoutBlank\else
+      \tl_if_blank:nT {#1} {\msg_error:nnn{mathcraft}{solution-pair}{empty~answer}}
+      \ifMC@key
+        \tl_if_empty:NT \g__mc_active_tl
+          {\msg_error:nnn{mathcraft}{solution-pair}{answer~without~a~question}}
+        \prop_gput:NVn \g__mc_keys_prop \g__mc_active_tl {#1}
+      \fi
+      \par\nobreak\smallskip\noindent
+      \textbf{\color{\MC@ink{MethodTitle}}答案}\quad #1\par
+    \fi\ignorespaces
+  }
+
+% 保留原有解答的引导语和分页逻辑。自带标题的教学块无需再占一行“解”。
+\cs_new_protected:Npn \MC@solutionLead #1
+  {
+    \tl_if_head_eq_meaning:nNTF {#1}\FinalAnswer
+      {#1}
+      {
+        \tl_if_head_eq_meaning:nNTF {#1}\begin
+          {\__mc_first_env:w #1\q_stop}
+          {\HO@solutionStart #1}
+      }
+  }
+\cs_new_protected:Npn \__mc_first_env:w \begin #1#2\q_stop
+  {
+    \clist_if_in:nnF {solutionmethod,mcanalysis,mchint,mccaution,mcerror,mcreview,mcsummary,mcextension}{#1}
+      {\HO@solutionStart}
+    \begin{#1}#2
+  }
+\cs_new_protected:Npn \MC@submitSolution #1
+  {
+    \ifMC@remote
+      \tl_if_empty:NT \g__mc_active_tl
+        {\msg_error:nnn{mathcraft}{solution-pair}{missing~question}}
+      \prop_if_in:NVTF \g__mc_solved_prop \g__mc_active_tl
+        {\msg_error:nnn{mathcraft}{solution-pair}{duplicate~solution}}
+        {
+          \prop_gput:NVn \g__mc_solved_prop \g__mc_active_tl {1}
+          \seq_gput_right:Ne \g__mc_pending_seq
+            { \exp_not:N\__mc_entry:nn {\g__mc_active_tl}{\exp_not:n{#1}} }
+        }
+    \else \MC@printSolution{#1} \fi
+  }
+\cs_new_protected:Npn \__mc_entry:nn #1#2
+  {
+    \group_begin:
+      \HO@hasChoicefalse
+      \tl_set:Nn \g__mc_active_tl {#1}
+      \cs_set:Npe \@currentlabel {\prop_item:Nn\g__mc_numbers_prop{#1}}
+      \cs_set:Npn \@currentHref {mc.sol.#1}
+      \cs_set:Npe \@currentlabelname {\prop_item:Nn\g__mc_names_prop{#1}}
+      \cs_set_eq:NN \c@equation \c@mcsolutionequation
+      \cs_set:Npn \theequation {S\arabic{mcsolutionequation}}
+      \cs_set:Npn \theHequation {mcsol.eq.\arabic{mcsolutionequation}}
+      \par\addvspace{.8\baselineskip}\Needspace{5\baselineskip}
+      \noindent\hypertarget{mc.sol.#1}{}
+      \__mc_link_position:nn {SOLUTION}{#1}
+      \hyperlink{mc.q.#1}
+        {{\bfseries\color{\MC@ink{MethodTitle}}\prop_item:Nn\g__mc_names_prop{#1}}
+        \enspace{\small\color{\MC@ink{MethodEdge}}返回原题}}
+      \par\nobreak
+      \MC@printSolution{#2}
+    \group_end:
+  }
+\cs_new_protected:Npn \__mc_heading:nnn #1#2#3
+  {
+    \par\addvspace{1.2\baselineskip}\Needspace{8\baselineskip}
+    \pdfbookmark[#1]{#2}{mcsol.#3}
+    \noindent{\HandoutTopicSize\bfseries\color{\MC@ink{MethodTitle}}#2}\par
+    \nobreak\vspace{3pt}{\color{\MC@ink{MethodEdge}}\hrule height .55pt}
+    \nobreak\smallskip
+  }
+\NewDocumentCommand{\PrintSolutions}{}
+  {
+    \seq_if_empty:NF \g__mc_pending_seq
+      {
+        \group_begin:
+          \int_gincr:N \g__mc_batch_int
+          \seq_set_eq:NN \l__mc_print_seq \g__mc_pending_seq
+          \seq_gclear:N \g__mc_pending_seq
+          \str_case:Vn \MC@position
+            {
+              {section} {\__mc_heading:nnn{2}{本节解析}{batch.\int_use:N\g__mc_batch_int}}
+              {chapter} {\__mc_heading:nnn{1}{本章解析}{batch.\int_use:N\g__mc_batch_int}}
+              {end}     {\__mc_heading:nnn{0}{集中解析}{batch.\int_use:N\g__mc_batch_int}}
+            }
+          \seq_map_inline:Nn \l__mc_print_seq {##1}
+        \group_end:
+      }
+  }
+\cs_new_protected:Npn \MC@printKey
+  {
+    \int_compare:nNnT {\g__mc_serial_int}>{0}
+      {
+        \__mc_heading:nnn{0}{答案速查}{key}
+        \int_step_inline:nn {\g__mc_serial_int}
+          {
+            \par\addvspace{.35\baselineskip}\noindent
+            \__mc_link_position:nn {KEY}{##1}
+            \hyperlink{mc.q.##1}
+              {\textbf{\color{\MC@ink{MethodTitle}}\prop_item:Nn\g__mc_names_prop{##1}}}
+            \quad
+            \prop_get:NnNTF \g__mc_keys_prop {##1} \l_tmpa_tl
+              {\tl_use:N\l_tmpa_tl}
+              {
+                \prop_if_in:NnTF \g__mc_solved_prop {##1}
+                  {\hyperlink{mc.sol.##1}{见解析}}{见原题}
+              }
+            \par
+          }
+      }
+  }
+\ExplSyntaxOff
+% 按正文的自然边界清空队列。节末模式还要处理无小节的章、专题和附录。
+\AtEndPreamble{%
+  \ifMC@remote
+    \ifdefstring{\MC@position}{section}{%
+      \AddToHook{cmd/section/before}[mcsolutions]{\PrintSolutions}%
+      \DeclareHookRule{cmd/section/before}{mcsolutions}{before}{MathCraft-modes}%
+      \ifMathCraftHandout
+        \BeforeBeginEnvironment{topic}{\PrintSolutions}%
+        \AtEndEnvironment{topic}{\PrintSolutions}%
+      \fi}{}%
+    \ifdefstring{\MC@position}{end}{}{%
+      \AddToHook{cmd/chapter/before}{\PrintSolutions}%
+      \AddToHook{cmd/part/before}{\PrintSolutions}%
+      \AddToHook{cmd/appendix/before}{\PrintSolutions}%
+      \AddToHook{cmd/backmatter/before}{\PrintSolutions}}%
+  \fi}
+\AtBeginDocument{\typeout{MATHCRAFT-TEACH: \MC@position\space\ifMC@key yes\else no\fi}}
+\AtEndDocument{\ifHandoutBlank\else
+  \PrintSolutions
+  \ifMC@key\MC@printKey\fi
+\fi}
+\endinput
