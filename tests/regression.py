@@ -21,6 +21,8 @@ DEMOS = {
     "layout": ("practice", 4), "flow": ("practice", 3),
     "teaching": ("book", 4), "solutions-end": ("book", 2),
     "solutions-section": ("handout", 3), "solutions-inline": ("practice", 2),
+    "questions": ("handout", 5), "question-aliases": ("practice", 2),
+    "question-forms": ("practice", 1), "question-legacy": ("practice", 1),
 }
 BANNED = re.compile(r"^(?:elegantbook|exam-zh(?:-.*)?)\.(?:sty|cls)$", re.I)
 
@@ -28,6 +30,12 @@ BANNED = re.compile(r"^(?:elegantbook|exam-zh(?:-.*)?)\.(?:sty|cls)$", re.I)
 def require(ok, message):
     if not ok:
         raise RuntimeError(message)
+
+
+def variants(work):
+    source = (work / "question-forms.tex").read_text(encoding="utf-8-sig")
+    (work / "question-legacy.tex").write_text(
+        "\\def\\UseLegacy{1}\n" + source, encoding="utf-8")
 
 
 def prepare(work):
@@ -47,11 +55,14 @@ def prepare(work):
     for name in ("choices.tex", "structure.tex", "compatibility.tex"):
         shutil.copyfile(ROOT / "tests" / name, work / name)
     for name in DEMOS:
+        if name == "question-legacy":
+            continue
         demo = ROOT / "examples" / (name + ".tex")
         if demo.exists():
             (work / "examples").mkdir(exist_ok=True)
             shutil.copyfile(demo, work / "examples" / demo.name)
         shutil.copyfile(demo if demo.exists() else ROOT / "tests" / demo.name, work / demo.name)
+    variants(work)
     source = (work / "MathCraft.tex").read_text(encoding="utf-8-sig")
     for mode in ("handout", "practice"):
         (work / (mode + ".tex")).write_text(
@@ -157,6 +168,18 @@ def verify_pdf(work, rel, baseline):
                 require(len(set(dests.values())) == 2, "Repeated question numbers share a target")
                 require("??" not in text and all(f"S{i}" in text for i in (1, 2)),
                         "Collected equations or cross references failed")
+        if rel.stem == "question-legacy":
+            with pdf.open(work / rel.with_name("question-forms.pdf")) as short:
+                require(len(doc) == len(short) and doc.get_toc() == short.get_toc(),
+                        "Short and long question forms differ in structure")
+                for i, page in enumerate(doc):
+                    require(page.get_pixmap(dpi=180).samples == short[i].get_pixmap(dpi=180).samples,
+                            f"{rel}: short and long forms differ on page {i+1}")
+            def questions(name):
+                file = work / "output/build" / name / rel.parent.name / "document.json"
+                return json.loads(file.read_text(encoding="utf-8-sig"))["questions"]
+            require(questions("question-forms") == questions("question-legacy"),
+                    f"{rel}: short form changed the question audit")
         if rel.name == "MathCraft-advanced.pdf":
             require(all(p.get_links() and all(0 <= a.get("page", -1) < len(doc)
                                               for a in p.get_links()) for p in doc),
@@ -193,6 +216,55 @@ def check_fields(path, fields, policies, edition):
         require((FIELDS[key] in heading) == visible, f"{path}: wrong {key} visibility")
 
 
+def check_link_validation(work):
+    """Simulate two wrong destinations on the same page, without writing either PDF."""
+    import runpy
+    from types import SimpleNamespace
+    checker = runpy.run_path(str(work / "template/MathCraft-check.py"))
+    base = work / "output/build/teaching/full/document"
+    log = base.with_suffix(".log").read_text(encoding="utf-8")
+    record = json.loads(base.with_suffix(".json").read_text(encoding="utf-8-sig"))
+    with pdf.open(work / "output/full/teaching.pdf") as doc:
+        anchors = {a["nameddest"]: a for p in doc for a in p.get_links()
+                   if a.get("nameddest") in ("mc.sol.1", "mc.sol.2")}
+        require(len(anchors) == 2 and anchors["mc.sol.1"]["page"] == anchors["mc.sol.2"]["page"],
+                "Test requires two different solutions on the same page")
+
+        class Swapped:
+            def __len__(self):
+                return len(doc)
+
+            def __getitem__(self, index):
+                return doc[index]
+
+            def __iter__(self):
+                for page in doc:
+                    links = page.get_links()
+                    for link in links:
+                        name = link.get("nameddest")
+                        if name in anchors:
+                            other = "mc.sol.2" if name == "mc.sol.1" else "mc.sol.1"
+                            link["nameddest"] = other
+                            link["to"] = anchors[other]["to"]
+                    yield SimpleNamespace(number=page.number, get_links=lambda rows=links: rows)
+
+        check = checker["check_teaching"]
+        outline = doc.get_toc(simple=False)
+        issues = []
+        check(doc, outline, log, record, "full", issues, [])
+        require(not issues, f"Original link validation failed: {issues}")
+        check(Swapped(), outline, log, record, "full", issues, [])
+        require(sum("题号未链接" in item for item in issues) == 2, "Swapped links went unnoticed")
+        issues.clear()
+        check(doc, outline, log, record, "blank", issues, [])
+        require(any("学生版" in item for item in issues), "Teacher navigation went unnoticed")
+        issues.clear()
+        missing = re.sub(r"^MATHCRAFT-SOLUTION: 1 .*$", "", log, count=1, flags=re.M)
+        check(doc, outline, missing, record, "full", issues, [])
+        require(any("漏题" in item for item in issues), "Missing solution went unnoticed")
+    print("  Link checks caught swapped targets, a missing answer and teacher-only navigation.")
+
+
 def run(work, baseline, extended, fields):
     shell = shutil.which("pwsh") or shutil.which("powershell")
     require(shell, "PowerShell is required for the MathCraft export commands.")
@@ -223,6 +295,8 @@ def run(work, baseline, extended, fields):
             verify_pdf(work, rel, baseline)
             if name in cases:
                 check_fields(work / rel, record["fields"], cases[name], ed)
+    if extended:
+        check_link_validation(work)
     previews = ["structure", "compatibility"]
     if extended:
         previews.extend(["MathCraft-manual", "MathCraft-advanced"])

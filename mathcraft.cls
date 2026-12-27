@@ -2,13 +2,13 @@
 % 知序 · MathCraft  |  2026 年 12 月 15 日命名
 % 由标准 book 提供篇章和分页基础。各教学模块只从项目内加载。
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
-\ProvidesClass{mathcraft}[2026/12/27 v2.2 MathCraft mathematics handouts]
+\ProvidesClass{mathcraft}[2026/12/27 v2.3 MathCraft mathematics handouts]
 \RequirePackage{iftex}
 \RequireXeTeX
 \RequirePackage{etoolbox,keyval}
 \newcommand*\MC@module[1]{%
   \declare@file@substitution{MathCraft-#1.sty}{template/MathCraft-#1.sty}}
-\forcsvlist{\MC@module}{base,theme,structure,theorem,choices,writing,teaching,config,cover,fonts,layout,methodsummary,mindmap,mistake,modes,pages,space,topic,editions}
+\forcsvlist{\MC@module}{base,theme,structure,theorem,choices,writing,teaching,authoring,config,cover,fonts,layout,methodsummary,mindmap,mistake,modes,pages,space,topic,editions}
 
 % 只截取 MathCraft 自己的模式选项。旧文档省略模式时仍使用原书籍版式。
 \newcommand*\MC@selectmode[1]{%
@@ -207,6 +207,7 @@
   \RequirePackage{MathCraft-modes}
 \fi
 \RequirePackage{MathCraft-teaching}
+\RequirePackage{MathCraft-authoring}
 \ifdefined\MathCraftAudit
   \MC@module{audit}\RequirePackage{MathCraft-audit}
 \fi

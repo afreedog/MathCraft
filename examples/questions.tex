@@ -1,0 +1,75 @@
+% !TeX root = ../MathCraft-examples.tex
+% !TeX encoding = UTF-8
+\documentclass[handout,font=auto]{mathcraft}
+\title{考研数学}
+\subtitle{三科基础题示例}
+\MathCraftSetup{preset=lecture, math-shortcuts=true, answer-key=true}
+\begin{document}
+\maketitle
+
+\section{定积分}
+\begin{question}[space=medium,label=q:int,title={对称区间}]
+  计算 $\displaystyle\int_{-1}^1 \abs{x}\dd{x}$。
+  \begin{solution}
+    利用偶函数在对称区间上的积分公式，有
+    \begin{MathCraftAlign*}
+      \int_{-1}^1\abs{x}\dd{x}
+        &=2\int_0^1x\dd{x}\\
+        &=\left.x^2\right|_0^1=1.
+    \end{MathCraftAlign*}
+    \FinalAnswer{$1$}
+  \end{solution}
+\end{question}
+
+\section{矩阵与向量}
+\begin{question}
+  已知 $A=\begin{pmatrix}1&2\\2&4\end{pmatrix}$，则 $\rank{\trans A}$ 等于
+  \begin{choices}
+    \item $0$ \item* $1$ \item $2$ \item 不能确定
+  \end{choices}
+  \begin{solution}
+    转置不改变矩阵的秩，第二列是非零第一列的两倍，故 $\rank{\trans A}=\rank A=1$。
+  \end{solution}
+\end{question}
+
+\begin{question}[space=small]
+  在欧氏空间中，设 $\boldsymbol{u}=(3,4)^{\mathrm{T}}$，求 $\norm{\boldsymbol{u}}$。
+  \begin{solution}
+    由欧氏范数的定义，$\norm{\boldsymbol{u}}=\sqrt{3^2+4^2}=5$。
+    \FinalAnswer{$5$}
+  \end{solution}
+\end{question}
+
+\clearpage
+\section{数字特征}
+\begin{question}[space=medium]
+  设 $X$ 在 $[-1,1]$ 上服从均匀分布，$Y=2X+1$。
+  结合第 \ref{q:int} 题的结果，求 $\expect{\abs X}$、$\var X$ 和 $\cov X Y$。
+  \begin{solution}
+    因为密度在区间上为 $1/2$，所以 $\expect{\abs X}=1/2$。由对称性 $\expect X=0$，故
+    \begin{MathCraftAlign*}
+      \var X &= \expect{X^2}=\frac12\int_{-1}^{1}x^2\dd{x}=\frac13,\\
+      \cov X Y &= \cov X {2X+1}=2\var X=\frac23.
+    \end{MathCraftAlign*}
+    \FinalAnswer{$1/2,\ 1/3,\ 2/3$}
+  \end{solution}
+\end{question}
+
+\begin{question}[title={不相关与独立},space=large]
+  仍设 $X$ 在 $[-1,1]$ 上服从均匀分布，令 $Z=X^2$。
+  求 $\cov X Z$，并判断 $X$ 与 $Z$ 是否相互独立。
+  \begin{solution}
+    由对称性，$\expect X=\expect{X^3}=0$，所以
+    \[
+      \cov X Z=\expect{X^3}-\expect X\expect{X^2}=0.
+    \]
+    取事件 $A=\{\abs X\le 1/2\}$，$B=\{Z\le 1/4\}$。
+    因为 $Z=X^2$，两个事件相同，故
+    \[
+      P(A\cap B)=\frac12\ne\frac14=P(A)P(B).
+    \]
+    因此 $X$ 与 $Z$ 不相关，但不独立。
+    \FinalAnswer{$0$，不独立}
+  \end{solution}
+\end{question}
+\end{document}

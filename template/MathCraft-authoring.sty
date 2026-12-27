@@ -1,0 +1,156 @@
+% !TeX encoding = UTF-8
+\NeedsTeXFormat{LaTeX2e}[2022-11-01]
+\ProvidesPackage{MathCraft-authoring}[2026/12/27 Optional question syntax and math shortcuts]
+
+% 长命令始终可用。只有显式启用时才会在导言区末尾补齐未占用的短命令。
+\NewDocumentCommand{\MCDiff}{m}{\mathop{}\!\mathrm{d}#1}
+\NewDocumentCommand{\MCRank}{m}{\operatorname{rank}\!\left(#1\right)}
+\NewDocumentCommand{\MCTranspose}{m}{{#1}^{\mathrm{T}}}
+\NewDocumentCommand{\MCExpectation}{m}{\mathrm{E}\!\left(#1\right)}
+\NewDocumentCommand{\MCVariance}{m}{\mathrm{D}\!\left(#1\right)}
+\NewDocumentCommand{\MCCovariance}{m m}{\operatorname{Cov}\!\left(#1,#2\right)}
+\NewDocumentCommand{\MCAbs}{m}{\left\lvert #1\right\rvert}
+\NewDocumentCommand{\MCNorm}{m}{\left\lVert #1\right\rVert}
+\ExplSyntaxOn
+\bool_new:N \l__mc_shortcuts_bool
+\keys_define:nn {mathcraft/setup}
+  {
+    math-shortcuts .bool_set:N = \l__mc_shortcuts_bool,
+    math-shortcuts .default:n = true,
+    preset .choice:,
+    preset / worksheet .meta:n =
+      {paging=flow,question-align=hanging,number-width=3em,answer-style=lines},
+    preset / lecture .meta:n =
+      {paging=flow,math-spacing=balanced,question-align=hanging,solutions=inline},
+    preset / review .meta:n =
+      {paging=flow,solutions=end,answer-key=true}
+  }
+\cs_new_protected:Npn \__mc_alias:NN #1#2
+  {
+    \cs_if_exist:NTF #1
+      { \iow_log:x {MATHCRAFT-KEPT:~\cs_to_str:N#1} }
+      { \NewCommandCopy #1 #2 }
+  }
+
+% 不展开题目或解答。只在顶层查找 \begin{solution} 与 \end{solution}，
+% 其他环境和花括号中的令牌按原样保留，再交给原有审计与排版环境。
+\tl_new:N \l__mc_q_stem_tl
+\tl_new:N \l__mc_q_body_tl
+\tl_new:N \l__mc_q_type_tl
+\tl_new:N \l__mc_q_space_tl
+\tl_new:N \l__mc_q_title_tl
+\tl_new:N \l__mc_q_label_tl
+\bool_new:N \l__mc_q_choices_bool
+\quark_new:N \q__mc_q_finish
+\keys_define:nn {mathcraft/question}
+  {
+    type .choices:nn = {example,exercise,problem}
+      {\tl_set_eq:NN \l__mc_q_type_tl \l_keys_choice_tl},
+    space .tl_set:N = \l__mc_q_space_tl,
+    title .tl_set:N = \l__mc_q_title_tl,
+    label .tl_set:N = \l__mc_q_label_tl
+  }
+\msg_new:nnnn {mathcraft}{question}
+  {Question~#1.}
+  {每道题需要非空的题干和一个完整的~solution~环境。解答后不要再写正文。}
+\cs_new_protected:Npn \__mc_q_emit:nnnn #1#2#3#4
+  {
+    \MC@flowtrue
+    \begin{answerblock}
+      \begin{sourcekeep}[\ifMC@remote 0pt\else 3.5\baselineskip\fi]
+        \begin{#1}#2\end{#1}
+      \end{sourcekeep}
+      \begin{solution}[#3]#4\end{solution}
+    \end{answerblock}
+  }
+\cs_generate_variant:Nn \__mc_q_emit:nnnn {VVVV}
+\cs_new_protected:Npn \__mc_q_finish:w #1\q__mc_q_finish #2\q_stop
+  {
+    \tl_if_blank:nF {#1}
+      {\msg_error:nnn{mathcraft}{question}{has~text~or~a~second~solution~after~the~answer}}
+    \tl_trim_spaces:N \l__mc_q_stem_tl
+    \tl_trim_spaces:N \l__mc_q_body_tl
+    \tl_if_empty:NT \l__mc_q_stem_tl
+      {\msg_error:nnn{mathcraft}{question}{has~an~empty~stem}}
+    \tl_if_empty:NT \l__mc_q_body_tl
+      {\msg_error:nnn{mathcraft}{question}{has~an~empty~solution}}
+    \tl_if_empty:NF \l__mc_q_label_tl
+      { \tl_put_left:Ne \l__mc_q_stem_tl
+          {\exp_not:N\label{\exp_not:V\l__mc_q_label_tl}} }
+    \tl_if_empty:NF \l__mc_q_title_tl
+      { \tl_put_left:Ne \l__mc_q_stem_tl {[{\exp_not:V\l__mc_q_title_tl}]} }
+    \tl_if_eq:NnT \l__mc_q_space_tl {auto}
+      {
+        \bool_if:NTF \l__mc_q_choices_bool
+          {\tl_set:Nn\l__mc_q_space_tl{choice}}
+          {\tl_set:Nn\l__mc_q_space_tl{\HandoutSpace}}
+      }
+    \__mc_q_emit:VVVV \l__mc_q_type_tl \l__mc_q_stem_tl
+      \l__mc_q_space_tl \l__mc_q_body_tl
+  }
+\cs_new_protected:Npn \__mc_q_answer:w #1\end #2
+  {
+    % 前置 \q_mark 避免单个花括号组在扫描参数时丢失外层括号。
+    \tl_put_right:Ne \l__mc_q_body_tl {\tl_tail:n{#1}}
+    \str_case:nnF {#2}
+      {
+        {solution} {\__mc_q_finish:w}
+        {mcstop}   {\msg_error:nnn{mathcraft}{question}{has~an~unclosed~solution}
+                    \use_none_delimit_by_q_stop:w}
+      }
+      {
+        \tl_put_right:Nn \l__mc_q_body_tl {\end{#2}}
+        \__mc_q_answer:w \q_mark
+      }
+  }
+\NewDocumentCommand \__mc_q_open: {o}
+  {
+    \IfValueT{#1}{\tl_set:Nn \l__mc_q_space_tl {#1}}
+    \__mc_q_answer:w \q_mark
+  }
+\cs_new_protected:Npn \__mc_q_stem:w #1\begin #2
+  {
+    \tl_put_right:Ne \l__mc_q_stem_tl {\tl_tail:n{#1}}
+    \str_case:nnF {#2}
+      {
+        {solution} {\__mc_q_open:}
+        {mcstop}   {\msg_error:nnn{mathcraft}{question}{is~missing~a~solution}
+                    \use_none_delimit_by_q_stop:w}
+      }
+      {
+        \str_if_eq:nnT {#2}{choices}{\bool_set_true:N\l__mc_q_choices_bool}
+        \tl_put_right:Nn \l__mc_q_stem_tl {\begin{#2}}
+        \__mc_q_stem:w \q_mark
+      }
+  }
+\cs_new_protected:Npn \__mc_question:nn #1#2
+  {
+    \keys_set:nn {mathcraft/question}{type=example,space=auto,title={},label={},#1}
+    \bool_set_false:N \l__mc_q_choices_bool
+    \tl_clear:N \l__mc_q_stem_tl
+    \tl_clear:N \l__mc_q_body_tl
+    \__mc_q_stem:w \q_mark #2 \q__mc_q_finish \begin{mcstop}\end{mcstop}\q_stop
+  }
+\NewDocumentEnvironment{MathCraftQuestion}{O{} +b}{\__mc_question:nn{#1}{#2}}{}
+\cs_new_protected:Npn \__mc_install_authoring:
+  {
+    \cs_if_exist:NF \question
+      {
+        \cs_if_exist:NF \endquestion
+          { \NewDocumentEnvironment{question}{O{} +b}{\__mc_question:nn{##1}{##2}}{} }
+      }
+    \bool_if:NT \l__mc_shortcuts_bool
+      {
+        \__mc_alias:NN \dd \MCDiff
+        \__mc_alias:NN \rank \MCRank
+        \__mc_alias:NN \trans \MCTranspose
+        \__mc_alias:NN \expect \MCExpectation
+        \__mc_alias:NN \var \MCVariance
+        \__mc_alias:NN \cov \MCCovariance
+        \__mc_alias:NN \abs \MCAbs
+        \__mc_alias:NN \norm \MCNorm
+      }
+  }
+\AtEndPreamble{\__mc_install_authoring:}
+\ExplSyntaxOff
+\endinput

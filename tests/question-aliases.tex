@@ -1,0 +1,35 @@
+% 无论设置顺序如何，都不能覆盖旧稿中已经占用的名字。
+\documentclass[practice,font=portable]{mathcraft}
+\title{简写兼容性}
+\newcommand{\dd}[1]{\mathrm{old}(#1)}
+\MathCraftSetup{math-shortcuts=true,preset=review}
+\newcommand{\norm}[1]{\mathrm{len}(#1)}
+\newenvironment{question}{\par 旧题环境}{\par}
+\let\oldDiff\dd
+\let\oldNorm\norm
+\let\oldQuestion\question
+\begin{document}
+\ifx\oldDiff\dd\else\errmessage{User dd was replaced}\fi
+\ifx\oldNorm\norm\else\errmessage{User norm was replaced}\fi
+\ifx\oldQuestion\question\else\errmessage{User question was replaced}\fi
+\maketitle
+\begin{question}继续生效。\end{question}
+\begin{MathCraftQuestion}[space=choice]
+  求向量 $(3,4)$ 的长度。
+  \begin{solution}
+    \begin{solutionmethod}
+      由勾股定理，$\MCNorm{(3,4)}=\norm{(3,4)}=\sqrt{3^2+4^2}=5$。
+    \end{solutionmethod}
+    \FinalAnswer{$5$}
+  \end{solution}
+\end{MathCraftQuestion}
+\begin{MathCraftQuestion}[type=problem]
+  计算 $\displaystyle\int_0^1 t^2\MCDiff{t}$。
+  \begin{solution}[small]
+    \begin{MathCraftAlign*}
+      \int_0^1 t^2\MCDiff{t}&=\frac13.
+    \end{MathCraftAlign*}
+    \FinalAnswer{$1/3$}
+  \end{solution}
+\end{MathCraftQuestion}
+\end{document}

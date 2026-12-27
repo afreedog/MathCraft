@@ -20,6 +20,9 @@
 \GGroup{02}{组织解析}
 \GEntry{methods}{同一题的多种解法与讲解层次}
 \GEntry{solutions}{解析位置、答案速查与交叉引用}
+\GGroup{03}{日常编写}
+\GEntry{question}{用一个环境组织整题}
+\GEntry{shortcuts}{常用数学命令与旧稿兼容}
 \GuideSection{试一份完整示例}
 打开项目根目录的 \MCfile{MathCraft-examples.tex}，只保留一行未注释的
 \GCmd{\input}。在 TeXstudio 中按两次 F6 预览。
@@ -151,4 +154,77 @@
 集中排版时会在输出解析的位置执行正文，局部命令请移到导言区定义。
 \GNote{学生版不执行解答。只有解析版才能引用解答中的标签。
 发给学生时只取 \MCfile{output/blank} 下的 PDF，源文件、内部检查记录和编译目录留在本机。}
+\GuideTitle{question}{02.3 / AUTHORING}{用一个环境组织整题}
+在 \MCfile{question} 中直接写题干，最后放一个 \MCfile{solution}。
+模板会沿用原来的题号、分页、作答区和双版检查。三个文档模式都能使用。
+\begin{CodeExample}
+\begin{question}[space=medium,title={对称区间},label=q:int]
+  计算 $\displaystyle\int_{-1}^1 |x|\,\mathrm{d}x$。
+  \begin{solution}
+    利用偶函数的性质，原式等于
+    $2\int_0^1 x\,\mathrm{d}x=1$。
+    \FinalAnswer{$1$}
+  \end{solution}
+\end{question}
+\end{CodeExample}
+\GuideSection{按题目调整}
+\MCfile{type} 可选 \MCfile{example}、\MCfile{exercise} 和 \MCfile{problem}，
+默认使用 \MCfile{example}。标题和标签均可省略，后文可以写
+\MCcode{第 \ref{q:int} 题}。
+\GGap
+\MCfile{space=auto} 是默认值，有 \MCfile{choices} 时使用 \MCfile{choice}，
+其他题目跟随全局作答高度。也可指定 \MCfile{small}、\MCfile{medium}、
+\MCfile{large}、\MCfile{proof}、\MCfile{composite} 或长度。
+若内层 \MCfile{solution} 写了留白参数，以内层为准。
+\GGap
+用分问命令分别留白时，写 \MCfile{space=none}。解答结束后直接关闭题目环境。
+多种解法都放在同一个 \MCfile{solution} 中。
+\GuideSection{一次设置一组参数}
+\begin{CodeExample}
+\MathCraftSetup{preset=worksheet,answer-style=grid}
+\end{CodeExample}
+\MCfile{worksheet} 启用跨页、悬挂题号和横线。此处后写的 \MCfile{grid} 把横线改为方格。
+\MCfile{lecture} 启用跨页、悬挂题号、均衡公式间距和题后解析。
+\MCfile{review} 启用跨页、文末集中解析和答案速查。
+\GNote{预设只调整列出的参数，保留原来的文档模式。
+旧稿已经定义 \MCfile{question} 时，使用 \MCfile{MathCraftQuestion} 即可。}
+
+\GuideTitle{shortcuts}{02.3 / NOTATION}{常用数学命令与旧稿兼容}
+完整命令始终可用。要使用简写，在导言区添加下一行。
+如果其他宏包或旧稿已经定义同名命令，模板会保留它的原有含义。
+\begin{CodeExample}
+\MathCraftSetup{math-shortcuts=true}
+\end{CodeExample}
+\GuideSection{八种常用记号}
+\begingroup
+\renewcommand{\arraystretch}{1.5}
+\noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}lll@{}}
+\toprule
+含义 & 简写 & 完整命令 & 排版效果\\
+\midrule
+微分 & \MCcode{\dd{x}} & \MCcode{\MCDiff{x}} & $\MCDiff{x}$\\
+秩 & \MCcode{\rank{A}} & \MCcode{\MCRank{A}} & $\MCRank{A}$\\
+转置 & \MCcode{\trans{A}} & \MCcode{\MCTranspose{A}} & $\MCTranspose{A}$\\
+期望 & \MCcode{\expect{X}} & \MCcode{\MCExpectation{X}} & $\MCExpectation{X}$\\
+方差 & \MCcode{\var{X}} & \MCcode{\MCVariance{X}} & $\MCVariance{X}$\\
+协方差 & \MCcode{\cov{X}{Y}} & \MCcode{\MCCovariance{X}{Y}} & $\MCCovariance{X}{Y}$\\
+绝对值 & \MCcode{\abs{x}} & \MCcode{\MCAbs{x}} & $\MCAbs{x}$\\
+范数 & \MCcode{\norm{u}} & \MCcode{\MCNorm{u}} & $\MCNorm{u}$\\
+\bottomrule
+\end{tabular*}
+\endgroup
+\GuideSection{在同一行中组合}
+\begin{CodeExample}
+\[
+  \expect{\abs{X}}=\frac12\int_{-1}^1\abs{x}\dd{x},
+  \qquad \cov{X}{2X+1}=2\var{X}.
+\]
+\end{CodeExample}
+若 $X$ 在 $[-1,1]$ 上均匀分布，上式可以写成
+\[
+  \MCExpectation{\MCAbs{X}}=\frac12\int_{-1}^1\MCAbs{x}\MCDiff{x},
+  \qquad \MCCovariance{X}{2X+1}=2\MCVariance{X}.
+\]
+\GNote{在 \MCfile{examples/questions.tex} 中可以看到三科的完整例子。
+绝对值与范数会随分式或矩阵的高度自动调整。}
 \end{document}

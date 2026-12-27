@@ -16,6 +16,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | --- | --- |
 | [作答区和公式](examples/layout.tex) | 分问编号、固定或弹性留白、横线和方格、题号对齐、多行公式 |
 | [分层解析](examples/teaching.tex) | 解法自动编号、教师提示、四种解析位置、速查表与原题跳转 |
+| [简写与数学命令](examples/questions.tex) | 用一个 `question` 组织整题，按需启用八个数学命令及三组预设 |
 
 ## 三个目录
 

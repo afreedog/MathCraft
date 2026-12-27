@@ -1,5 +1,11 @@
 # 知序 · MathCraft 更新记录
 
+## 2.3　整题简写与数学命令
+
+- 用 `question` 包含题干和一个 `solution`，支持题型、标题、交叉引用、留白档位及自动选择题留白。传统环境继续使用同一套排版和双版检查逻辑。
+- `math-shortcuts=true` 按需注册微分、秩、转置、期望、方差、协方差、绝对值和范数命令。导言区已有定义优先，保留带前缀的完整命令。
+- `preset=worksheet|lecture|review` 提供三组简洁设置，后写的单项参数优先。见[三科示例](examples/questions.tex)。
+
 ## 2.2　分层讲解与集中解析
 
 - `solutions=inline|section|chapter|end` 控制解析位置，默认仍逐题讲解。集中的解答可跳回原题，在 `answerblock` 中也可点击题号查看解析。
