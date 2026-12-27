@@ -2,7 +2,7 @@
 % 知序 · MathCraft  |  2026 年 12 月 15 日命名
 % 由标准 book 提供篇章和分页基础。各教学模块只从项目内加载。
 \NeedsTeXFormat{LaTeX2e}[2022-11-01]
-\ProvidesClass{mathcraft}[2026/12/27 v2.4 MathCraft mathematics handouts]
+\ProvidesClass{mathcraft}[2026/12/27 v2.5 MathCraft mathematics handouts]
 \RequirePackage{iftex}
 \RequireXeTeX
 \RequirePackage{etoolbox,keyval}
@@ -210,6 +210,22 @@
 \RequirePackage{MathCraft-authoring}
 \RequirePackage{MathCraft-print}
 \RequirePackage{MathCraft-index}
+% 封面、导图和教学框原已使用 TikZ。扩展样式和 PGFPlots 按最终设置加载。
+\def\MC@plotMode{off}
+\ExplSyntaxOn
+\keys_define:nn {mathcraft/setup}
+  {
+    plots .choice:,
+    plots / false .code:n = \cs_set:Npn\MC@plotMode{off},
+    plots / tikz .code:n = \cs_set:Npn\MC@plotMode{tikz},
+    plots / true .code:n = \cs_set:Npn\MC@plotMode{pgfplots},
+    plots / pgfplots .code:n = \cs_set:Npn\MC@plotMode{pgfplots},
+    plots .default:n = true
+  }
+\ExplSyntaxOff
+\AtEndPreamble{%
+  \ifdefstring{\MC@plotMode}{off}{}{%
+    \MC@module{plots}\RequirePackage{MathCraft-plots}}}
 \ifdefined\MathCraftAudit
   \MC@module{audit}\RequirePackage{MathCraft-audit}
 \fi

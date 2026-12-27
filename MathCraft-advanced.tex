@@ -3,6 +3,7 @@
 % 进阶功能另成一册，原使用手册的页码不变。
 \documentclass[book,font=auto]{mathcraft}
 \usepackage{template/MathCraft-manual}
+\MathCraftSetup{plots=true}
 \title{知序 · MathCraft}
 \subtitle{进阶排版与教学应用}
 \begin{document}
@@ -26,14 +27,12 @@
 \GGroup{04}{出版与打印}
 \GEntry{printing}{纸张、装订与黑白打印}
 \GEntry{indexes}{封面、目录与三类索引}
-\GuideSection{试一份完整示例}
-打开项目根目录的 \MCfile{MathCraft-examples.tex}，只保留一行未注释的
-\GCmd{\input}。在 TeXstudio 中按两次 F6 预览。
-\begin{CodeExample}
-\input{examples/layout.tex}
-\end{CodeExample}
-\GNote{从「构建」中调用原来的双版导出命令。以示例主文件名保存的结果与日常讲义相互独立。
-导出后可用原来的检查命令核对双版。}
+\GGroup{05}{数学绘图}
+\GEntry{vectors}{向量、基向量与线性变换}
+\GEntry{curves}{函数图像、切线、面积和旋转体}
+\GEntry{distributions}{概率密度、分布函数与二维积分区域}
+\GNote{打开根目录的 \MCfile{MathCraft-examples.tex}，每次只保留一行未注释的
+\GCmd{\input}，按 F6 两次预览。导出和检查沿用原命令。}
 \GuideTitle{writing}{02.1 / WORKSHEETS}{让每一问都有合适的作答空间}
 在 \MCfile{MathCraft-examples.tex} 里启用 \MCfile{examples/layout.tex}。
 按 F6 两次预览，使用原有命令导出学生版与解析版。下列设置均可省略。
@@ -293,4 +292,88 @@
 中带编号的行。无编号公式、手写 \GCmd{\tag} 和引用本身不重复收录。
 \GNote{增加或删减索引后，预览要编译两次。正式导出会自动编译两次。
 两版独立生成索引，因此仅在解答中出现的公式也只进入解析版的索引。}
+\GuideTitle{vectors}{02.5 / VECTORS}{在平面中表示向量和线性变换}
+普通讲义不加载绘图扩展。只用平面图时，在导言区写
+\MCcode{\MathCraftSetup{plots=tikz}}。要画后两页的函数与曲面，改用
+\MCfile{plots=true}，需要安装 PGFPlots 1.18 或更高版本。
+\GuideSection{把单位正方形映成平行四边形}
+\begin{CodeExample}
+\begin{center}
+  \begin{MathCraftPlane}[x=10mm,y=10mm]{-1}{5}{-1}{4}
+    \MCTransform{2}{1}{1}{2}
+    \MCVector[draw=MCGraphGuide]{3}{3}{$u+v$}
+    \node[mc label,below right] at (2,1) {$u$};
+    \node[mc label,above left] at (1,2) {$v$};
+  \end{MathCraftPlane}
+\end{center}
+\end{CodeExample}
+\GSample
+\GuideSection{如何读参数}
+坐标范围依次为横轴最小值、最大值和纵轴最小值、最大值。
+每个刻度对应的长度可分别用 \MCfile{x}、\MCfile{y} 设置。
+\GGap
+\MCcode{\MCVector{x}{y}{标注}} 从原点指向 $(x,y)$。
+\MCcode{\MCTransform{a}{b}{c}{d}} 按行读入矩阵，
+将两个标准基向量分别映到 $(a,c)$、$(b,d)$。图中 $u$ 和 $v$ 就是矩阵的两列。
+\GNote{在平面内可以继续使用普通 TikZ 命令。
+样式 \MCfile{mc guide} 适合辅助线，\MCfile{mc label} 适合坐标标注，
+\MCfile{mc second} 以虚线区分第二条曲线。}
+
+\GuideTitle{curves}{02.5 / CALCULUS}{突出函数图像里的几何关系}
+\begin{CodeExample}
+\begin{center}
+  \begin{MathCraftPlot}[width=90mm,height=56mm,
+      xmin=-.1,xmax=1.5,ymin=-.1,ymax=1.6,
+      domain=0:1.2,xtick={1},ytick={1}]
+    \MCIntegral{0}{1}{x}{x^2}
+    \MCCurve{x^2}
+    \MCCurve[mc second]{x}
+    \MCGraphLabel{.49}{.36}{$D$}
+  \end{MathCraftPlot}
+\end{center}
+\end{CodeExample}
+\GSample
+先用 \MCcode{\MCIntegral{a}{b}{上界}{下界}} 填充，再画边界。
+上例阴影表示 $\int_0^1(x-x^2)\,\mathrm{d}x$。积分区间内上下界应保持顺序，
+曲线相交时可按交点拆成几段。
+\GuideSection{用切点和斜率作图}
+在 \MCfile{MathCraftPlot} 中写
+\MCcode{\MCTangent[domain=0:1.3]{1}{1}{2}}，
+表示过 $(1,1)$、斜率为 $2$ 的切线。坐标窗口与函数的定义区间可以分开设置。
+函数表达式采用 PGFPlots 语法，三角函数以度为单位。
+\GuideSection{绕横轴旋转}
+\MCcode{\MCRevolution{0}{2}{sqrt(x)}} 将 $y=\sqrt{x}$ 在 $[0,2]$
+上的曲线绕横轴旋转一周，直接放在正文中。可以在命令后加方括号设置
+\MCfile{width}、\MCfile{height} 和 \MCfile{view}。
+\GNote{一幅图中使用 \MCfile{mc curve} 实线和 \MCfile{mc second} 虚线，
+打印为黑白时仍能区分。整页示例见 \MCfile{examples/plots.tex}。}
+
+\GuideTitle{distributions}{02.5 / PROBABILITY}{比较密度与分布函数}
+\begin{CodeExample}
+\begin{center}
+  \begin{MathCraftPlot}[width=98mm,height=56mm,
+      xmin=-.2,xmax=4.5,ymin=-.1,ymax=1.25,
+      xtick={1,2,3,4},ytick={.5,1}]
+    \MCExpDensity{1}{4.2}
+    \MCExpCDF{1}{4.2}
+    \MCGraphLabel[above]{2}{.87}{$F(x)$}
+    \MCGraphLabel[above]{3}{.05}{$f(x)$}
+  \end{MathCraftPlot}
+\end{center}
+\end{CodeExample}
+\GSample
+两个命令的第一个参数为正的速率参数 $\lambda$，第二个参数为所画区间的右端点。
+在 $x\ge0$ 的部分，实线是密度 $f(x)=\lambda\mathrm e^{-\lambda x}$，
+虚线是分布函数 $F(x)=1-\mathrm e^{-\lambda x}$。二者在负半轴均为零。
+\GuideSection{标出正态分布的区间概率}
+\begin{CodeExample}
+\MCIntegral{-1}{1}{exp(-.5*x*x)/sqrt(2*pi)}{0}
+\MCNormalDensity{0}{1}
+\end{CodeExample}
+把上面两行放入 \MCfile{MathCraftPlot} 环境，设置合适的 \MCfile{domain}。
+密度命令的参数依次为均值和标准差，标准差必须大于零。
+\GuideSection{画出二重积分的积分域}
+\MCcode{\MCIntegral{0}{1}{1-x}{0}} 对应
+$0\le x\le 1$、$0\le y\le 1-x$ 的三角形区域。
+两个坐标轴取相同范围时，可用 \MCfile{scale only axis} 和相同的宽、高保持等比例。
 \end{document}

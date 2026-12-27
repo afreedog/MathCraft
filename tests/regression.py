@@ -1,5 +1,6 @@
 """Build public fixtures in a clean directory, without touching teaching PDFs."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from itertools import product
 import json
 import os
@@ -25,6 +26,7 @@ DEMOS = {
     "question-forms": ("practice", 1), "question-legacy": ("practice", 1),
     "printing": ("book", 3), "print-economy": ("practice", 4),
     "print-book": ("book", 1), "print-map": ("book", 2),
+    "plots": ("handout", 6), "plots-mono": ("handout", 2), "plots-tikz": ("practice", 1),
 }
 BANNED = re.compile(r"^(?:elegantbook|exam-zh(?:-.*)?)\.(?:sty|cls)$", re.I)
 
@@ -86,6 +88,13 @@ def dependencies(recorder, *, export=False):
     required = {"book.cls", "mathcraft.cls"} | {f"MathCraft-{key}.sty" for key in modules}
     require(required <= names, f"{recorder}: missing {required - names}")
     require(("MathCraft-audit.sty" in names) == export, f"{recorder}: wrong audit mode")
+    master = recorder.parents[1].name if export else recorder.stem
+    if master in {"MathCraft", "practice", "handout", "sample-mistakes", "MathCraft-manual",
+                  "MathCraft-advanced", "plots", "plots-mono", "plots-tikz"}:
+        graph = master in {"plots", "plots-mono", "plots-tikz", "MathCraft-advanced"}
+        require(("MathCraft-plots.sty" in names) == graph, f"{master}: drawing module load")
+        require(("pgfplots.sty" in names) == (graph and master != "plots-tikz"),
+                f"{master}: unexpected PGFPlots load state")
 
 
 def check_print_sample(doc, rel):
@@ -121,6 +130,36 @@ def check_print_sample(doc, rel):
                        for l in b.get("lines", []) for s in l["spans"] if s["text"].strip() == value)
             require(abs(tag["bbox"][0] - (20 if i == 0 else 13)*72/25.4) < .8,
                     f"{rel}: wrong odd/even binding margin")
+
+
+def check_graph_geometry(doc, rel):
+    """Check actual vector paths. A visible but tiny surface is still a failure."""
+    mesh = [d["rect"] for d in doc[0].get_drawings()
+            if abs((d.get("width") or 0) - .23) < .03]
+    require(len(mesh) >= 300 and max(r.x1 for r in mesh) - min(r.x0 for r in mesh) > 90 and
+            max(r.y1 for r in mesh) - min(r.y0 for r in mesh) > 37,
+            f"{rel}: surface missing or compressed into a dot")
+    if rel.stem == "plots-mono":
+        require(len(doc) == 1, f"{rel}: the cone and its question were separated")
+        return
+
+    # Shoelace area divided by the enclosing rectangle. The ratios survive any
+    # page scaling. The normal region has ratio sqrt(2*pi) * P(-1<X<1) / 2.
+    expected = ((1/6,), (1/3,), (.855624, 1/2))
+    for page, target in zip(doc, expected):
+        ratios = []
+        for drawing in page.get_drawings():
+            box = drawing["rect"]
+            if not drawing.get("fill") or not (40 < box.width < 200 and box.height > 35):
+                continue
+            segments = [item for item in drawing["items"] if item[0] == "l"]
+            if not segments:
+                continue
+            twice_area = sum(a.x*b.y - a.y*b.x for _, a, b in segments)
+            ratios.append(abs(twice_area) / (2*box.width*box.height))
+        require(len(ratios) == len(target) and
+                all(abs(a-b) < .003 for a, b in zip(sorted(ratios), sorted(target))),
+                f"{rel} page {page.number+1}: wrong shaded geometry {ratios}")
 
 
 def verify_pdf(work, rel, baseline):
@@ -223,6 +262,24 @@ def verify_pdf(work, rel, baseline):
                     f"{rel}: short form changed the question audit")
         if rel.stem in ("printing", "print-economy", "print-book", "print-map"):
             check_print_sample(doc, rel)
+        if rel.stem in ("plots", "plots-mono"):
+            check_graph_geometry(doc, rel)
+        if rel.stem == "plots":
+            require(len(doc) == 3, f"{rel}: expected one page per subject")
+            for pg, caption in zip(doc, ("切线与切点", "单位正方形", "联合密度")):
+                require(caption in "".join(pg.get_text().split()), f"{rel}: misplaced panel")
+                paths = pg.get_drawings()
+                require(any(d.get("fill") and d["rect"].width * d["rect"].height > 300 for d in paths),
+                        f"{rel}: missing region on page {pg.number+1}")
+                require(any(d.get("dashes") and not d["dashes"].startswith("[]") and
+                            d["rect"].width > 10 for d in paths), f"{rel}: no dashed curve")
+                require(not pg.get_images(), f"{rel}: expected vector graphics")
+        if rel.stem == "plots-mono":
+            check_print_sample(doc, rel)
+        if rel.stem == "plots-tikz":
+            text = "".join("".join(p.get_text() for p in doc).split())
+            require(("原向量" in text) == (rel.parent.name == "full"),
+                    f"{rel}: wrong visibility of solution diagram")
         if rel.name == "MathCraft-advanced.pdf":
             require(all(p.get_links() and all(0 <= a.get("page", -1) < len(doc)
                                               for a in p.get_links()) for p in doc),
@@ -334,7 +391,16 @@ def check_link_validation(work):
     print("  Detected swapped solutions, swapped indexes, a missing answer and teacher-only navigation.")
 
 
-def run(work, baseline, extended, fields):
+def builds(build, names, jobs):
+    """Run independent subprocesses in parallel. Keep all in-process PDF reads serial."""
+    if jobs == 1:
+        yield from map(build, names)
+    else:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            yield from pool.map(build, names)
+
+
+def run(work, baseline, extended, fields, jobs=1):
     shell = shutil.which("pwsh") or shutil.which("powershell")
     require(shell, "PowerShell is required for the MathCraft export commands.")
     prepare(work)
@@ -344,11 +410,15 @@ def run(work, baseline, extended, fields):
         names.extend(DEMOS)
     cases = field_cases(work) if fields else {}
     names.extend(cases)
-    for name in names:
+
+    def export(name):
         subprocess.run([shell, "-NoProfile", "-File", "template/MathCraft-export.ps1",
                         "both", name + ".tex"], cwd=work, check=True)
         subprocess.run([sys.executable, "-B", "-X", "utf8", "template/MathCraft-check.py",
                         name + ".tex"], cwd=work, check=True)
+        return name
+
+    for name in builds(export, names, jobs):
         report = work / "output/build" / (name + "-check.txt")
         result = report.read_text(encoding="utf-8-sig")
         require("检查通过" in result.splitlines()[0] and
@@ -371,10 +441,14 @@ def run(work, baseline, extended, fields):
     previews = ["structure", "compatibility"]
     if extended:
         previews.extend(["MathCraft-manual", "MathCraft-advanced"])
-    for master in previews:
+
+    def preview(master):
         for _ in range(2):
             subprocess.run(["xelatex", "-halt-on-error", "-no-shell-escape", "-recorder",
                             "-interaction=batchmode", master + ".tex"], cwd=work, check=True)
+        return master
+
+    for master in builds(preview, previews, jobs):
         dependencies(work / (master + ".fls"))
         log = (work / (master + ".log")).read_text(encoding="utf-8", errors="replace")
         require(not re.search(r"Missing character:|Overfull \\[hv]box|undefined references|"
@@ -399,10 +473,16 @@ if __name__ == "__main__":
     parser.add_argument("--full", action="store_true", help="Include portable fonts, examples and manuals")
     parser.add_argument("--fields", action="store_true", help="Test all 27 mistake field policies")
     parser.add_argument("--compare", type=Path, help="Compare with a previous test directory")
+    parser.add_argument("--invalid", action="store_true", help="Verify errors for invalid settings and questions")
+    parser.add_argument("--jobs", type=int, choices=range(1, 7), default=1,
+                        help="Maximum concurrent test builds (default 1)")
     args = parser.parse_args()
     directory = ROOT / "output" / "build"
     directory.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="regression-", dir=directory))
     print(f"Test files: {work}", flush=True)
-    run(work, args.compare, args.full, args.fields)
+    run(work, args.compare, args.full, args.fields, args.jobs)
+    if args.invalid:
+        from invalid import run_invalid
+        run_invalid(work)
     print(f"Passed. Test files: {work}")

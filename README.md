@@ -18,18 +18,24 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | [分层解析](examples/teaching.tex) | 解法自动编号、教师提示、四种解析位置、速查表与原题跳转 |
 | [简写与数学命令](examples/questions.tex) | 用一个 `question` 组织整题，按需启用八个数学命令及三组预设 |
 | [出版打印](examples/printing.tex) | 纸张、彩色或黑白、省纸模式、单双面装订、封面、目录和三类索引 |
+| [三科绘图](examples/plots.tex) | 函数、切线、面积、旋转体、向量变换、密度和分布函数 |
 
-## 三个目录
+`plots=tikz` 开启平面向量与变换组件。`plots=true` 同时启用 PGFPlots 曲线、阴影和曲面组件，需要安装 PGFPlots 1.18 或更高版本。模板原有的封面、导图和教学框继续使用 TikZ。没有开启绘图扩展的原稿无需安装 PGFPlots。
+
+## 工程目录
 
 | 目录 | 用途 |
 | --- | --- |
 | [content/](content/) | 保存各章正文和题目。在 [MathCraft.tex](MathCraft.tex) 中按授课顺序写入 `\MathCraftChapter{content/章名}` |
 | [template/](template/) | 调整版式、字号、题记和封面，维护数学环境、选项布局及检查脚本 |
 | [output/](output/) | 学生版放在 `blank/`，解析版放在 `full/`，辅助文件和检查报告放在 `build/` |
+| [examples/](examples/) | 五份完整示例，按需从 [演示入口](MathCraft-examples.tex) 选择一份 |
+| [tests/](tests/) | 版式、双版导出和错误输入的回归测试，日常编写无需执行 |
+| [local/](local/) | 项目标志和个人素材。更新模板时保留自己的文件 |
 
 ## 用 XeLaTeX 直接编译
 
-1. 保留根目录的 [mathcraft.cls](mathcraft.cls)、[MathCraft.tex](MathCraft.tex) 和三个子目录。安装带有 XeLaTeX 和中文支持的 TeX Live。MathCraft 2.0 直接加载 LaTeX 标准 `book` 类，章节、定理和选项由 `template/` 下的排版模块实现。
+1. 保持 [mathcraft.cls](mathcraft.cls)、[MathCraft.tex](MathCraft.tex) 和各子目录的相对位置不变。安装带有 XeLaTeX 和中文支持的 TeX Live。从 MathCraft 2.0 起，模板直接加载 LaTeX 标准 `book` 类，章节、定理和选项由 `template/` 下的排版模块实现。
 2. 示例入口使用 `\documentclass[book,font=auto]{mathcraft}`。安装完整的 TeX Live 后即可试排。需要完全复现方正版式时，请看[字体和检查](#字体和检查)。
 3. 在 TeXstudio 打开 [MathCraft.tex](MathCraft.tex)。仓库默认编译 `book` 模式的[《矩阵的零乘积》](content/zero-product.tex)，包括封面、章节导图、定理、两道例题和方法总结。
 4. 保存后按 **F6**，查看根目录下的 `MathCraft.pdf`。若编译器提示重跑，或目录、书签与交叉引用尚未更新，再按一次 **F6**。等效命令为 `xelatex MathCraft.tex`。
@@ -383,6 +389,7 @@ MathCraft is a LaTeX template for one-on-one mathematics tutoring. A single sour
 | [template/MathCraft-authoring.sty](template/MathCraft-authoring.sty) | 简洁题目环境、数学命令和预设 |
 | [template/MathCraft-print.sty](template/MathCraft-print.sty) | 纸张、双面装订、灰度输出、极简封面与返回目录 |
 | [template/MathCraft-index.sty](template/MathCraft-index.sty) | 例题、定理和公式索引及对应页码 |
+| [template/MathCraft-plots.sty](template/MathCraft-plots.sty) | 按需启用的坐标轴、曲线、阴影、向量和分布图 |
 | [template/MathCraft-space.sty](template/MathCraft-space.sty) | 题目分页与作答区高度 |
 | [template/MathCraft-fonts.sty](template/MathCraft-fonts.sty) | 字体设置 |
 | [template/MathCraft-pages.sty](template/MathCraft-pages.sty) | 页眉、页码及版本标记 |
@@ -439,7 +446,9 @@ python -B -X utf8 tests/regression.py
 python -B -X utf8 tests/regression.py --full
 ~~~
 
-常规检查覆盖三种文档模式、错题本、长短选项、多选题、跨篇编号与引用，并读取 XeLaTeX 的文件清单来确认实际加载的文档类和模块。`--full` 还会检查便携字体和使用手册。要逐一验证错题题头的 27 种显示组合，可加 `--fields`，这会额外导出 54 份 PDF。
+常规检查覆盖三种文档模式、错题本、长短选项、多选题、跨篇编号与引用，并读取 XeLaTeX 的文件清单来确认实际加载的文档类和模块。`--full` 还会检查便携字体、两册手册、各版新示例、简写和原写法的逐页对照、打印版心、链接及数学绘图。完整测试和编译进阶手册需要 PGFPlots。要逐一验证错题题头的 27 种显示组合，可加 `--fields`，这会额外导出 54 份 PDF。
+
+加上 `--invalid` 会额外验证 17 组无效参数或错误写法，要求编译器给出与错误对应的诊断。错误样本只在隔离目录生成。默认逐项测试。需要加速时可加 `--jobs 4`，最多同时运行四个独立样张的编译及检查命令。此选项只影响测试脚本。
 
 保留一次成功运行所打印的测试目录，下次使用相同参数并加上 `--compare "上次的测试目录"`，即可逐页对比图像和书签。比较时应保持字体、TeX Live 和 PyMuPDF 版本相同。
 

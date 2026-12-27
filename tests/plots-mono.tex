@@ -1,0 +1,26 @@
+% B5 黑白曲线、相邻两处阴影、非标准正态分布和旋转面。
+\documentclass[handout,font=auto]{mathcraft}
+\title{概率密度的对称性}
+\MathCraftSetup{paper=b5,sides=single,print=mono,plots=pgfplots,answer-mode=fixed}
+\begin{document}
+\maketitle
+\begin{center}
+  \begin{MathCraftPlot}[domain=-5:7,xmin=-6,xmax=8,ymin=-.025,ymax=.25,
+      xtick={-3,-1,1,3,5},ytick={.1,.2},width=100mm,height=58mm]
+    \MCIntegral{-3}{-1}{exp(-.125*(x-1)^2)/(2*sqrt(2*pi))}{0}
+    \MCIntegral{3}{5}{exp(-.125*(x-1)^2)/(2*sqrt(2*pi))}{0}
+    \MCNormalDensity{1}{2}
+    \draw[mc guide] (axis cs:1,0) -- (axis cs:1,.19947);
+    \MCGraphLabel[above]{1}{.19947}{$\mu=1$}
+  \end{MathCraftPlot}
+\end{center}
+\begin{question}[space=21mm]
+  设 $X$ 服从均值为 $1$、标准差为 $2$ 的正态分布。比较两块阴影区域的面积。
+  \begin{solution}两个区间关于直线 $x=1$ 对称，两块面积相等。\end{solution}
+\end{question}
+\begin{center}\MCRevolution[height=45mm,width=85mm]{0}{1}{x}\end{center}
+\begin{question}[space=23mm]
+  该圆锥体的高和底面半径均为 $1$，求体积。
+  \begin{solution}由圆锥体积公式得 $V=\pi/3$。\end{solution}
+\end{question}
+\end{document}
